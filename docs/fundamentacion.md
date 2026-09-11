@@ -78,3 +78,9 @@ clientas), autenticación y autorización por al menos dos roles con permisos
 diferenciados, una API propia consumida por un frontend con navegación distinta según
 el rol, y reglas de negocio concretas y testeables (evitar superposición de turnos,
 validar disponibilidad).
+
+## 6. Estado del documento
+
+Documento revisado y cerrado como entregable del **Sprint 1** (24/08 – 07/09):
+elección y fundamentación del proyecto. Cambios posteriores de alcance quedan
+registrados en el historial de cambios de [`requerimientos.md`](./requerimientos.md).
