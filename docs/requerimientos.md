@@ -274,3 +274,9 @@ Los ajustes de alcance solicitados por el docente en su rol de Product Owner (pu
 | Fecha | Cambio solicitado | Origen |
 |---|---|---|
 | — | Sin cambios registrados hasta el momento. | — |
+
+## 4. Estado del documento
+
+Documento revisado y cerrado como entregable del **Sprint 1** (24/08 – 07/09):
+relevamiento de requerimientos funcionales y no funcionales. Los roles referenciados
+en cada RF se detallan en [`roles-y-permisos.md`](./roles-y-permisos.md).
