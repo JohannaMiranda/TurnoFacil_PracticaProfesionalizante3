@@ -11,6 +11,7 @@ el docente.
 | Fecha | Horario de inicio | Duración | Canal | Detalle |
 |---|---|---|---|---|
 | 10/09/2026 | 23:45 | 1 hora | YouTube (canal de la estudiante) | Prueba, instalación y configuración de OBS y YouTube para la transmisión y registro audiovisual del avance del proyecto. |
+| 11/09/2026 | 03:10 | 1 hora | YouTube (canal de la estudiante) | Transmisión en vivo del avance del desarrollo del proyecto TurnoFácil. |
 
 ## Convención de evidencia
 
