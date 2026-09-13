@@ -20,7 +20,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | `diseno-interfaz.md` | *Pendiente — Sprint 2.* Wireframes de las vistas principales y mapa de navegación por rol. |
 | `stack.md` | *Pendiente — Sprint 2.* Stack tecnológico elegido y su justificación. |
 | `instalacion.md` | *Pendiente.* Procedimiento de instalación y despliegue. |
-| `decisiones.md` | *Pendiente.* Registro de decisiones técnicas relevantes. |
+| [`decisiones.md`](./decisiones.md) | Registro de decisiones técnicas relevantes, con el proceso de prueba y arreglos que las respalda. |
 | `pruebas.md` | *Pendiente — Sprint 4 en adelante.* Plan de pruebas, casos, cobertura y resultados. |
 
 ## Estado del proyecto
