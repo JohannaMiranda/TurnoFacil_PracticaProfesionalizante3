@@ -15,6 +15,7 @@ el sistema).
 | Acción | Permitido |
 |---|---|
 | Iniciar sesión | Sí |
+| Recuperar contraseña olvidada | Sí |
 | Gestionar el catálogo de servicios (alta, edición, baja lógica) | Sí |
 | Gestionar su disponibilidad horaria (días y franjas de atención) | Sí |
 | Ver la agenda completa de turnos (propios y de todas las clientas) | Sí |
@@ -35,6 +36,7 @@ sistema con sus datos de contacto.
 | Acción | Permitido |
 |---|---|
 | Registrarse e iniciar sesión | Sí |
+| Recuperar contraseña olvidada | Sí |
 | Ver el catálogo de servicios disponibles | Sí |
 | Consultar la disponibilidad horaria de la profesional | Sí |
 | Reservar un turno propio, sujeto a disponibilidad | Sí |
