@@ -53,6 +53,31 @@ al objetivo del proyecto (ver [`fundamentacion.md`](./fundamentacion.md)).
 - **Prioridad**: Media.
 - **Trazabilidad**: resguardo de la información de clientas y del negocio.
 
+#### RF-18 — Recuperación de contraseña
+- **Actor**: Clienta o Administradora (usuario no autenticado que olvidó su
+  contraseña).
+- **Disparador / precondición**: El usuario solicita restablecer su contraseña
+  desde la pantalla de inicio de sesión, ingresando su email.
+- **Resultado esperado**: Si el email corresponde a una cuenta existente, se
+  envía un correo con un enlace de restablecimiento de un solo uso; al
+  utilizarlo, el usuario define una nueva contraseña y puede iniciar sesión
+  con ella.
+- **Reglas de negocio y validaciones**: el enlace expira a los 60 minutos de
+  generado y es de un solo uso; la respuesta a la solicitud es la misma
+  exista o no una cuenta con ese email, para no revelar si está registrado; la
+  nueva contraseña debe cumplir el mismo mínimo de 8 caracteres que RF-01. Este
+  envío de correo es una excepción puntual a la exclusión de notificaciones
+  por email/SMS/WhatsApp del punto 4.2 de la fundamentación: es un correo
+  transaccional de seguridad de la cuenta, no una notificación del estado de
+  turnos del negocio.
+- **Criterio de aceptación**: al usar un enlace válido y vigente, la
+  contraseña queda actualizada y el usuario inicia sesión con ella; un enlace
+  expirado o ya utilizado es rechazado con un mensaje claro, sin actualizar la
+  contraseña.
+- **Prioridad**: Media.
+- **Trazabilidad**: evita que un olvido de contraseña deje sin acceso al
+  sistema tanto a la clienta como a la administradora.
+
 ### Módulo: Servicios
 
 #### RF-04 — Alta de servicio
