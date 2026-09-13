@@ -183,13 +183,20 @@ al objetivo del proyecto (ver [`fundamentacion.md`](./fundamentacion.md)).
 - **Actor**: Administradora.
 - **Disparador / precondición**: Existen turnos pendientes o confirmados.
 - **Resultado esperado**: La administradora puede confirmar un turno pendiente,
-  marcarlo como atendido una vez realizado, o cancelarlo (con motivo opcional),
-  sobre cualquier turno del sistema.
+  reprogramarlo a un nuevo horario disponible, marcarlo como atendido una vez
+  realizado, o cancelarlo (con motivo opcional), sobre cualquier turno del
+  sistema.
 - **Reglas de negocio y validaciones**: las transiciones de estado válidas son
   pendiente → confirmado → atendido, y pendiente/confirmado → cancelado; no se
-  permite marcar como atendido un turno que no fue confirmado.
+  permite marcar como atendido un turno que no fue confirmado. A diferencia de
+  RF-11, la reprogramación realizada por la administradora **no** está sujeta a
+  la anticipación mínima de 2 horas (esa restricción aplica solo cuando
+  reprograma la propia clienta); el nuevo horario sí se valida con las mismas
+  reglas de disponibilidad que RF-09/RF-10.
 - **Criterio de aceptación**: un intento de transición inválida (p. ej. de
-  "cancelado" a "atendido") es rechazado por el sistema.
+  "cancelado" a "atendido") es rechazado por el sistema; una reprogramación
+  hecha por la administradora se acepta sin importar la cercanía al horario
+  original, siempre que el nuevo horario esté disponible.
 - **Prioridad**: Alta.
 - **Trazabilidad**: control operativo de la agenda por parte de la profesional.
 
