@@ -29,7 +29,8 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
   wireframes, product backlog y planificación de sprints, con cierre en la Entrega 1
   (Anteproyecto) el viernes 18/09.
 - **Sprint 1** (24/08 – 07/09): elección y fundamentación del proyecto, relevamiento
-  de requerimientos y definición de roles — documentado en este commit.
+  de requerimientos y definición de roles — documentado en `fundamentacion.md`,
+  `requerimientos.md` y `roles-y-permisos.md`.
 
 ## Idea de proyecto
 
