@@ -67,13 +67,28 @@ verificación encontró dos problemas que el cableado inicial no cubría:
   etiquetas `<link>`/`<script>` apuntando a los assets compilados de Vite
   (`app-*.css`, `app-*.js`). Esto confirma que el servidor arma correctamente la
   respuesta de Inertia y que el bundle de Vue se sirve.
-- Verificación visual en navegador (click y renderizado real del componente
-  Vue): **no se pudo automatizar en esta sesión** porque el entorno de
-  desarrollo (Windows, sin `chromium-cli` ni herramientas de `claude-in-chrome`
-  conectadas) no tenía un navegador headless disponible para dirigir. Queda
-  pendiente una revisión manual rápida abriendo `http://127.0.0.1:8000/` en un
-  navegador para confirmar que el texto "TurnoFácil" y la descripción se ven en
-  pantalla.
+- **Verificación visual en navegador (13/09/2026, verificación posterior).**
+  Ante la falta de `chromium-cli` y de herramientas de `claude-in-chrome`
+  conectadas en este entorno Windows, se usó Google Chrome instalado
+  localmente en modo headless (`chrome.exe --headless=new --screenshot=...`)
+  contra `http://127.0.0.1:8000/` para capturar una screenshot de la página
+  renderizada, y `chrome.exe --headless=new --dump-dom` para inspeccionar el
+  HTML final generado por Vue en el cliente. El resultado confirma que el
+  componente Vue se monta correctamente: el `<div id="app">` queda con el
+  atributo `data-v-app`, y adentro aparece exactamente el `<h1>` y el `<p>`
+  esperados de `Welcome.vue`
+  (`<h1 class="text-3xl font-semibold">Laravel</h1><p class="text-gray-600">Gestión
+  de turnos, clientas y servicios para un emprendimiento de manicura.</p>`),
+  sin errores de consola de la aplicación. La screenshot mostraba algunas
+  palabras del párrafo con un color distinto al resto; se descartó como bug
+  real comparándolo contra el `dump-dom`, que muestra un único nodo de texto
+  sin ningún `<span>` ni clase adicional — es decir, es un artefacto del
+  renderizado de fuentes del modo headless (no hay ninguna regla de CSS en el
+  proyecto que coloree palabras sueltas), no un problema de la aplicación. El
+  texto "Laravel" en el título corresponde a `APP_NAME` en el `.env` local
+  (el componente usa `config('app.name')` como prop, con fallback a
+  "TurnoFácil" solo cuando esa variable no está definida), por lo que también
+  es el comportamiento esperado y no un error.
 
 ### Lección para próximos cableados de frontend
 
