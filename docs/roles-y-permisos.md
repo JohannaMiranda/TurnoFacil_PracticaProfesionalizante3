@@ -55,6 +55,7 @@ sistema con sus datos de contacto.
 
 ## 4. Estado del documento
 
-Documento revisado y cerrado como entregable del **Sprint 1** (24/08 – 07/09):
-definición de roles de usuario. Los requerimientos que aplican estos permisos se
-detallan en [`requerimientos.md`](./requerimientos.md).
+Definición de roles aprobada como entregable del **Sprint 1** (24/08 – 07/09). El
+documento sigue vivo: se actualiza cada vez que un requerimiento nuevo o modificado en
+[`requerimientos.md`](./requerimientos.md) agrega o cambia un permiso (por ejemplo,
+RF-18 — recuperación de contraseña).
