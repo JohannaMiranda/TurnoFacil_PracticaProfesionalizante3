@@ -10,6 +10,7 @@ el docente.
 
 | Fecha | Horario de inicio | Duración | Canal | Detalle |
 |---|---|---|---|---|
+| 07/09/2026 y 10/09/2026 | Sin horario definido | 2 horas (total, entre ambas fechas) | [Video 1](https://www.youtube.com/live/G-yqgD7jzb8?si=sJ4xD8h8ivHg06R3) · [Video 2](https://www.youtube.com/live/RkOY6MEMFDs?si=s45ssGG1kMEucuOt) · [Video 3](https://www.youtube.com/live/RPJxsdBBa9A?si=DAO-OO0p1uGhG13j) | Prueba, instalación y configuración de OBS y YouTube para la transmisión y registro audiovisual del avance del proyecto (sesiones previas al armado formal de esta bitácora). |
 | 10/09/2026 | 23:45 | 1 hora | YouTube (canal de la estudiante) | Prueba, instalación y configuración de OBS y YouTube para la transmisión y registro audiovisual del avance del proyecto. |
 | 11/09/2026 | 03:10 | 1 hora | YouTube (canal de la estudiante) | Transmisión en vivo del avance del desarrollo del proyecto TurnoFácil. |
 | 13/09/2026 | 13:50 | 1 hora (hasta 14:50) | [YouTube (canal de la estudiante)](https://youtube.com/live/uRFKlgcaLqI?feature=share) | Transmisión en vivo del avance del desarrollo del proyecto TurnoFácil, según lo planificado para el domingo 13/9 en la discusión de horario semanal. |
