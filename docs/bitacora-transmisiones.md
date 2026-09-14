@@ -14,6 +14,7 @@ el docente.
 | 11/09/2026 | 03:10 | 1 hora | YouTube (canal de la estudiante) | Transmisión en vivo del avance del desarrollo del proyecto TurnoFácil. |
 | 13/09/2026 | 13:50 | 1 hora (hasta 14:50) | [YouTube (canal de la estudiante)](https://youtube.com/live/uRFKlgcaLqI?feature=share) | Transmisión en vivo del avance del desarrollo del proyecto TurnoFácil, según lo planificado para el domingo 13/9 en la discusión de horario semanal. |
 | 13/09/2026 | 19:30 | 1 hora (hasta 20:30) | [YouTube (canal de la estudiante)](https://youtube.com/live/Clx76joO2rY?feature=share) | Transmisión en vivo del avance del desarrollo del proyecto TurnoFácil. Al inicio de la sesión se produjo un problema técnico de conexión (registrado en la discusión [#17](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/discussions/17) y en el PR [#15](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/pull/15), 19:43 hs); resuelto, la transmisión continuó dentro de este mismo horario. |
+| 13/09/2026 | 20:30 | 1 hora (hasta 21:30) | [YouTube (canal de la estudiante)](https://youtube.com/live/Clx76joO2rY?feature=share) | Transmisión en vivo del avance del desarrollo del proyecto TurnoFácil, continuación de la sesión del tramo anterior (19:30-20:30). |
 
 ## Convención de evidencia
 
