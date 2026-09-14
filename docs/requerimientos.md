@@ -69,7 +69,10 @@ al objetivo del proyecto (ver [`fundamentacion.md`](./fundamentacion.md)).
   envío de correo es una excepción puntual a la exclusión de notificaciones
   por email/SMS/WhatsApp del punto 4.2 de la fundamentación: es un correo
   transaccional de seguridad de la cuenta, no una notificación del estado de
-  turnos del negocio.
+  turnos del negocio. Para que la cuenta de la administradora (creada por
+  seeder, ver `roles-y-permisos.md`) pueda recuperar su contraseña, su email
+  debe sembrarse desde una variable de entorno real (`ADMIN_EMAIL` en
+  `backend/.env`), no desde un valor de ejemplo fijo en el código.
 - **Criterio de aceptación**: al usar un enlace válido y vigente, la
   contraseña queda actualizada y el usuario inicia sesión con ella; un enlace
   expirado o ya utilizado es rechazado con un mensaje claro, sin actualizar la

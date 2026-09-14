@@ -8,7 +8,10 @@ la interfaz).
 
 Es la dueña del emprendimiento de manicura. Existe una única cuenta con este rol por
 instalación (no es necesario un alta pública: se crea mediante un seeder al desplegar
-el sistema).
+el sistema). Para que "Recuperar contraseña olvidada" (RF-18) sea funcional también
+para este rol, el email de la cuenta sembrada debe ser una dirección real y
+configurable por variable de entorno (p. ej. `ADMIN_EMAIL` en `backend/.env`), nunca
+un valor de ejemplo fijo en el código del seeder.
 
 ### Permisos
 
