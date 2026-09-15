@@ -28,10 +28,9 @@ contraseña:
   (RF-09 a RF-14).
 
 Tabla de infraestructura de Laravel utilizada sin modificaciones de diseño propias:
-`password_reset_tokens` (RF-18, recuperación de contraseña) y `sessions` (sesión
-activa del usuario autenticado, RF-02/RF-03). No se documentan en el diccionario de
-datos por ser tablas estándar del framework, sin atributos de negocio propios de
-TurnoFácil.
+`sessions` (sesión activa del usuario autenticado, RF-02/RF-03). No se documenta en
+el diccionario de datos por ser una tabla estándar del framework, sin atributos de
+negocio propios de TurnoFácil.
 
 ## 2. Diagrama entidad-relación
 
@@ -214,7 +213,7 @@ El modelo está en **Tercera Forma Normal (3FN)**:
 
 | Entidad / regla | Requerimientos que cubre |
 |---|---|
-| `usuarios` (rol, autenticación) | RF-01, RF-02, RF-03, RF-18, RNF-01, RNF-02 |
+| `usuarios` (rol, autenticación) | RF-01, RF-02, RF-03, RNF-01, RNF-02 |
 | `servicios` | RF-04, RF-05, RF-06, RF-07 |
 | `disponibilidades` | RF-08, RF-09 |
 | `turnos` (alta, estados, snapshot de precio) | RF-09, RF-10, RF-11, RF-12, RF-13, RF-14, RF-15, RF-16, RF-17 |
