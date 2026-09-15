@@ -141,8 +141,7 @@ El detalle completo de reglas de autorización por capa está en
   y control de concurrencia para evitar superposiciones.
 - Gestión de clientas: alta de datos de contacto y consulta de su historial de
   turnos.
-- Autenticación y autorización diferenciada por rol (profesional / clienta),
-  incluyendo recuperación de contraseña (RF-18).
+- Autenticación y autorización diferenciada por rol (profesional / clienta).
 - Panel de la profesional con la agenda del día/semana y un resumen básico de
   actividad (turnos por estado, por servicio).
 - Retroalimentación visual del estado de cada turno (pendiente, confirmado,
