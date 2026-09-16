@@ -34,7 +34,7 @@ de necesitar su propio cliente HTTP, su propio manejo de tokens o su propio rout
 | **Puente presentación ↔ servidor** | Resolver qué componente Vue renderizar para cada ruta, pasar props desde el backend, manejar la navegación entre páginas sin recarga completa. | Inertia.js (`@inertiajs/vue3` en el cliente, `inertiajs/inertia-laravel` en el servidor) |
 | **Aplicación / HTTP** | Enrutar peticiones, autenticar y autorizar por rol, validar entrada, orquestar el caso de uso y devolver la respuesta Inertia correspondiente. | Rutas de Laravel (`routes/web.php`), Controllers, Form Requests, Middleware |
 | **Dominio** | Reglas de negocio del turnero: disponibilidad horaria, anticipación mínima para reprogramar/cancelar, estados de un turno, permisos diferenciados por rol. | Eloquent Models, Policies |
-| **Persistencia** | Almacenar y recuperar el estado del sistema (usuarias, servicios, turnos, disponibilidad). | Migrations + Eloquent ORM sobre SQLite (por defecto en `DB_CONNECTION`, configurable a MySQL/PostgreSQL sin cambiar código de dominio) |
+| **Persistencia** | Almacenar y recuperar el estado del sistema (usuarias, servicios, turnos, disponibilidad). | Migrations + Eloquent ORM; **MySQL** como motor de base de datos de producción, SQLite como motor local de desarrollo y pruebas previas al despliegue |
 
 Estas capas conviven en un mismo proceso Laravel: no hay una "capa de presentación"
 desplegada por separado, sino un directorio (`resources/js/`) compilado por Vite y
@@ -180,7 +180,7 @@ deben seguir los próximos cableados de backend y frontend.
 | Monolito | Microservicios | El dominio (turnos de un único emprendimiento) no tiene módulos con ciclos de vida, equipos o escalas independientes que justifiquen separarlos; microservicios agregarían complejidad operativa sin beneficio real a esta escala. |
 | Inertia.js como puente | API JSON documentada a mano (OpenAPI, versionado de contrato) | Las páginas Vue reciben props tipadas directamente del controlador Laravel; no hace falta mantener un contrato de API independiente para un frontend que solo consume el propio backend. |
 | Vue 3 (Composition API) | React u otro framework | Continuidad con el scaffolding inicial de Laravel + Inertia (que ya trae soporte de primera clase para Vue) y curva de aprendizaje más corta para un proyecto individual. |
-| SQLite por defecto (`DB_CONNECTION`) | MySQL/PostgreSQL desde el inicio | Cero configuración adicional para desarrollo y corrección del trabajo práctico; el motor es intercambiable por configuración sin tocar modelos ni migraciones, migrando a MySQL/PostgreSQL si el despliegue final lo requiere. |
+| MySQL como motor de producción, con SQLite como motor local durante el desarrollo (`DB_CONNECTION`) | Un único motor (SQLite o MySQL) en todos los entornos desde el inicio | El proyecto debe ser escalable y se despliega en producción sobre MySQL: es el motor definitivo, no una alternativa entre varias. SQLite se usa mientras tanto como motor local de conveniencia (cero configuración) para desarrollo y para las pruebas previas al despliegue; el cambio de motor no requiere tocar modelos ni migraciones, porque Eloquent abstrae las diferencias de dialecto SQL entre ambos. |
 | Autorización server-side (middleware + Policies) | Confiar en ocultar opciones en el frontend | El frontend puede inspeccionarse o manipularse desde el navegador; la única autorización confiable es la que valida el servidor en cada petición. |
 
 ## Referencias
