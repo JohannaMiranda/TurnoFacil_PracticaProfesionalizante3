@@ -1,0 +1,197 @@
+# Despliegue: servidor Linux del docente con Docker
+
+Documenta el método de despliegue obligatorio de **TurnoFácil**, comunicado por la
+cátedra en el marco del Acta Acuerdo y el Dispositivo PP III (Proyecto Integrador
+Final, Parte B): un servidor Linux provisto por el docente, compartido entre los
+proyectos de todos los/as estudiantes, en el que cada proyecto corre en Docker y se
+publica por un puerto asignado individualmente. Este documento **solo describe** el
+esquema de despliegue y la estructura esperada de los archivos de Docker; la
+implementación real (`Dockerfile`, `docker-compose.yml` y su prueba en el servidor)
+se realiza más adelante en el cronograma del proyecto (Sprint 3 en adelante), una
+vez cerrada la Entrega 1.
+
+Este documento complementa a [`04_arquitectura.md`](./04_arquitectura.md) (capas del
+sistema y motor de base de datos) y a `docs/stack.md` (pendiente): mientras esos
+documentos describen *qué* se ejecuta, este describe *dónde y cómo* se publica.
+
+## 1. Infraestructura de despliegue asignada
+
+| Ítem | Valor asignado a este proyecto |
+|---|---|
+| **Servidor** | Servidor Linux del docente, compartido entre los proyectos de la cátedra (Parte B — PP III). |
+| **Mecanismo de despliegue** | Docker: cada proyecto corre en su propio contenedor (o conjunto de contenedores), aislado de los demás proyectos que comparten el mismo servidor físico/virtual. |
+| **Acceso administrativo** | SSH, con el usuario asignado a este proyecto: **`miranda`**. |
+| **Puerto asignado** | **8084** — es el mismo puerto usado tanto para el acceso al proyecto por SSH como para la publicación de la aplicación desplegada. La aplicación **debe** publicarse en el puerto 8084 y no en otro: al ser un servidor compartido, cada proyecto tiene un puerto reservado para no colisionar con los de otros/as estudiantes. |
+| **Alcance del contenedor** | Contenedor Docker **exclusivo** de TurnoFácil: no se comparte con contenedores de otros proyectos ni de otras materias que puedan convivir en el mismo servidor. |
+
+**Regla no negociable de esta infraestructura**: como el servidor es compartido, el
+puerto 8084 identifica a este proyecto frente al resto; publicar la aplicación en un
+puerto distinto rompería la asignación acordada con la cátedra y podría chocar con el
+puerto de otro proyecto.
+
+## 2. Por qué Docker y por qué este servidor (justificación técnica)
+
+- **Aislamiento en un servidor compartido**: al alojarse varios proyectos de
+  estudiantes en el mismo servidor físico/virtual, Docker aísla las dependencias
+  (versión de PHP, extensiones, versión de Node para el build de assets, base de
+  datos) de cada proyecto entre sí y del sistema operativo del host. Sin esa
+  separación, dos proyectos con requisitos de versión distintos (por ejemplo, otra
+  materia con PHP 7 y TurnoFácil con PHP ^8.3) no podrían convivir en el mismo
+  servidor sin conflicto.
+- **Reproducibilidad del entorno** (RNF-09, `requerimientos.md`): la imagen Docker
+  fija exactamente qué versión de PHP, qué extensiones y qué dependencias corren en
+  producción, evitando el problema de "funciona en mi máquina" entre el entorno de
+  desarrollo local (Sprint 2 en adelante, con SQLite) y el de producción (MySQL en
+  este servidor).
+- **Paridad con la arquitectura ya decidida**: `04_arquitectura.md` ya establece a
+  MySQL como motor de base de datos de producción; Docker permite declarar ese motor
+  como un servicio separado (contenedor de base de datos) sin instalarlo a mano en
+  el servidor del docente para cada proyecto.
+- **Estandarización impuesta por la cátedra**: al ser una infraestructura
+  administrada centralizadamente para todos los proyectos de la Parte B, Docker le
+  permite al docente aplicar el mismo procedimiento de despliegue (build de imagen +
+  `docker compose up`) sin importar el stack tecnológico particular de cada
+  proyecto, y asignar un puerto por proyecto de forma predecible.
+- **No es una elección alternativa entre varias**: a diferencia del motor de base de
+  datos (donde sí se evaluaron opciones en `04_arquitectura.md`), el servidor y el
+  mecanismo de despliegue **no son una decisión de diseño del proyecto**, sino una
+  infraestructura ya provista y obligatoria según lo comunicado por la cátedra; este
+  documento la describe y la respeta, no la justifica como alternativa elegida entre
+  varias.
+
+## 3. Estructura esperada del `Dockerfile` (documentación, sin implementar)
+
+El `Dockerfile` de TurnoFácil se construye en **dos etapas** (multi-stage build),
+para no llevar a producción las herramientas de compilación de assets del frontend:
+
+```dockerfile
+# Etapa 1: compilar assets de frontend (Vue + Tailwind) con Node
+FROM node:20-alpine AS frontend-build
+WORKDIR /app
+COPY backend/package*.json ./
+RUN npm ci
+COPY backend/resources ./resources
+COPY backend/vite.config.js ./
+RUN npm run build          # genera backend/public/build
+
+# Etapa 2: imagen de ejecución con PHP + extensiones necesarias
+FROM php:8.3-fpm AS app
+WORKDIR /var/www/html
+# Extensiones requeridas por Laravel + el driver de MySQL (pdo_mysql)
+RUN docker-php-ext-install pdo pdo_mysql mbstring bcmath
+COPY backend/composer.json backend/composer.lock ./
+RUN composer install --no-dev --optimize-autoloader
+COPY backend ./
+COPY --from=frontend-build /app/public/build ./public/build
+RUN chown -R www-data:www-data storage bootstrap/cache
+EXPOSE 80
+```
+
+Notas sobre esta estructura de referencia:
+
+- La etapa `frontend-build` corre `npm run build` (mismo comando que
+  `backend/package.json` ya define, ver `04_arquitectura.md`, sección 4) y descarta
+  Node en la imagen final: la imagen de producción no necesita el toolchain de
+  compilación, solo los assets ya compilados.
+- La imagen final expone el puerto **80** *dentro* del contenedor; el mapeo al
+  puerto **8084** del servidor se resuelve en `docker-compose.yml` (sección 4), no
+  en el `Dockerfile`. Esto mantiene la imagen reutilizable sin importar a qué puerto
+  externo se publique.
+- `pdo_mysql` es la extensión de PHP necesaria para que Eloquent hable con MySQL en
+  producción, acorde a la decisión de motor de base de datos de
+  `04_arquitectura.md`.
+
+## 4. Estructura esperada del `docker-compose.yml` (documentación, sin implementar)
+
+```yaml
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: turnofacil_app
+    restart: unless-stopped
+    ports:
+      - "8084:80"          # puerto asignado (host) : puerto interno del contenedor
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: turnofacil
+      DB_USERNAME: turnofacil
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - db
+    networks:
+      - turnofacil_network
+
+  db:
+    image: mysql:8.0
+    container_name: turnofacil_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: turnofacil
+      MYSQL_USER: turnofacil
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - turnofacil_mysql_data:/var/lib/mysql
+    networks:
+      - turnofacil_network
+    # Sin mapeo de puertos al host: MySQL solo es accesible desde el
+    # contenedor "app" a través de la red interna "turnofacil_network",
+    # no se expone al servidor ni a internet.
+
+networks:
+  turnofacil_network:
+    driver: bridge
+
+volumes:
+  turnofacil_mysql_data:
+```
+
+Notas sobre esta estructura de referencia:
+
+- **Único punto de entrada externo**: solo el servicio `app` publica un puerto hacia
+  el servidor (`8084:80`), y es el único puerto expuesto de todo el proyecto. El
+  servicio `db` no mapea puertos al host: queda accesible únicamente desde `app`
+  dentro de la red interna `turnofacil_network`, reduciendo la superficie expuesta
+  del servidor compartido.
+- **Contenedor exclusivo por proyecto**: `container_name` fija nombres propios de
+  TurnoFácil (`turnofacil_app`, `turnofacil_db`) para que no colisionen con los
+  contenedores de otros proyectos en el mismo servidor.
+- **Persistencia de datos**: el volumen nombrado `turnofacil_mysql_data` sobrevive a
+  un `docker compose down`/`up` (reinicio de los contenedores), para no perder datos
+  de producción en cada redeploy.
+- **Secretos por variable de entorno**: `DB_PASSWORD` y `DB_ROOT_PASSWORD` se leen
+  de un archivo `.env` en el servidor (no versionado en el repositorio, siguiendo la
+  práctica ya usada para `backend/.env`), nunca hardcodeados en `docker-compose.yml`.
+
+## 5. Procedimiento de despliegue (a alto nivel)
+
+1. Conexión por SSH al servidor del docente con el usuario asignado `miranda`.
+2. Obtención de la última versión del código (`git pull`) sobre la rama que se
+   decida desplegar.
+3. Construcción de la imagen y levantamiento de los contenedores:
+   `docker compose build && docker compose up -d`.
+4. Verificación de que la aplicación responde en `http://<host-del-servidor>:8084`.
+5. Ejecución de migraciones sobre la base de datos MySQL del contenedor `db` (p. ej.
+   `docker compose exec app php artisan migrate --force`), sin afectar el volumen de
+   datos ya persistido.
+
+El detalle paso a paso, reproducible desde cero, se documentará en
+`docs/instalacion.md` (pendiente), que además debe cumplir RNF-09
+(`requerimientos.md`): instalación reproducible en un entorno limpio en ≤ 15
+minutos.
+
+## 6. Próximos pasos
+
+- Escribir el `Dockerfile` y el `docker-compose.yml` reales del proyecto (Sprint 3
+  en adelante), a partir de la estructura documentada en las secciones 3 y 4.
+- Probar el build y el despliegue efectivo en el servidor del docente, publicado en
+  el puerto 8084 con el usuario `miranda`.
+- Redactar `docs/instalacion.md` con el procedimiento reproducible completo (entorno
+  local con SQLite y despliegue en el servidor con MySQL + Docker).
+- Registrar en `docs/decisiones.md` cualquier ajuste que surja al implementar el
+  despliegue real (por ejemplo, cambios de versión de imágenes base o de
+  configuración de red).
