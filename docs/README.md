@@ -16,7 +16,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`requerimientos.md`](./requerimientos.md) | Requerimientos funcionales (RF) y no funcionales (RNF), con su historial de cambios de alcance. |
 | [`roles-y-permisos.md`](./roles-y-permisos.md) | Roles de usuario del sistema y permisos diferenciados por rol. |
 | `modelo-de-datos.md` | *Pendiente — Sprint 2.* Diagrama entidad-relación y diccionario de datos. |
-| `diseno-api.md` | *Pendiente — Sprint 2.* Diseño de la API: recursos, endpoints, métodos y esquema de autenticación. |
+| [`diseno-api.md`](./diseno-api.md) | Diseño de rutas del monolito Inertia: tabla de rutas por módulo, métodos, autorización por rol y esquema de autenticación. |
 | `diseno-interfaz.md` | *Pendiente — Sprint 2.* Wireframes de las vistas principales y mapa de navegación por rol. |
 | `stack.md` | *Pendiente — Sprint 2.* Stack tecnológico elegido y su justificación. |
 | `instalacion.md` | *Pendiente.* Procedimiento de instalación y despliegue. |
