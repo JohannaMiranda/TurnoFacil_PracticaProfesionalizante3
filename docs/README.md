@@ -22,7 +22,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`stack.md`](./stack.md) | Stack tecnológico: backend, base de datos, frontend, herramientas (control de versiones, gestión de proyecto, pruebas, despliegue) y requisitos del entorno de desarrollo. |
 | [`08_despliegue_docker_servidor_docente.md`](./08_despliegue_docker_servidor_docente.md) | Despliegue en el servidor Linux del docente vía Docker: infraestructura asignada (SSH, puerto), estructura del `Dockerfile`/`docker-compose.yml` y justificación técnica. |
 | [`backlog-y-planificacion.md`](./backlog-y-planificacion.md) | Product backlog inicial (historias de usuario priorizadas) y planificación de los sprints 3 a 6 (objetivo y entregable de cada uno). |
-| `instalacion.md` | *Pendiente.* Procedimiento de instalación y despliegue. |
+| [`instalacion.md`](./instalacion.md) | Procedimiento de instalación reproducible en desarrollo (SQLite) y guía de despliegue en producción (Docker, servidor del docente). |
 | `decisiones.md` | *Pendiente.* Registro de decisiones técnicas relevantes. |
 | `pruebas.md` | *Pendiente — Sprint 4 en adelante.* Plan de pruebas, casos, cobertura y resultados. |
 
