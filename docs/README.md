@@ -15,6 +15,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`fundamentacion.md`](./fundamentacion.md) | Problema, usuarios destinatarios, alcance y valor esperado. |
 | [`requerimientos.md`](./requerimientos.md) | Requerimientos funcionales (RF) y no funcionales (RNF), con su historial de cambios de alcance. |
 | [`roles-y-permisos.md`](./roles-y-permisos.md) | Roles de usuario del sistema y permisos diferenciados por rol. |
+| [`04_arquitectura.md`](./04_arquitectura.md) | Arquitectura del sistema: capas, flujo Laravel-Inertia-Vue, estructura de carpetas y justificación técnica. |
 | `modelo-de-datos.md` | *Pendiente — Sprint 2.* Diagrama entidad-relación y diccionario de datos. |
 | [`diseno-api.md`](./diseno-api.md) | Diseño de rutas del monolito Inertia: tabla de rutas por módulo, métodos, autorización por rol y esquema de autenticación. |
 | `diseno-interfaz.md` | *Pendiente — Sprint 2.* Wireframes de las vistas principales y mapa de navegación por rol. |
