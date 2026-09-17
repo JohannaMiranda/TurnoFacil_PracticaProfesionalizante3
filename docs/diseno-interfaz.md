@@ -1,0 +1,303 @@
+# Diseño de la interfaz
+
+Wireframes de las vistas principales y mapa de navegación por rol, exigidos para
+el Sprint 2 (Acta Acuerdo, punto 1.7; Dispositivo, Sección 11). Cada pantalla se
+corresponde 1 a 1 con un componente Inertia de `resources/js/Pages/` y con una
+ruta de [`diseno-api.md`](./diseno-api.md); los datos que muestra cada wireframe
+provienen de las entidades definidas en
+[`03_modelo_de_datos.md`](./03_modelo_de_datos.md) y cubren los requerimientos de
+[`requerimientos.md`](./requerimientos.md). Los wireframes son de baja fidelidad
+(estructura y contenido, no estilo visual final): el estilo se resuelve con
+Tailwind CSS al implementar (ver [`stack.md`](./stack.md)).
+
+## 1. Mapa de navegación por rol
+
+```mermaid
+flowchart TD
+    Start([Visitante sin sesión]) --> Login[Login]
+    Start --> Registro[Registro<br/>RF-01]
+
+    Registro -->|cuenta creada, sesión iniciada| Catalogo
+    Login -->|rol = clienta| Catalogo[Catálogo de servicios<br/>RF-07]
+    Login -->|rol = administradora| Agenda[Agenda<br/>RF-14]
+
+    subgraph Clienta [Navegación — Clienta]
+        Catalogo -->|elige servicio| Horarios[Horarios disponibles<br/>RF-09]
+        Horarios -->|elige horario y confirma| Reserva{Reserva creada<br/>RF-10}
+        Reserva --> MisTurnos[Mis turnos<br/>RF-16]
+        Catalogo --> MisTurnos
+        MisTurnos -->|dentro de la anticipación mínima| Reprogramar[Reprogramar turno<br/>RF-11]
+        MisTurnos -->|dentro de la anticipación mínima| Cancelar[Cancelar turno<br/>RF-12]
+        Reprogramar --> MisTurnos
+        Cancelar --> MisTurnos
+    end
+
+    subgraph Administradora [Navegación — Administradora]
+        Agenda -->|confirmar / atender / cancelar turno| Agenda
+        Agenda --> Servicios[Gestión de servicios<br/>RF-04 a RF-06]
+        Agenda --> Disponibilidad[Disponibilidad horaria<br/>RF-08]
+        Agenda --> Clientas[Listado de clientas<br/>RF-15]
+        Clientas -->|ver historial| HistorialClienta[Historial de la clienta<br/>RF-15]
+        Agenda --> Resumen[Resumen de actividad<br/>RF-17]
+    end
+
+    MisTurnos -.->|Cerrar sesión, RF-03| Login
+    Agenda -.->|Cerrar sesión, RF-03| Login
+```
+
+El menú de navegación (layout compartido, ver `resources/js/Layouts/` en
+`04_arquitectura.md`, sección 4) se adapta al rol de la sesión: una clienta nunca
+ve las opciones de "Gestión de servicios", "Disponibilidad", "Clientas" ni
+"Resumen de actividad" en su menú, y una administradora no ve "Catálogo" ni "Mis
+turnos" con ese alcance (ella opera turnos de todas las clientas desde la
+Agenda). Como se aclara en `04_arquitectura.md` (sección 5), esto es una ayuda de
+experiencia de uso, no una barrera de seguridad: la autorización real se valida
+siempre en el servidor.
+
+## 2. Wireframes — Clienta
+
+### 2.1. Login / Registro (`Auth/Login`, `Auth/Registro`)
+
+```
++--------------------------------------------------+
+|                    TurnoFácil                     |
+|                                                    |
+|   [ Email                                    ]    |
+|   [ Contraseña                               ]    |
+|                                                    |
+|              ( Iniciar sesión )                   |
+|                                                    |
+|   ¿No tenés cuenta? Registrate                    |
++--------------------------------------------------+
+
++--------------------------------------------------+
+|              Crear cuenta — TurnoFácil            |
+|                                                    |
+|   [ Nombre           ]  [ Apellido           ]    |
+|   [ Email                                    ]    |
+|   [ Teléfono (opcional)                      ]    |
+|   [ Contraseña                               ]    |
+|                                                    |
+|                ( Registrarme )                    |
+|                                                    |
+|   ¿Ya tenés cuenta? Iniciar sesión                |
++--------------------------------------------------+
+```
+RF-01, RF-02. Errores de validación (email duplicado, contraseña corta,
+credenciales inválidas) se muestran debajo del campo correspondiente.
+
+### 2.2. Catálogo de servicios (`Catalogo/Index`)
+
+```
++--------------------------------------------------+
+| TurnoFácil   [Catálogo] [Mis turnos]   [Salir]    |  <- menú clienta
++--------------------------------------------------+
+| Servicios disponibles                             |
+|                                                    |
+|  +----------------------+  +--------------------+ |
+|  | Esmaltado semiperm.   |  | Manicura clásica   | |
+|  | 45 min · $8.000       |  | 30 min · $5.000    | |
+|  |     ( Reservar )      |  |    ( Reservar )    | |
+|  +----------------------+  +--------------------+ |
+|                                                    |
+|  (solo se listan servicios activos — RF-07)       |
++--------------------------------------------------+
+```
+RF-07. El botón "Reservar" navega a los horarios disponibles del servicio
+elegido (RF-09).
+
+### 2.3. Horarios disponibles / Reserva (`Reserva/Horarios`)
+
+```
++--------------------------------------------------+
+| TurnoFácil   [Catálogo] [Mis turnos]   [Salir]    |
++--------------------------------------------------+
+| Reservar: Esmaltado semipermanente (45 min)       |
+|                                                    |
+|  Fecha: [ 18/09/2026 ▾ ]                          |
+|                                                    |
+|  Horarios disponibles ese día:                    |
+|   ( 09:00 )  ( 10:00 )  ( 14:30 )  ( 16:00 )      |
+|                                                    |
+|  (los horarios ocupados o fuera de la              |
+|   disponibilidad configurada no se muestran)      |
+|                                                    |
+|                ( Confirmar reserva )              |
++--------------------------------------------------+
+```
+RF-09, RF-10. Si el horario elegido deja de estar disponible entre que se
+muestra y se confirma (control de concurrencia), se informa el error y se
+recalculan los horarios.
+
+### 2.4. Mis turnos (`Turnos/Historial`)
+
+```
++--------------------------------------------------+
+| TurnoFácil   [Catálogo] [Mis turnos]   [Salir]    |
++--------------------------------------------------+
+| Mis turnos                                        |
+|                                                    |
+|  18/09/2026 09:00 · Esmaltado semiperm. · Pendiente|
+|      ( Reprogramar )   ( Cancelar )               |
+|                                                    |
+|  10/09/2026 16:00 · Manicura clásica  · Atendido  |
+|                                                    |
+|  05/09/2026 10:00 · Esmaltado semiperm. · Cancelado|
+|                                                    |
+|  (de más reciente a más antiguo — RF-16)          |
++--------------------------------------------------+
+```
+RF-16. Las acciones "Reprogramar"/"Cancelar" (RF-11, RF-12) solo aparecen sobre
+turnos propios en estado `pendiente` o `confirmado`, y se deshabilitan (con
+mensaje explicativo) si ya no queda la anticipación mínima de 2 horas.
+
+## 3. Wireframes — Administradora
+
+### 3.1. Agenda (`Admin/Agenda/Index`)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Agenda][Servicios][Disponibilidad]    |
+|            [Clientas][Resumen]         [Salir]    |  <- menú administradora
++--------------------------------------------------+
+| Agenda — semana del 14/09 al 20/09                |
+|                                                    |
+|  Lunes 14/09                                      |
+|   09:00  María Gómez · Manicura clásica ·Confirmado|
+|              ( Atender )        ( Cancelar )      |
+|   10:00  Ana Ruiz · Esmaltado semiperm. · Pendiente|
+|              ( Confirmar )      ( Cancelar )      |
+|                                                    |
+|  Martes 15/09                                     |
+|   14:30  Lucía Paz · Manicura clásica · Cancelado |
+|   (turno cancelado: se muestra tachado, no oculto)|
++--------------------------------------------------+
+```
+RF-13, RF-14. Los botones de acción cambian según el estado del turno
+(`pendiente → confirmado → atendido`, o `→ cancelado`), respetando la máquina de
+estados de `03_modelo_de_datos.md` (sección 5).
+
+### 3.2. Gestión de servicios (`Admin/Servicios/Index`)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Agenda][Servicios][Disponibilidad]    |
+|            [Clientas][Resumen]         [Salir]    |
++--------------------------------------------------+
+| Servicios                          ( + Nuevo )    |
+|                                                    |
+|  Esmaltado semipermanente · 45 min · $8.000       |
+|              ( Editar )        ( Dar de baja )    |
+|  Manicura clásica · 30 min · $5.000               |
+|              ( Editar )        ( Dar de baja )    |
+|  ---------------------------------------------    |
+|  Inactivos                                        |
+|  Pedicura spa · 60 min · $9.000  (de baja)        |
++--------------------------------------------------+
+```
+RF-04, RF-05, RF-06. "Dar de baja" es siempre lógica (`activo = false`); un
+servicio inactivo se lista aparte y no aparece en el catálogo de la clienta.
+
+### 3.3. Disponibilidad horaria (`Admin/Disponibilidad/Index`)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Agenda][Servicios][Disponibilidad]    |
+|            [Clientas][Resumen]         [Salir]    |
++--------------------------------------------------+
+| Disponibilidad horaria             ( + Franja )   |
+|                                                    |
+|  Lunes     09:00 - 13:00        ( Eliminar )      |
+|  Lunes     14:00 - 18:00        ( Eliminar )      |
+|  Miércoles 09:00 - 18:00        ( Eliminar )      |
+|  Viernes   09:00 - 13:00        ( Eliminar )      |
++--------------------------------------------------+
+```
+RF-08. Al agregar una franja, se rechaza si se superpone con otra ya cargada
+para el mismo día.
+
+### 3.4. Clientas e historial (`Admin/Clientas/Index`, `Admin/Clientas/Historial`)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Agenda][Servicios][Disponibilidad]    |
+|            [Clientas][Resumen]         [Salir]    |
++--------------------------------------------------+
+| Clientas                                          |
+|                                                    |
+|  María Gómez · maria@mail.com     ( Ver historial)|
+|  Ana Ruiz · ana@mail.com          ( Ver historial)|
++--------------------------------------------------+
+
++--------------------------------------------------+
+| Historial de María Gómez                          |
+|                                                    |
+|  14/09/2026 09:00 · Manicura clásica  · Confirmado|
+|  01/09/2026 10:00 · Esmaltado semiperm. · Atendido|
+|  20/08/2026 09:00 · Manicura clásica  · Cancelado |
++--------------------------------------------------+
+```
+RF-15. El historial incluye turnos en cualquier estado, de más reciente a más
+antiguo.
+
+### 3.5. Resumen de actividad (`Admin/Resumen/Index`)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Agenda][Servicios][Disponibilidad]    |
+|            [Clientas][Resumen]         [Salir]    |
++--------------------------------------------------+
+| Resumen de actividad                              |
+|  Rango: [ 01/09/2026 ] a [ 16/09/2026 ]           |
+|                                                    |
+|  Turnos por estado:                               |
+|    Pendiente: 3   Confirmado: 5   Atendido: 20    |
+|    Cancelado: 2                                   |
+|                                                    |
+|  Servicios más solicitados:                       |
+|    1. Esmaltado semipermanente (14)               |
+|    2. Manicura clásica (9)                        |
+|                                                    |
+|  Ingreso estimado del período: $164.000           |
+|  (suma de precio_servicio de turnos "atendido")   |
++--------------------------------------------------+
+```
+RF-17. El ingreso estimado solo suma turnos en estado `atendido`, como se
+define en `03_modelo_de_datos.md` y `diseno-api.md`.
+
+## 4. Componentes reutilizables entre vistas
+
+Conforme a la estructura de carpetas de `04_arquitectura.md` (sección 4,
+`resources/js/Components/`), estos elementos se repiten entre wireframes y se
+implementan como componentes Vue reutilizables, sin lógica de datos propia
+(reciben todo por props):
+
+| Componente | Dónde se usa |
+|---|---|
+| Tarjeta de servicio (nombre, duración, precio, acción) | Catálogo (2.2), Gestión de servicios (3.2) |
+| Selector de horario | Reserva (2.3) |
+| Fila de turno (fecha, clienta u servicio, estado, acciones) | Mis turnos (2.4), Agenda (3.1), Historial de clienta (3.4) |
+| Insignia de estado (`pendiente`/`confirmado`/`atendido`/`cancelado`) | Mis turnos, Agenda, Historial de clienta |
+| Menú de navegación por rol (Layout) | Todas las vistas autenticadas |
+
+## 5. Trazabilidad a los requerimientos
+
+| Vista | RF que cubre |
+|---|---|
+| Login / Registro | RF-01, RF-02, RF-03 |
+| Catálogo de servicios | RF-07 |
+| Horarios disponibles / Reserva | RF-09, RF-10 |
+| Mis turnos | RF-11, RF-12, RF-16 |
+| Agenda (administradora) | RF-13, RF-14 |
+| Gestión de servicios | RF-04, RF-05, RF-06 |
+| Disponibilidad horaria | RF-08 |
+| Clientas e historial | RF-15 |
+| Resumen de actividad | RF-17 |
+
+## 6. Próximos pasos
+
+Estos wireframes son la base de los componentes `.vue` de `resources/js/Pages/`
+que se implementarán a partir del Sprint 3, y del maquetado visual con Tailwind
+CSS (`stack.md`). El detalle de accesibilidad y responsividad (RNF-05,
+`requerimientos.md`) se resuelve al implementar cada componente, no a nivel de
+wireframe.
