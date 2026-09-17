@@ -19,7 +19,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | `modelo-de-datos.md` | *Pendiente — Sprint 2.* Diagrama entidad-relación y diccionario de datos. |
 | [`diseno-api.md`](./diseno-api.md) | Diseño de rutas del monolito Inertia: tabla de rutas por módulo, métodos, autorización por rol y esquema de autenticación. |
 | `diseno-interfaz.md` | *Pendiente — Sprint 2.* Wireframes de las vistas principales y mapa de navegación por rol. |
-| `stack.md` | *Pendiente — Sprint 2.* Stack tecnológico elegido y su justificación. |
+| [`stack.md`](./stack.md) | Stack tecnológico: backend, base de datos, frontend, herramientas (control de versiones, gestión de proyecto, pruebas, despliegue) y requisitos del entorno de desarrollo. |
 | [`08_despliegue_docker_servidor_docente.md`](./08_despliegue_docker_servidor_docente.md) | Despliegue en el servidor Linux del docente vía Docker: infraestructura asignada (SSH, puerto), estructura del `Dockerfile`/`docker-compose.yml` y justificación técnica. |
 | `instalacion.md` | *Pendiente.* Procedimiento de instalación y despliegue. |
 | `decisiones.md` | *Pendiente.* Registro de decisiones técnicas relevantes. |
