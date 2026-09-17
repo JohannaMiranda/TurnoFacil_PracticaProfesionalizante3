@@ -97,3 +97,67 @@ servidor real detectó dos fallas (middleware sin registrar, plugin de Vite
 faltante) que una simple lectura del código no hubiera mostrado. Para cualquier
 integración de frontend nueva, conviene repetir este mismo proceso — build +
 servidor + inspección de la respuesta — antes de dar la tarea por terminada.
+
+## Motor de base de datos de producción: MySQL
+
+**Fecha:** 16/09/2026
+**Rama / PR:** [`sprint2/arquitectura`](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/pull/34)
+
+### Contexto
+
+`04_arquitectura.md` describía originalmente a SQLite como motor "por defecto" y
+mencionaba una eventual migración a MySQL/PostgreSQL solo "si el despliegue
+final lo requiere", como si fuera una alternativa condicional entre varias.
+
+### Decisión
+
+El proyecto debe ser escalable y se despliega en producción sobre **MySQL**:
+es el motor definitivo de base de datos, no una opción entre varias. **SQLite**
+queda como motor de conveniencia exclusivamente para desarrollo local y para las
+pruebas previas al despliegue, sin requerir instalar ni administrar un servidor
+de base de datos aparte durante esa etapa.
+
+### Justificación
+
+Eloquent (el ORM de Laravel) abstrae el dialecto SQL entre ambos motores, por lo
+que desarrollar contra SQLite y desplegar contra MySQL no exige tocar modelos ni
+migraciones — solo cambiar la configuración de conexión. Esto permite mantener
+la conveniencia de SQLite en desarrollo sin resignar el motor cliente-servidor
+que el proyecto necesita en producción por requisito de escalabilidad. Se
+corrigieron en consecuencia la tabla de capas y la tabla de justificación
+técnica de `04_arquitectura.md` (sección 2 y sección 7), que hasta ese momento
+describían la elección como condicional en lugar de un requisito ya definido.
+
+## Infraestructura de despliegue: servidor Linux del docente con Docker
+
+**Fecha:** 16/09/2026
+**Rama / PR:** [`sprint2/despliegue-docker`](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/pull/36)
+
+### Contexto
+
+El Dispositivo PP III exige documentar un servicio de despliegue como parte del
+stack tecnológico (`stack.md`, sección 4.4), pero hasta este momento el proyecto
+no tenía definida su infraestructura de producción.
+
+### Decisión
+
+TurnoFácil se despliega en un **servidor Linux administrado por el docente**,
+compartido entre los proyectos de todos los/as estudiantes de la Parte B, en un
+**contenedor Docker exclusivo** del proyecto. El acceso administrativo es por
+**SSH** con el usuario asignado **`miranda`**, y la aplicación se publica
+**exclusivamente en el puerto `8084`** (mismo puerto usado también para el
+acceso SSH), sin mapear otros puertos al host.
+
+### Justificación
+
+No es una elección entre alternativas de hosting (Railway, Render, hosting
+compartido): es la infraestructura obligatoria comunicada por la cátedra para
+todos los proyectos de esta Práctica Profesionalizante. Docker resuelve el
+problema de que varios proyectos de estudiantes, con dependencias y versiones
+potencialmente distintas, convivan aislados en el mismo servidor físico/virtual,
+y le permite al docente aplicar un procedimiento de despliegue uniforme
+(`docker compose build && docker compose up -d`) sin importar el stack
+particular de cada proyecto. El detalle completo —estructura esperada del
+`Dockerfile` y del `docker-compose.yml`, y el procedimiento de despliegue— está
+documentado en
+[`08_despliegue_docker_servidor_docente.md`](./08_despliegue_docker_servidor_docente.md).
