@@ -53,6 +53,34 @@ al objetivo del proyecto (ver [`fundamentacion.md`](./fundamentacion.md)).
 - **Prioridad**: Media.
 - **Trazabilidad**: resguardo de la información de clientas y del negocio.
 
+#### RF-18 — Recuperación de contraseña
+- **Actor**: Clienta o Administradora (usuario no autenticado que olvidó su
+  contraseña).
+- **Disparador / precondición**: El usuario solicita restablecer su contraseña
+  desde la pantalla de inicio de sesión, ingresando su email.
+- **Resultado esperado**: Si el email corresponde a una cuenta existente, se
+  envía un correo con un enlace de restablecimiento de un solo uso; al
+  utilizarlo, el usuario define una nueva contraseña y puede iniciar sesión
+  con ella.
+- **Reglas de negocio y validaciones**: el enlace expira a los 60 minutos de
+  generado y es de un solo uso; la respuesta a la solicitud es la misma
+  exista o no una cuenta con ese email, para no revelar si está registrado; la
+  nueva contraseña debe cumplir el mismo mínimo de 8 caracteres que RF-01. Este
+  envío de correo es una excepción puntual a la exclusión de notificaciones
+  por email/SMS/WhatsApp del punto 4.2 de la fundamentación: es un correo
+  transaccional de seguridad de la cuenta, no una notificación del estado de
+  turnos del negocio. Para que la cuenta de la administradora (creada por
+  seeder, ver `roles-y-permisos.md`) pueda recuperar su contraseña, su email
+  debe sembrarse desde una variable de entorno real (`ADMIN_EMAIL` en
+  `backend/.env`), no desde un valor de ejemplo fijo en el código.
+- **Criterio de aceptación**: al usar un enlace válido y vigente, la
+  contraseña queda actualizada y el usuario inicia sesión con ella; un enlace
+  expirado o ya utilizado es rechazado con un mensaje claro, sin actualizar la
+  contraseña.
+- **Prioridad**: Media.
+- **Trazabilidad**: evita que un olvido de contraseña deje sin acceso al
+  sistema tanto a la clienta como a la administradora.
+
 ### Módulo: Servicios
 
 #### RF-04 — Alta de servicio
@@ -183,13 +211,20 @@ al objetivo del proyecto (ver [`fundamentacion.md`](./fundamentacion.md)).
 - **Actor**: Administradora.
 - **Disparador / precondición**: Existen turnos pendientes o confirmados.
 - **Resultado esperado**: La administradora puede confirmar un turno pendiente,
-  marcarlo como atendido una vez realizado, o cancelarlo (con motivo opcional),
-  sobre cualquier turno del sistema.
+  reprogramarlo a un nuevo horario disponible, marcarlo como atendido una vez
+  realizado, o cancelarlo (con motivo opcional), sobre cualquier turno del
+  sistema.
 - **Reglas de negocio y validaciones**: las transiciones de estado válidas son
   pendiente → confirmado → atendido, y pendiente/confirmado → cancelado; no se
-  permite marcar como atendido un turno que no fue confirmado.
+  permite marcar como atendido un turno que no fue confirmado. A diferencia de
+  RF-11, la reprogramación realizada por la administradora **no** está sujeta a
+  la anticipación mínima de 2 horas (esa restricción aplica solo cuando
+  reprograma la propia clienta); el nuevo horario sí se valida con las mismas
+  reglas de disponibilidad que RF-09/RF-10.
 - **Criterio de aceptación**: un intento de transición inválida (p. ej. de
-  "cancelado" a "atendido") es rechazado por el sistema.
+  "cancelado" a "atendido") es rechazado por el sistema; una reprogramación
+  hecha por la administradora se acepta sin importar la cercanía al horario
+  original, siempre que el nuevo horario esté disponible.
 - **Prioridad**: Alta.
 - **Trazabilidad**: control operativo de la agenda por parte de la profesional.
 
@@ -274,3 +309,9 @@ Los ajustes de alcance solicitados por el docente en su rol de Product Owner (pu
 | Fecha | Cambio solicitado | Origen |
 |---|---|---|
 | — | Sin cambios registrados hasta el momento. | — |
+
+## 4. Estado del documento
+
+Documento revisado y cerrado como entregable del **Sprint 1** (24/08 – 07/09):
+relevamiento de requerimientos funcionales y no funcionales. Los roles referenciados
+en cada RF se detallan en [`roles-y-permisos.md`](./roles-y-permisos.md).
