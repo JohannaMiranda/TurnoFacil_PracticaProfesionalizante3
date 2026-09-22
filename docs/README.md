@@ -23,6 +23,8 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`08_despliegue_docker_servidor_docente.md`](./08_despliegue_docker_servidor_docente.md) | Despliegue en el servidor Linux del docente vía Docker: infraestructura asignada (SSH, puerto), estructura del `Dockerfile`/`docker-compose.yml` y justificación técnica. |
 | [`backlog-y-planificacion.md`](./backlog-y-planificacion.md) | Product backlog inicial (historias de usuario priorizadas) y planificación de los sprints 3 a 6 (objetivo y entregable de cada uno). |
 | [`instalacion.md`](./instalacion.md) | Procedimiento de instalación reproducible en desarrollo (SQLite) y guía de despliegue en producción (Docker, servidor del docente). |
+| [`bitacora-transmisiones.md`](./bitacora-transmisiones.md) | Registro de transmisiones en vivo por YouTube como evidencia audiovisual del avance del proyecto. |
+| [`problemas-tecnicos.md`](./problemas-tecnicos.md) | Registro de incidentes técnicos relevantes durante el desarrollo, con su evidencia. |
 | [`decisiones.md`](./decisiones.md) | Registro de decisiones técnicas relevantes, con el proceso de prueba y arreglos que las respalda. |
 | `pruebas.md` | *Pendiente — Sprint 4 en adelante.* Plan de pruebas, casos, cobertura y resultados. |
 
@@ -32,7 +34,8 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
   wireframes, product backlog y planificación de sprints, con cierre en la Entrega 1
   (Anteproyecto) el viernes 18/09.
 - **Sprint 1** (24/08 – 07/09): elección y fundamentación del proyecto, relevamiento
-  de requerimientos y definición de roles — documentado en este commit.
+  de requerimientos y definición de roles — documentado en `fundamentacion.md`,
+  `requerimientos.md` y `roles-y-permisos.md`.
 
 ## Idea de proyecto
 

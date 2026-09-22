@@ -1,0 +1,19 @@
+# Bitácora de transmisiones en vivo
+
+Registro de las transmisiones en vivo por YouTube realizadas como parte del
+seguimiento audiovisual del avance del proyecto TurnoFácil, según lo acordado en la
+discusión ["Horario de trabajo semanal (7/9 al 13/9)"](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/discussions/2)
+(categoría *Horario de trabajo*), que funciona como canal oficial de comunicación con
+el docente.
+
+## Registro
+
+| Fecha | Horario de inicio | Duración | Canal | Detalle |
+|---|---|---|---|---|
+| 10/09/2026 | 23:45 | 1 hora | YouTube (canal de la estudiante) | Prueba, instalación y configuración de OBS y YouTube para la transmisión y registro audiovisual del avance del proyecto. |
+
+## Convención de evidencia
+
+Cada hora de transmisión registrada en esta bitácora se documenta con su propio
+commit y Pull Request en este repositorio, como evidencia de trabajo realizado a los
+fines de la ponderación en la rúbrica de la materia.
