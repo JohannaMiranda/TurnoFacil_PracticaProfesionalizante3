@@ -52,3 +52,10 @@ sistema con sus datos de contacto.
 - **Frontend**: la navegación, el menú y las vistas disponibles se adaptan al rol del
   usuario autenticado; una clienta no ve las pantallas de gestión de servicios ni el
   panel de actividad del negocio.
+
+## 4. Estado del documento
+
+Definición de roles aprobada como entregable del **Sprint 1** (24/08 – 07/09). El
+documento sigue vivo: se actualiza cada vez que un requerimiento nuevo o modificado en
+[`requerimientos.md`](./requerimientos.md) agrega o cambia un permiso (por ejemplo,
+RF-18 — recuperación de contraseña).
