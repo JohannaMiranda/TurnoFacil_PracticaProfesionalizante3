@@ -8,13 +8,17 @@ la interfaz).
 
 Es la dueña del emprendimiento de manicura. Existe una única cuenta con este rol por
 instalación (no es necesario un alta pública: se crea mediante un seeder al desplegar
-el sistema).
+el sistema). Para que "Recuperar contraseña olvidada" (RF-18) sea funcional también
+para este rol, el email de la cuenta sembrada debe ser una dirección real y
+configurable por variable de entorno (p. ej. `ADMIN_EMAIL` en `backend/.env`), nunca
+un valor de ejemplo fijo en el código del seeder.
 
 ### Permisos
 
 | Acción | Permitido |
 |---|---|
 | Iniciar sesión | Sí |
+| Recuperar contraseña olvidada | Sí |
 | Gestionar el catálogo de servicios (alta, edición, baja lógica) | Sí |
 | Gestionar su disponibilidad horaria (días y franjas de atención) | Sí |
 | Ver la agenda completa de turnos (propios y de todas las clientas) | Sí |
@@ -35,6 +39,7 @@ sistema con sus datos de contacto.
 | Acción | Permitido |
 |---|---|
 | Registrarse e iniciar sesión | Sí |
+| Recuperar contraseña olvidada | Sí |
 | Ver el catálogo de servicios disponibles | Sí |
 | Consultar la disponibilidad horaria de la profesional | Sí |
 | Reservar un turno propio, sujeto a disponibilidad | Sí |
