@@ -161,3 +161,56 @@ particular de cada proyecto. El detalle completo —estructura esperada del
 `Dockerfile` y del `docker-compose.yml`, y el procedimiento de despliegue— está
 documentado en
 [`08_despliegue_docker_servidor_docente.md`](./08_despliegue_docker_servidor_docente.md).
+
+## Migraciones y seeders del modelo de datos (Sprint 3)
+
+**Fecha:** 23/09/2026
+**Rama / PR:** `feat/migraciones-seeders-modelo-datos`
+
+### Contexto
+
+Primera implementación de código del Sprint 3 (issue #61): migraciones y
+seeders de las cuatro entidades documentadas en `03_modelo_de_datos.md`.
+
+### Decisión
+
+- La tabla y el modelo Eloquent de autenticación de Laravel (`users` / `User`)
+  se renombraron a `usuarios` / `Usuario`, con los campos exactos del
+  diccionario de datos (`nombre`, `apellido`, `telefono`, `rol`) en lugar del
+  `name` único que trae el scaffolding por defecto; se quitaron `email_verified_at`
+  y `remember_token`, que no forman parte del modelo documentado. `config/auth.php`
+  se actualizó para apuntar el provider de autenticación a `Usuario::class`.
+- Los campos enumerados del modelo (`rol`, `dia_semana`, `estado` de turno) se
+  implementaron como PHP backed enums (`app/Enums/`) en lugar de strings
+  sueltos, para que Eloquent los tipe y valide automáticamente (RNF-08).
+- El seeder de la administradora (`AdministradoraSeeder`) lee `ADMIN_EMAIL` y
+  `ADMIN_PASSWORD` desde el entorno y **falla explícitamente** (`RuntimeException`)
+  si no están definidas, en lugar de usar un valor de ejemplo fijo como
+  respaldo silencioso — así se cumple al pie de la letra lo que exige
+  `roles-y-permisos.md` para que RF-18 sea funcional con esa cuenta. Ambas
+  variables se agregaron a `backend/.env.example` (vacías, a completar por
+  quien instale el proyecto).
+- Se agregaron `ServicioSeeder` y `DisponibilidadSeeder` con datos de ejemplo
+  (catálogo y franjas horarias de lunes a viernes) para tener un entorno de
+  desarrollo utilizable de inmediato tras `migrate:fresh --seed`.
+
+### Justificación
+
+Seguir el diccionario de datos al pie de la letra (nombres de tabla, campos y
+tipos) evita que el modelo de datos ya evaluado por el docente (Sprint 2,
+Entrega 1) diverja del código real a partir del Sprint 3. Falla explícita en
+el seeder de administradora en lugar de un valor fijo es la única forma de
+cumplir la exigencia textual de `roles-y-permisos.md` ("nunca un valor de
+ejemplo fijo en el código del seeder").
+
+### Problema encontrado y arreglo
+
+Al correr `migrate:fresh --seed` por primera vez, `DisponibilidadSeeder` falló
+con `no such table: disponibilidads`: la pluralización automática de Eloquent
+(basada en reglas del inglés) convierte `Disponibilidad` en `disponibilidads`
+en lugar de `disponibilidades`. Se corrigió agregando `protected $table =
+'disponibilidades';` explícito al modelo `Disponibilidad` (los otros tres
+modelos no lo necesitan porque su pluralización en inglés coincide por
+casualidad con la española: `usuario→usuarios`, `servicio→servicios`,
+`turno→turnos`). Verificado corriendo `migrate:fresh --seed` contra SQLite
+local y `php artisan test` (suite en verde) tras el arreglo.
