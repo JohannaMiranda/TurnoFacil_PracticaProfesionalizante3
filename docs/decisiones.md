@@ -268,3 +268,45 @@ uso."`.
 `npm run build`, y un flujo real end-to-end con `curl` contra el servidor
 local (con token CSRF real): `POST /registro` responde `302` a `/` y la
 cuenta queda creada en la base de datos con el rol correcto.
+
+## Inicio de sesión (Sprint 3)
+
+**Fecha:** 23/09/2026
+**Rama / PR:** [`feat/us-02-inicio-sesion`](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/tree/feat/us-02-inicio-sesion)
+
+### Contexto
+
+Segunda historia del núcleo de autenticación (US-02, RF-02): login con email
+y contraseña para ambos roles (clienta y administradora), contraparte del
+registro implementado en US-01.
+
+### Decisión
+
+- El error de credenciales inválidas se adjunta siempre a la clave `email`
+  del formulario (`ValidationException::withMessages(['email' => ...])`),
+  sea cual sea el dato que en realidad falló, para cumplir la regla de
+  negocio de RF-02 de no revelar si el error es el email o la contraseña.
+  El mensaje reutiliza `auth.failed` (`lang/es/auth.php`), ya publicado
+  durante US-01.
+- No se agregó límite de intentos (`RateLimiter`/lockout): la propia
+  historia de usuario lo aclara explícitamente ("Máximo de intentos no
+  limitado en esta versión"), así que sumar throttling sería una regla no
+  pedida.
+- El logout (cierre de sesión) no se incluyó acá: es una historia aparte
+  (US-03, issue #55) con su propio criterio de aceptación.
+
+### Dependencia con US-01 y migraciones
+
+`feat/us-02-inicio-sesion` necesita el modelo `Usuario` (tabla `usuarios`,
+roles) y los archivos de idioma agregados por `feat/migraciones-seeders-modelo-datos`
+(PR #66) y `feat/us-01-registro-clienta` (PR #67). Como esos dos PR seguían
+abiertos, se los mergeó primero a `sprint3` (la rama de integración del
+sprint) para que esta y las próximas ramas feature partan de una base con
+el dominio real, en vez de duplicar un modelo de usuarios incompatible.
+
+### Verificación realizada
+
+`php artisan test` (8/8 en verde, incluye los 3 tests nuevos de RF-02:
+login válido, email inexistente y password incorrecta), `vendor/bin/pint
+--dirty` sin cambios pendientes, y `php artisan route:list --path=login`
+confirmando el registro de `GET|POST /login`.
