@@ -6,10 +6,11 @@ use App\Enums\Rol;
 use App\Http\Controllers\Controller;
 use App\Models\Usuario;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,14 +37,23 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'string', 'min:8'],
         ]);
 
-        $usuario = Usuario::create([
-            'nombre' => $validated['nombre'],
-            'apellido' => $validated['apellido'],
-            'email' => $validated['email'],
-            'telefono' => $validated['telefono'] ?? null,
-            'password' => Hash::make($validated['password']),
-            'rol' => Rol::Clienta,
-        ]);
+        try {
+            $usuario = Usuario::create([
+                'nombre' => $validated['nombre'],
+                'apellido' => $validated['apellido'],
+                'email' => $validated['email'],
+                'telefono' => $validated['telefono'] ?? null,
+                'password' => $validated['password'],
+                'rol' => Rol::Clienta,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Dos registros concurrentes con el mismo email: la validacion de
+            // arriba (SELECT) no alcanza a bloquear la segunda insercion antes
+            // de que la primera confirme (RF-01, RNF-10: nunca un error 500 crudo).
+            throw ValidationException::withMessages([
+                'email' => __('validation.unique', ['attribute' => 'email']),
+            ]);
+        }
 
         event(new Registered($usuario));
 

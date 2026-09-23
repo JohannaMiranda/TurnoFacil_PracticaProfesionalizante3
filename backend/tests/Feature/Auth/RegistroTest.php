@@ -66,5 +66,6 @@ class RegistroTest extends TestCase
 
         $response->assertSessionHasErrors('password');
         $this->assertGuest();
+        $this->assertSame(0, Usuario::where('email', 'ana@example.com')->count());
     }
 }
