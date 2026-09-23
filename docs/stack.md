@@ -84,14 +84,19 @@ para producción (`npm run build`), como ya se describe en
   privado y el docente incorporado como colaborador con permisos de lectura,
   conforme al Acta Acuerdo (punto 1.7).
 - **Convención de trabajo**: una rama por tarea/feature y un Pull Request por
-  cambio, sin fusionar a `master`/`main` directamente (Rúbrica 1, Dispositivo,
-  Sección 12) — la fusión queda a criterio de revisión posterior.
+  cambio (Rúbrica 1, Dispositivo, Sección 12); los PR se integran a `master`
+  recién al cierre de cada sprint, según lo acordado con el docente a partir de
+  su devolución sobre la Entrega 1 (evitar que los PR queden abiertos
+  indefinidamente sin ningún criterio de integración).
 
 ### 4.2. Gestión de proyecto
 
-- **GitHub Issues** para registrar tareas puntuales y su seguimiento.
+- **GitHub Issues** para registrar tareas puntuales y su seguimiento, agrupadas
+  por sprint en un milestone (uno por sprint, p. ej.
+  [Sprint 3](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/milestone/1)).
 - **GitHub Projects** (tablero Kanban) como tablero de gestión ágil, exigido por
-  la Rúbrica 1 ("issues y tablero actualizados").
+  la Rúbrica 1 ("issues y tablero actualizados"):
+  [TurnoFácil — Tablero Sprint](https://github.com/users/JohannaMiranda/projects/2).
 - **GitHub Discussions**, con las categorías *Anuncios*, *Preguntas*, *Dudas de
   consigna*, *Problemas técnicos* y *Horario de trabajo*, como canal oficial de
   comunicación con el docente (Acta Acuerdo, punto 1.7), donde se registra
