@@ -214,3 +214,57 @@ modelos no lo necesitan porque su pluralización en inglés coincide por
 casualidad con la española: `usuario→usuarios`, `servicio→servicios`,
 `turno→turnos`). Verificado corriendo `migrate:fresh --seed` contra SQLite
 local y `php artisan test` (suite en verde) tras el arreglo.
+
+## Registro de clienta y archivos de idioma (Sprint 3)
+
+**Fecha:** 23/09/2026
+**Rama / PR:** [`feat/us-01-registro-clienta`](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/pull/67)
+
+### Contexto
+
+Primera pantalla real de la aplicación (US-01, RF-01): formulario de registro
+de clienta, según el diseño de rutas de `diseno-api.md` y el wireframe de
+`diseno-interfaz.md`.
+
+### Decisión
+
+- La validación del `password` sigue exactamente lo documentado (requerido,
+  mínimo 8 caracteres), sin agregar un campo de confirmación que el wireframe
+  no tiene.
+- `Usuario::create()` no llama a `Hash::make()` manualmente: el cast
+  `'password' => 'hashed'` del modelo ya hashea el valor en texto plano al
+  asignarlo, evitando duplicar esa responsabilidad entre el controller y el
+  modelo.
+- La violación de unicidad de email por una condición de carrera (dos
+  registros concurrentes con el mismo email) se captura explícitamente
+  (`UniqueConstraintViolationException`) y se traduce a un error de
+  validación legible, en vez de dejar pasar un `500` crudo — así se cumple
+  RNF-10 también en ese caso límite, no solo en el camino feliz.
+
+### Problema encontrado y arreglo: faltaban los archivos de idioma
+
+Al verificar el mensaje real que recibiría la usuaria ante un email
+duplicado, se encontró que el proyecto **no tenía ningún archivo en
+`lang/`**: con `APP_LOCALE=es` pero sin `lang/es`, Laravel devolvía la clave
+de traducción cruda (por ejemplo `"validation.unique"`) en lugar de un
+mensaje legible — para **cualquier** validación de la aplicación, no
+solamente esta, incumpliendo RNF-10 ("100 % de los errores 4xx/5xx
+manejados con un mensaje comprensible"). El test original
+(`assertSessionHasErrors('email')`) no lo detectaba porque solo verifica que
+exista un error en esa clave, no el contenido del mensaje.
+
+Se corrigió publicando `lang/en` (`php artisan lang:publish`, comando nativo
+de Laravel, sin agregar dependencias) y agregando `lang/es/validation.php`,
+`auth.php`, `passwords.php` y `pagination.php` con las traducciones al
+español, más los nombres de campo del dominio (`nombre`, `apellido`,
+`telefono`, `password` → "contraseña"). Verificado con
+`php artisan tinker` invocando el validador directamente: el mismo caso que
+antes devolvía `"validation.unique"` ahora devuelve `"El email ya está en
+uso."`.
+
+### Verificación realizada
+
+`php artisan test` (5/5 en verde, incluye 3 tests nuevos de RF-01),
+`npm run build`, y un flujo real end-to-end con `curl` contra el servidor
+local (con token CSRF real): `POST /registro` responde `302` a `/` y la
+cuenta queda creada en la base de datos con el rol correcto.
