@@ -41,4 +41,17 @@ class AuthenticatedSessionController extends Controller
 
         return redirect()->intended('/');
     }
+
+    /**
+     * Cierra la sesión de la usuaria (RF-03).
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    }
 }

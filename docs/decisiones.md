@@ -310,3 +310,48 @@ el dominio real, en vez de duplicar un modelo de usuarios incompatible.
 login válido, email inexistente y password incorrecta), `vendor/bin/pint
 --dirty` sin cambios pendientes, y `php artisan route:list --path=login`
 confirmando el registro de `GET|POST /login`.
+
+## Cierre de sesión (Sprint 3)
+
+**Fecha:** 23/09/2026
+**Rama / PR:** [`feat/us-03-cierre-sesion`](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/tree/feat/us-03-cierre-sesion)
+
+### Contexto
+
+Tercera historia del núcleo de autenticación (US-03, RF-03): cerrar sesión,
+para proteger la cuenta en un dispositivo compartido.
+
+### Decisión
+
+- El método `destroy()` se agregó al mismo `AuthenticatedSessionController`
+  que ya tenía `create()`/`store()` de US-02, siguiendo el controller
+  RESTful de auth que ya define `diseno-api.md` para las tres acciones
+  (`create`, `store`, `destroy`), en vez de crear un controller aparte.
+- `POST /logout` queda protegida por el middleware `auth` (no tiene sentido
+  cerrar una sesión que no existe), a diferencia de `/login` y `/registro`
+  que son `guest`.
+- No se agregó ninguna vista Vue ni botón de "cerrar sesión": todavía no
+  existe ninguna pantalla autenticada en la aplicación (el catálogo
+  protegido es RF-07/US-07, pendiente); esta historia cubre solo el
+  mecanismo de sesión en el backend, que es lo único que su criterio de
+  aceptación exige.
+
+### Verificación del criterio de aceptación
+
+El criterio de US-03 pide comprobar que, tras cerrar sesión, "un intento de
+acceder a una vista protegida redirige al login" y que "cualquier solicitud
+posterior con el token anterior es rechazada". Como todavía no existe
+ninguna vista protegida más allá de la propia `/logout`, se usó esa misma
+ruta para probarlo de forma realista: loguear a una usuaria de verdad
+(`POST /login`), cerrar sesión (`POST /logout`), y volver a pedir
+`POST /logout` con la misma sesión de test — la segunda solicitud redirige
+a `/login` en vez de ejecutarse, porque el middleware `auth` ya no
+encuentra una sesión válida (se invalidó con `session()->invalidate()` y
+se regeneró el token con `session()->regenerateToken()`).
+
+### Verificación realizada
+
+`php artisan test` (10/10 en verde, incluye los 2 tests nuevos de RF-03),
+`vendor/bin/pint --dirty` sin cambios pendientes, y
+`php artisan route:list --path=logout` confirmando el registro de
+`POST /logout`.
