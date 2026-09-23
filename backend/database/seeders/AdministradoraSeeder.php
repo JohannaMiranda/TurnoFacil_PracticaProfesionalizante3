@@ -17,10 +17,10 @@ class AdministradoraSeeder extends Seeder
      */
     public function run(): void
     {
-        $email = env('ADMIN_EMAIL');
-        $password = env('ADMIN_PASSWORD');
+        $email = config('services.admin.email');
+        $password = config('services.admin.password');
 
-        if (! $email || ! $password) {
+        if (blank($email) || blank($password)) {
             throw new RuntimeException(
                 'Definí ADMIN_EMAIL y ADMIN_PASSWORD en backend/.env antes de '.
                 'sembrar la base de datos (ver docs/roles-y-permisos.md).'
