@@ -161,3 +161,197 @@ particular de cada proyecto. El detalle completo —estructura esperada del
 `Dockerfile` y del `docker-compose.yml`, y el procedimiento de despliegue— está
 documentado en
 [`08_despliegue_docker_servidor_docente.md`](./08_despliegue_docker_servidor_docente.md).
+
+## Migraciones y seeders del modelo de datos (Sprint 3)
+
+**Fecha:** 23/09/2026
+**Rama / PR:** `feat/migraciones-seeders-modelo-datos`
+
+### Contexto
+
+Primera implementación de código del Sprint 3 (issue #61): migraciones y
+seeders de las cuatro entidades documentadas en `03_modelo_de_datos.md`.
+
+### Decisión
+
+- La tabla y el modelo Eloquent de autenticación de Laravel (`users` / `User`)
+  se renombraron a `usuarios` / `Usuario`, con los campos exactos del
+  diccionario de datos (`nombre`, `apellido`, `telefono`, `rol`) en lugar del
+  `name` único que trae el scaffolding por defecto; se quitaron `email_verified_at`
+  y `remember_token`, que no forman parte del modelo documentado. `config/auth.php`
+  se actualizó para apuntar el provider de autenticación a `Usuario::class`.
+- Los campos enumerados del modelo (`rol`, `dia_semana`, `estado` de turno) se
+  implementaron como PHP backed enums (`app/Enums/`) en lugar de strings
+  sueltos, para que Eloquent los tipe y valide automáticamente (RNF-08).
+- El seeder de la administradora (`AdministradoraSeeder`) lee `ADMIN_EMAIL` y
+  `ADMIN_PASSWORD` desde el entorno y **falla explícitamente** (`RuntimeException`)
+  si no están definidas, en lugar de usar un valor de ejemplo fijo como
+  respaldo silencioso — así se cumple al pie de la letra lo que exige
+  `roles-y-permisos.md` para que RF-18 sea funcional con esa cuenta. Ambas
+  variables se agregaron a `backend/.env.example` (vacías, a completar por
+  quien instale el proyecto).
+- Se agregaron `ServicioSeeder` y `DisponibilidadSeeder` con datos de ejemplo
+  (catálogo y franjas horarias de lunes a viernes) para tener un entorno de
+  desarrollo utilizable de inmediato tras `migrate:fresh --seed`.
+
+### Justificación
+
+Seguir el diccionario de datos al pie de la letra (nombres de tabla, campos y
+tipos) evita que el modelo de datos ya evaluado por el docente (Sprint 2,
+Entrega 1) diverja del código real a partir del Sprint 3. Falla explícita en
+el seeder de administradora en lugar de un valor fijo es la única forma de
+cumplir la exigencia textual de `roles-y-permisos.md` ("nunca un valor de
+ejemplo fijo en el código del seeder").
+
+### Problema encontrado y arreglo
+
+Al correr `migrate:fresh --seed` por primera vez, `DisponibilidadSeeder` falló
+con `no such table: disponibilidads`: la pluralización automática de Eloquent
+(basada en reglas del inglés) convierte `Disponibilidad` en `disponibilidads`
+en lugar de `disponibilidades`. Se corrigió agregando `protected $table =
+'disponibilidades';` explícito al modelo `Disponibilidad` (los otros tres
+modelos no lo necesitan porque su pluralización en inglés coincide por
+casualidad con la española: `usuario→usuarios`, `servicio→servicios`,
+`turno→turnos`). Verificado corriendo `migrate:fresh --seed` contra SQLite
+local y `php artisan test` (suite en verde) tras el arreglo.
+
+## Registro de clienta y archivos de idioma (Sprint 3)
+
+**Fecha:** 23/09/2026
+**Rama / PR:** [`feat/us-01-registro-clienta`](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/pull/67)
+
+### Contexto
+
+Primera pantalla real de la aplicación (US-01, RF-01): formulario de registro
+de clienta, según el diseño de rutas de `diseno-api.md` y el wireframe de
+`diseno-interfaz.md`.
+
+### Decisión
+
+- La validación del `password` sigue exactamente lo documentado (requerido,
+  mínimo 8 caracteres), sin agregar un campo de confirmación que el wireframe
+  no tiene.
+- `Usuario::create()` no llama a `Hash::make()` manualmente: el cast
+  `'password' => 'hashed'` del modelo ya hashea el valor en texto plano al
+  asignarlo, evitando duplicar esa responsabilidad entre el controller y el
+  modelo.
+- La violación de unicidad de email por una condición de carrera (dos
+  registros concurrentes con el mismo email) se captura explícitamente
+  (`UniqueConstraintViolationException`) y se traduce a un error de
+  validación legible, en vez de dejar pasar un `500` crudo — así se cumple
+  RNF-10 también en ese caso límite, no solo en el camino feliz.
+
+### Problema encontrado y arreglo: faltaban los archivos de idioma
+
+Al verificar el mensaje real que recibiría la usuaria ante un email
+duplicado, se encontró que el proyecto **no tenía ningún archivo en
+`lang/`**: con `APP_LOCALE=es` pero sin `lang/es`, Laravel devolvía la clave
+de traducción cruda (por ejemplo `"validation.unique"`) en lugar de un
+mensaje legible — para **cualquier** validación de la aplicación, no
+solamente esta, incumpliendo RNF-10 ("100 % de los errores 4xx/5xx
+manejados con un mensaje comprensible"). El test original
+(`assertSessionHasErrors('email')`) no lo detectaba porque solo verifica que
+exista un error en esa clave, no el contenido del mensaje.
+
+Se corrigió publicando `lang/en` (`php artisan lang:publish`, comando nativo
+de Laravel, sin agregar dependencias) y agregando `lang/es/validation.php`,
+`auth.php`, `passwords.php` y `pagination.php` con las traducciones al
+español, más los nombres de campo del dominio (`nombre`, `apellido`,
+`telefono`, `password` → "contraseña"). Verificado con
+`php artisan tinker` invocando el validador directamente: el mismo caso que
+antes devolvía `"validation.unique"` ahora devuelve `"El email ya está en
+uso."`.
+
+### Verificación realizada
+
+`php artisan test` (5/5 en verde, incluye 3 tests nuevos de RF-01),
+`npm run build`, y un flujo real end-to-end con `curl` contra el servidor
+local (con token CSRF real): `POST /registro` responde `302` a `/` y la
+cuenta queda creada en la base de datos con el rol correcto.
+
+## Inicio de sesión (Sprint 3)
+
+**Fecha:** 23/09/2026
+**Rama / PR:** [`feat/us-02-inicio-sesion`](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/tree/feat/us-02-inicio-sesion)
+
+### Contexto
+
+Segunda historia del núcleo de autenticación (US-02, RF-02): login con email
+y contraseña para ambos roles (clienta y administradora), contraparte del
+registro implementado en US-01.
+
+### Decisión
+
+- El error de credenciales inválidas se adjunta siempre a la clave `email`
+  del formulario (`ValidationException::withMessages(['email' => ...])`),
+  sea cual sea el dato que en realidad falló, para cumplir la regla de
+  negocio de RF-02 de no revelar si el error es el email o la contraseña.
+  El mensaje reutiliza `auth.failed` (`lang/es/auth.php`), ya publicado
+  durante US-01.
+- No se agregó límite de intentos (`RateLimiter`/lockout): la propia
+  historia de usuario lo aclara explícitamente ("Máximo de intentos no
+  limitado en esta versión"), así que sumar throttling sería una regla no
+  pedida.
+- El logout (cierre de sesión) no se incluyó acá: es una historia aparte
+  (US-03, issue #55) con su propio criterio de aceptación.
+
+### Dependencia con US-01 y migraciones
+
+`feat/us-02-inicio-sesion` necesita el modelo `Usuario` (tabla `usuarios`,
+roles) y los archivos de idioma agregados por `feat/migraciones-seeders-modelo-datos`
+(PR #66) y `feat/us-01-registro-clienta` (PR #67). Como esos dos PR seguían
+abiertos, se los mergeó primero a `sprint3` (la rama de integración del
+sprint) para que esta y las próximas ramas feature partan de una base con
+el dominio real, en vez de duplicar un modelo de usuarios incompatible.
+
+### Verificación realizada
+
+`php artisan test` (8/8 en verde, incluye los 3 tests nuevos de RF-02:
+login válido, email inexistente y password incorrecta), `vendor/bin/pint
+--dirty` sin cambios pendientes, y `php artisan route:list --path=login`
+confirmando el registro de `GET|POST /login`.
+
+## Cierre de sesión (Sprint 3)
+
+**Fecha:** 23/09/2026
+**Rama / PR:** [`feat/us-03-cierre-sesion`](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/tree/feat/us-03-cierre-sesion)
+
+### Contexto
+
+Tercera historia del núcleo de autenticación (US-03, RF-03): cerrar sesión,
+para proteger la cuenta en un dispositivo compartido.
+
+### Decisión
+
+- El método `destroy()` se agregó al mismo `AuthenticatedSessionController`
+  que ya tenía `create()`/`store()` de US-02, siguiendo el controller
+  RESTful de auth que ya define `diseno-api.md` para las tres acciones
+  (`create`, `store`, `destroy`), en vez de crear un controller aparte.
+- `POST /logout` queda protegida por el middleware `auth` (no tiene sentido
+  cerrar una sesión que no existe), a diferencia de `/login` y `/registro`
+  que son `guest`.
+- No se agregó ninguna vista Vue ni botón de "cerrar sesión": todavía no
+  existe ninguna pantalla autenticada en la aplicación (el catálogo
+  protegido es RF-07/US-07, pendiente); esta historia cubre solo el
+  mecanismo de sesión en el backend, que es lo único que su criterio de
+  aceptación exige.
+
+### Verificación del criterio de aceptación
+
+El criterio de US-03 pide comprobar que, tras cerrar sesión, "un intento de
+acceder a una vista protegida redirige al login" y que "cualquier solicitud
+posterior con el token anterior es rechazada". Como todavía no existe
+ninguna vista protegida más allá de la propia `/logout`, se usó esa misma
+ruta para probarlo de forma realista: loguear a una usuaria de verdad
+(`POST /login`), cerrar sesión (`POST /logout`), y volver a pedir
+`POST /logout` con la misma sesión de test — la segunda solicitud redirige
+a `/login` en vez de ejecutarse, porque el middleware `auth` ya no
+encuentra una sesión válida (se invalidó con `session()->invalidate()` y
+se regeneró el token con `session()->regenerateToken()`).
+
+### Verificación realizada
+
+`php artisan test` (10/10 en verde, incluye los 2 tests nuevos de RF-03),
+`vendor/bin/pint --dirty` sin cambios pendientes, y
+`php artisan route:list --path=logout` confirmando el registro de
+`POST /logout`.

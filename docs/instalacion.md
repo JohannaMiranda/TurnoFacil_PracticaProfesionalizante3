@@ -11,16 +11,14 @@ producción.
 
 ## 1. Alcance y estado actual de este documento
 
-Al momento de esta redacción (cierre del Sprint 2), la rama `master` todavía
-contiene únicamente el esqueleto base de Laravel: **sin** Inertia/Vue cableados
-(ese trabajo vive en la rama `feat/wire-inertia-vue`, sin fusionar) y **sin**
-las migraciones ni los seeders propios de TurnoFácil (usuarios, servicios,
-disponibilidades, turnos), que se implementan a partir del Sprint 3 según
-[`backlog-y-planificacion.md`](./backlog-y-planificacion.md). Los pasos de esta
-guía instalan y levantan lo que existe hoy en el repositorio de forma
-reproducible; a medida que esas ramas se fusionen y avance la implementación,
-este documento se actualiza para incorporar los pasos de seed de la cuenta de
-Administradora y la carga de datos de ejemplo.
+Desde el Sprint 3, el proyecto ya incluye las migraciones y los seeders
+propios de TurnoFácil (`usuarios`, `servicios`, `disponibilidades`, `turnos`),
+con la cuenta de administradora sembrada desde variables de entorno y datos de
+ejemplo de catálogo/disponibilidad (ver `decisiones.md`). Los pasos de esta
+guía instalan y levantan el proyecto de forma reproducible; a medida que
+avance la implementación del resto del backlog
+([`backlog-y-planificacion.md`](./backlog-y-planificacion.md)), este documento
+se actualiza.
 
 ## 2. Requisitos previos
 
@@ -53,30 +51,33 @@ cp .env.example .env
 # 4. Generar la clave de la aplicación (APP_KEY)
 php artisan key:generate
 
-# 5. Crear el archivo de base de datos SQLite (DB_CONNECTION=sqlite por defecto en .env)
+# 5. Completar ADMIN_EMAIL y ADMIN_PASSWORD en .env (email real, no de ejemplo:
+#    ver roles-y-permisos.md) — el seeder de la administradora falla sin esto.
+
+# 6. Crear el archivo de base de datos SQLite (DB_CONNECTION=sqlite por defecto en .env)
 touch database/database.sqlite
 # En PowerShell (Windows), si no se cuenta con `touch`:
 #   New-Item -ItemType File -Path database/database.sqlite -Force
 
-# 6. Ejecutar las migraciones (y los seeders, cuando existan)
+# 7. Ejecutar las migraciones y los seeders (usuarios, servicios, disponibilidad)
 php artisan migrate --seed
 
-# 7. Instalar las dependencias de frontend
+# 8. Instalar las dependencias de frontend
 npm install
 
-# 8. Compilar los assets de frontend
+# 9. Compilar los assets de frontend
 npm run build
 
-# 9. Levantar el servidor de desarrollo
+# 10. Levantar el servidor de desarrollo
 php artisan serve
 ```
 
 La aplicación queda disponible en `http://localhost:8000`.
 
-**Atajo equivalente**: los pasos 2 a 4, 6 (sin seed) y 7 a 8 están agrupados en
+**Atajo equivalente**: los pasos 2 a 4, 7 (sin seed) y 8 a 9 están agrupados en
 el script `composer run setup` (definido en `backend/composer.json`); igual hay
-que crear el archivo `database/database.sqlite` (paso 5) antes de correrlo, si
-no existe.
+que completar `ADMIN_EMAIL`/`ADMIN_PASSWORD` (paso 5) y crear el archivo
+`database/database.sqlite` (paso 6) antes de correrlo, si no existe.
 
 **Desarrollo con recarga en caliente**: en lugar de `npm run build` (paso 8) y
 `php artisan serve` (paso 9) por separado, `composer run dev` levanta el
@@ -102,6 +103,7 @@ según la conexión a internet disponible).
 | `DB_CONNECTION` | `sqlite` | Motor de base de datos activo (`sqlite` en desarrollo, `mysql` en producción — ver sección 6). |
 | `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | Comentadas (no se usan con `sqlite`) | Se completan solo al cambiar `DB_CONNECTION` a `mysql`. |
 | `SESSION_DRIVER` | `database` | Persistencia de sesión (autenticación, RF-02/RF-03). |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | *(vacías, a completar)* | Credenciales de la única cuenta con rol administradora, sembrada por `AdministradoraSeeder`; el email debe ser real (no de ejemplo) para que RF-18 sea funcional. Sin estas variables, el seed falla. |
 
 ## 6. Despliegue en producción (servidor del docente, Docker)
 
@@ -142,8 +144,7 @@ secciones 3 y 4.
 
 ## 8. Próximos pasos
 
-Este documento se actualizará junto con la implementación de los Sprints 3 a 6
-(`backlog-y-planificacion.md`): seeders con datos de ejemplo y la cuenta de
-Administradora, los pasos reales de build/deploy con Docker, y cualquier
-variable de entorno nueva que se agregue. Los cambios relevantes se registran
+Este documento se actualizará junto con el resto de la implementación de los
+Sprints 3 a 6 (`backlog-y-planificacion.md`): los pasos reales de build/deploy
+con Docker, y cualquier variable de entorno nueva que se agregue. Los cambios relevantes se registran
 también en `docs/decisiones.md` (pendiente).

@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Cuenta única con rol administradora, sembrada por AdministradoraSeeder
+    // (ver docs/roles-y-permisos.md).
+    'admin' => [
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
 ];
