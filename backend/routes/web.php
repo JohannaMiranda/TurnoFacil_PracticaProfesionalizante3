@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\ServicioController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -27,4 +28,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'administradora'])->group(function () {
     Route::get('/servicios/nuevo', [ServicioController::class, 'create'])->name('servicios.create');
     Route::post('/servicios', [ServicioController::class, 'store'])->name('servicios.store');
+
+    Route::get('/disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
+    Route::post('/disponibilidad', [DisponibilidadController::class, 'store'])->name('disponibilidad.store');
+    Route::delete('/disponibilidad/{disponibilidad}', [DisponibilidadController::class, 'destroy'])->name('disponibilidad.destroy');
 });

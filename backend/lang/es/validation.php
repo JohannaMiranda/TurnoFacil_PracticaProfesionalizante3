@@ -201,6 +201,9 @@ return [
         'password' => 'contraseña',
         'duracion_minutos' => 'duración',
         'precio' => 'precio',
+        'dia_semana' => 'día',
+        'hora_inicio' => 'hora de inicio',
+        'hora_fin' => 'hora de fin',
     ],
 
 ];
