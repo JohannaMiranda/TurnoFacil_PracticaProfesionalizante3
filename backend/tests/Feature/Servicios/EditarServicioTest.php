@@ -1,0 +1,196 @@
+<?php
+
+namespace Tests\Feature\Servicios;
+
+use App\Models\Servicio;
+use App\Models\Turno;
+use App\Models\Usuario;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class EditarServicioTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * RF-05: la administradora edita nombre, duración y precio de un servicio.
+     */
+    public function test_una_administradora_edita_un_servicio_con_datos_validos(): void
+    {
+        $servicio = Servicio::factory()->create([
+            'nombre' => 'Esmaltado tradicional',
+            'duracion_minutos' => 30,
+            'precio' => 3500,
+        ]);
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => 'Esmaltado tradicional premium',
+            'duracion_minutos' => 45,
+            'precio' => 4200,
+        ]);
+
+        $response->assertRedirect(route('servicios.edit', $servicio));
+
+        $this->assertDatabaseHas('servicios', [
+            'id' => $servicio->id,
+            'nombre' => 'Esmaltado tradicional premium',
+            'duracion_minutos' => 45,
+            'precio' => 4200,
+        ]);
+    }
+
+    /**
+     * RF-05: un turno ya reservado conserva el precio y la duración vigentes
+     * al momento de la reserva, aunque luego se edite el servicio.
+     */
+    public function test_editar_un_servicio_no_afecta_los_turnos_ya_reservados(): void
+    {
+        $servicio = Servicio::factory()->create([
+            'duracion_minutos' => 30,
+            'precio' => 3500,
+        ]);
+        $turno = Turno::factory()->create([
+            'servicio_id' => $servicio->id,
+            'hora_inicio' => '09:00',
+            'hora_fin' => '09:30',
+            'precio_servicio' => 3500,
+        ]);
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => $servicio->nombre,
+            'duracion_minutos' => 60,
+            'precio' => 6000,
+        ]);
+
+        $turno->refresh();
+
+        $this->assertSame('09:30', $turno->hora_fin);
+        $this->assertSame('3500.00', $turno->precio_servicio);
+    }
+
+    /**
+     * RF-05: una clienta no puede editar servicios.
+     */
+    public function test_una_clienta_no_puede_editar_un_servicio(): void
+    {
+        $servicio = Servicio::factory()->create(['nombre' => 'Esmaltado tradicional']);
+        $clienta = Usuario::factory()->create();
+
+        $response = $this->actingAs($clienta)->put("/servicios/{$servicio->id}", [
+            'nombre' => 'Otro nombre',
+            'duracion_minutos' => 30,
+            'precio' => 3500,
+        ]);
+
+        $response->assertForbidden();
+        $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'nombre' => 'Esmaltado tradicional']);
+    }
+
+    /**
+     * RF-05: una usuaria no autenticada es redirigida al login.
+     */
+    public function test_una_usuaria_no_autenticada_es_redirigida_al_login(): void
+    {
+        $servicio = Servicio::factory()->create();
+
+        $response = $this->put("/servicios/{$servicio->id}", [
+            'nombre' => 'Otro nombre',
+            'duracion_minutos' => 30,
+            'precio' => 3500,
+        ]);
+
+        $response->assertRedirect(route('login'));
+    }
+
+    /**
+     * RF-05: mismas validaciones que el alta — el nombre es obligatorio.
+     */
+    public function test_no_edita_un_servicio_sin_nombre(): void
+    {
+        $servicio = Servicio::factory()->create(['nombre' => 'Esmaltado tradicional']);
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => '',
+            'duracion_minutos' => 30,
+            'precio' => 3500,
+        ]);
+
+        $response->assertSessionHasErrors('nombre');
+        $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'nombre' => 'Esmaltado tradicional']);
+    }
+
+    /**
+     * RF-05: mismas validaciones que el alta — la duración debe ser mayor a 0.
+     */
+    public function test_no_edita_un_servicio_con_duracion_invalida(): void
+    {
+        $servicio = Servicio::factory()->create(['duracion_minutos' => 30]);
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => $servicio->nombre,
+            'duracion_minutos' => 0,
+            'precio' => 3500,
+        ]);
+
+        $response->assertSessionHasErrors('duracion_minutos');
+        $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'duracion_minutos' => 30]);
+    }
+
+    /**
+     * RF-05: mismas validaciones que el alta — el precio no puede ser negativo.
+     */
+    public function test_no_edita_un_servicio_con_precio_negativo(): void
+    {
+        $servicio = Servicio::factory()->create(['precio' => 3500]);
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => $servicio->nombre,
+            'duracion_minutos' => 30,
+            'precio' => -1,
+        ]);
+
+        $response->assertSessionHasErrors('precio');
+        $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'precio' => '3500.00']);
+    }
+
+    /**
+     * RF-05: no se permite tomar el nombre de otro servicio activo.
+     */
+    public function test_no_edita_un_servicio_con_el_nombre_de_otro_servicio_activo(): void
+    {
+        Servicio::factory()->create(['nombre' => 'Manicura spa']);
+        $servicio = Servicio::factory()->create(['nombre' => 'Esmaltado tradicional']);
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => 'Manicura spa',
+            'duracion_minutos' => 30,
+            'precio' => 3500,
+        ]);
+
+        $response->assertSessionHasErrors('nombre');
+    }
+
+    /**
+     * RF-05: un servicio puede guardarse conservando su propio nombre.
+     */
+    public function test_edita_un_servicio_conservando_su_propio_nombre(): void
+    {
+        $servicio = Servicio::factory()->create(['nombre' => 'Esmaltado tradicional', 'precio' => 3500]);
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => 'Esmaltado tradicional',
+            'duracion_minutos' => 30,
+            'precio' => 4000,
+        ]);
+
+        $response->assertSessionDoesntHaveErrors();
+        $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'precio' => '4000.00']);
+    }
+}

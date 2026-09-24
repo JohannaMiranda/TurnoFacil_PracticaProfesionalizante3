@@ -27,4 +27,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'administradora'])->group(function () {
     Route::get('/servicios/nuevo', [ServicioController::class, 'create'])->name('servicios.create');
     Route::post('/servicios', [ServicioController::class, 'store'])->name('servicios.store');
+
+    Route::get('/servicios/{servicio}/editar', [ServicioController::class, 'edit'])->name('servicios.edit');
+    Route::put('/servicios/{servicio}', [ServicioController::class, 'update'])->name('servicios.update');
 });
