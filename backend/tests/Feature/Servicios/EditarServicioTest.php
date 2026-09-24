@@ -193,4 +193,74 @@ class EditarServicioTest extends TestCase
         $response->assertSessionDoesntHaveErrors();
         $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'precio' => '4000.00']);
     }
+
+    /**
+     * RF-05: al editar sí se permite tomar el nombre de un servicio dado de baja,
+     * igual que al dar de alta (la unicidad solo aplica entre servicios activos).
+     */
+    public function test_edita_un_servicio_tomando_el_nombre_de_un_servicio_inactivo(): void
+    {
+        Servicio::factory()->inactivo()->create(['nombre' => 'Manicura spa']);
+        $servicio = Servicio::factory()->create(['nombre' => 'Esmaltado tradicional']);
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => 'Manicura spa',
+            'duracion_minutos' => 30,
+            'precio' => 3500,
+        ]);
+
+        $response->assertSessionDoesntHaveErrors();
+        $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'nombre' => 'Manicura spa']);
+    }
+
+    /**
+     * RF-05: el campo 'activo' no forma parte de los datos editables desde este
+     * formulario (la baja lógica tiene su propio flujo, RF-06); enviarlo no debe
+     * tener efecto.
+     */
+    public function test_editar_un_servicio_no_modifica_el_campo_activo(): void
+    {
+        $servicio = Servicio::factory()->create(['nombre' => 'Esmaltado tradicional']);
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => 'Esmaltado tradicional',
+            'duracion_minutos' => 30,
+            'precio' => 3500,
+            'activo' => false,
+        ]);
+
+        $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'activo' => true]);
+    }
+
+    /**
+     * RF-05: un servicio dado de baja lógica no puede editarse.
+     */
+    public function test_no_se_puede_editar_un_servicio_dado_de_baja(): void
+    {
+        $servicio = Servicio::factory()->inactivo()->create();
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            'nombre' => 'Nuevo nombre',
+            'duracion_minutos' => 30,
+            'precio' => 3500,
+        ]);
+
+        $response->assertNotFound();
+    }
+
+    /**
+     * RF-05: el formulario de edición de un servicio dado de baja tampoco es accesible.
+     */
+    public function test_no_se_puede_ver_el_formulario_de_edicion_de_un_servicio_dado_de_baja(): void
+    {
+        $servicio = Servicio::factory()->inactivo()->create();
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->get("/servicios/{$servicio->id}/editar");
+
+        $response->assertNotFound();
+    }
 }
