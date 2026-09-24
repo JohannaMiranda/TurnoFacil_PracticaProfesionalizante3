@@ -49,6 +49,15 @@ class ConfigurarDisponibilidadTest extends TestCase
 
         $response->assertSessionHasErrors('hora_fin');
         $this->assertSame(0, Disponibilidad::count());
+
+        $response = $this->actingAs($administradora)->post('/disponibilidad', [
+            'dia_semana' => 'lunes',
+            'hora_inicio' => '09:00',
+            'hora_fin' => '09:00',
+        ]);
+
+        $response->assertSessionHasErrors('hora_fin');
+        $this->assertSame(0, Disponibilidad::count());
     }
 
     /**
@@ -135,6 +144,18 @@ class ConfigurarDisponibilidadTest extends TestCase
 
         $response->assertForbidden();
         $this->assertSame(0, Disponibilidad::count());
+    }
+
+    /**
+     * RF-08: una clienta no puede ver el listado de disponibilidad.
+     */
+    public function test_una_clienta_no_puede_ver_el_listado_de_disponibilidad(): void
+    {
+        $clienta = Usuario::factory()->create();
+
+        $response = $this->actingAs($clienta)->get('/disponibilidad');
+
+        $response->assertForbidden();
     }
 
     /**

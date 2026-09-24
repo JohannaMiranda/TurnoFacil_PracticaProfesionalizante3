@@ -6,6 +6,7 @@ use App\Enums\DiaSemana;
 use App\Models\Disponibilidad;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -41,21 +42,23 @@ class DisponibilidadController extends Controller
             'hora_fin' => ['required', 'date_format:H:i', 'after:hora_inicio'],
         ]);
 
-        $administradora = $request->user();
+        DB::transaction(function () use ($request, $validated) {
+            $administradora = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
 
-        $seSuperpone = $administradora->disponibilidades()
-            ->where('dia_semana', $validated['dia_semana'])
-            ->where('hora_inicio', '<', $validated['hora_fin'])
-            ->where('hora_fin', '>', $validated['hora_inicio'])
-            ->exists();
+            $seSuperpone = $administradora->disponibilidades()
+                ->where('dia_semana', $validated['dia_semana'])
+                ->where('hora_inicio', '<', $validated['hora_fin'])
+                ->where('hora_fin', '>', $validated['hora_inicio'])
+                ->exists();
 
-        if ($seSuperpone) {
-            throw ValidationException::withMessages([
-                'hora_inicio' => 'La franja se superpone con otra ya configurada para ese día.',
-            ]);
-        }
+            if ($seSuperpone) {
+                throw ValidationException::withMessages([
+                    'hora_inicio' => 'La franja se superpone con otra ya configurada para ese día.',
+                ]);
+            }
 
-        $administradora->disponibilidades()->create($validated);
+            $administradora->disponibilidades()->create($validated);
+        });
 
         return redirect()->route('disponibilidad.index');
     }
