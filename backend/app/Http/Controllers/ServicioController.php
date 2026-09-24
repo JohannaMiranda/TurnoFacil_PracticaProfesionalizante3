@@ -86,6 +86,18 @@ class ServicioController extends Controller
     }
 
     /**
+     * Da de baja lógica un servicio: deja de listarse para nuevas reservas pero
+     * conserva su historial de turnos (RF-06). Nunca se elimina físicamente: la
+     * clave foránea de `turnos.servicio_id` ya lo impide (restrictOnDelete).
+     */
+    public function destroy(Servicio $servicio): RedirectResponse
+    {
+        $servicio->update(['activo' => false]);
+
+        return redirect()->route('servicios.create');
+    }
+
+    /**
      * Reglas de validación de nombre, duración y precio compartidas entre alta y edición (RF-04/RF-05).
      *
      * @return array<string, array<int, mixed>>
