@@ -22,6 +22,8 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    Route::get('/servicios', [ServicioController::class, 'index'])->name('servicios.index');
 });
 
 Route::middleware(['auth', 'administradora'])->group(function () {
