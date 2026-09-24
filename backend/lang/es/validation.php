@@ -199,6 +199,8 @@ return [
         'email' => 'email',
         'telefono' => 'teléfono',
         'password' => 'contraseña',
+        'duracion_minutos' => 'duración',
+        'precio' => 'precio',
     ],
 
 ];
