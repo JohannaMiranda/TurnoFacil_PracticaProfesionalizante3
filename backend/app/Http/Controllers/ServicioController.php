@@ -42,4 +42,16 @@ class ServicioController extends Controller
 
         return redirect()->route('servicios.create');
     }
+
+    /**
+     * Da de baja lógica un servicio: deja de listarse para nuevas reservas pero
+     * conserva su historial de turnos (RF-06). Nunca se elimina físicamente: la
+     * clave foránea de `turnos.servicio_id` ya lo impide (restrictOnDelete).
+     */
+    public function destroy(Servicio $servicio): RedirectResponse
+    {
+        $servicio->update(['activo' => false]);
+
+        return redirect()->route('servicios.create');
+    }
 }

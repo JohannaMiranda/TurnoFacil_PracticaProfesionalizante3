@@ -27,4 +27,5 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'administradora'])->group(function () {
     Route::get('/servicios/nuevo', [ServicioController::class, 'create'])->name('servicios.create');
     Route::post('/servicios', [ServicioController::class, 'store'])->name('servicios.store');
+    Route::delete('/servicios/{servicio}', [ServicioController::class, 'destroy'])->name('servicios.destroy');
 });
