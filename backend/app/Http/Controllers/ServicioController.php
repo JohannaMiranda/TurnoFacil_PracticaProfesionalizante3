@@ -12,6 +12,18 @@ use Inertia\Response;
 class ServicioController extends Controller
 {
     /**
+     * Lista el catálogo de servicios activos para que la clienta elija cuál reservar (RF-07).
+     */
+    public function index(): Response
+    {
+        return Inertia::render('Servicios/Catalogo', [
+            'servicios' => Servicio::where('activo', true)
+                ->orderBy('nombre')
+                ->get(['id', 'nombre', 'duracion_minutos', 'precio']),
+        ]);
+    }
+
+    /**
      * Muestra el formulario de alta de servicio (RF-04).
      */
     public function create(): Response
