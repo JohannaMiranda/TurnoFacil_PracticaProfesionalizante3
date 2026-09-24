@@ -52,7 +52,7 @@ class CatalogoServiciosTest extends TestCase
     }
 
     /**
-     * RF-07: el listado coincide exactamente con los servicios activos configurados.
+     * RF-07: el catálogo queda vacío cuando no hay servicios activos configurados.
      */
     public function test_el_catalogo_esta_vacio_sin_servicios_activos(): void
     {
@@ -61,6 +61,28 @@ class CatalogoServiciosTest extends TestCase
         $response = $this->actingAs($clienta)->get('/servicios');
 
         $response->assertInertia(fn (Assert $page) => $page->has('servicios', 0));
+    }
+
+    /**
+     * RF-07: el listado coincide exactamente con los servicios activos configurados,
+     * ordenados por nombre e incluyendo su precio.
+     */
+    public function test_el_catalogo_lista_todos_los_servicios_activos_ordenados_por_nombre(): void
+    {
+        Servicio::factory()->create(['nombre' => 'Pedicura spa', 'precio' => 5200]);
+        Servicio::factory()->create(['nombre' => 'Esmaltado tradicional', 'precio' => 3500]);
+        Servicio::factory()->create(['nombre' => 'Manicura semipermanente', 'precio' => 4200]);
+        $clienta = Usuario::factory()->create();
+
+        $response = $this->actingAs($clienta)->get('/servicios');
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->has('servicios', 3)
+            ->where('servicios.0.nombre', 'Esmaltado tradicional')
+            ->where('servicios.1.nombre', 'Manicura semipermanente')
+            ->where('servicios.2.nombre', 'Pedicura spa')
+            ->where('servicios.0.precio', '3500.00')
+        );
     }
 
     /**
