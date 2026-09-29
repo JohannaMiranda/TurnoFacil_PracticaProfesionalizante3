@@ -355,3 +355,47 @@ se regeneró el token con `session()->regenerateToken()`).
 `vendor/bin/pint --dirty` sin cambios pendientes, y
 `php artisan route:list --path=logout` confirmando el registro de
 `POST /logout`.
+
+## Merge directo de `sprint3` a `master` sin PR (24/09) — incidente de proceso
+
+**Fecha:** 24/09/2026
+**Commit:** [`0f96e33`](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/commit/0f96e33)
+
+### Contexto
+
+Inmediatamente después de mergear la PR #63, se ejecutó localmente
+`git merge origin/sprint3` sobre `master` y se pusheó el resultado directo al
+remoto, sin pasar por un Pull Request. Como consecuencia, `sprint3` y `master`
+quedaron en el mismo commit (`0f96e33`), integrando a `master` todo el trabajo
+del Sprint 3 completado hasta ese momento (US-01 a US-08, migraciones y
+seeders) semanas antes del cierre formal del sprint (previsto recién junto con
+la Entrega 2).
+
+### Por qué se documenta como incidente, no como práctica válida
+
+El flujo acordado con el docente —a partir de su devolución sobre el
+desorden del repositorio en la Entrega 1— es explícito: cada tarea va en su
+propia rama con su propio PR, que queda abierto durante el sprint, y los
+merges a `master` se hacen recién al cierre de cada sprint, siempre vía PR.
+Este merge directo salteó dos pasos de ese acuerdo a la vez: no fue al cierre
+del sprint, y no pasó por PR ni por revisión. No es una interpretación válida
+del criterio de "cierre anticipado"; fue un error de ejecución.
+
+### Impacto real
+
+No rompió nada: al momento del merge no había conflictos entre `sprint3` y
+`master`, y el contenido integrado (US-01 a US-08) era exactamente el que de
+todos modos iba a integrarse al cierre del sprint. El único costo es de
+proceso — un merge sin el registro/revisión que da un PR — no de código ni de
+datos.
+
+### Decisión hacia adelante
+
+No se revierte (deshacerlo generaría más ruido que dejarlo, dado que no hay
+conflicto ni contenido indebido en `master`), pero se deja constancia expresa
+de que **no se repite**: de acá en adelante, todo merge a `master` se hace
+exclusivamente vía Pull Request y únicamente en el cierre formal de cada
+sprint, sin excepciones por conveniencia. Precedente relacionado: el commit
+inicial de Sprint 1 (`871154e`, fundamentación + requerimientos + roles)
+también se hizo directo sobre `master` sin PR, antes de que se acordara esta
+disciplina de ramas — tampoco se repitió después de esa aclaración.
