@@ -73,6 +73,13 @@ datos (`QueryException`, por la FK `restrictOnDelete`); clienta sin permiso; no 
 catálogo de servicios activos con duración y precio; los inactivos no aparecen; catálogo vacío
 sin servicios activos; el listado está ordenado por nombre; usuaria no autenticada.
 
+**`tests/Feature/Servicios/CatalogoServicioIntegracionTest.php`** (RF-04 + RF-05 + RF-07) — 2
+casos de integración cruzada, agregados para cerrar el gap detectado en el issue #62: un
+servicio recién dado de alta aparece en el catálogo con los valores con los que se creó; el
+catálogo muestra los valores actualizados de un servicio tras editarlo. A diferencia de los
+tests anteriores (que prueban cada módulo por separado), estos recorren el flujo completo
+alta/edición → catálogo en la misma base de datos.
+
 ### 2.3. Disponibilidad horaria (RF-08)
 
 **`tests/Feature/Disponibilidad/ConfigurarDisponibilidadTest.php`** — 11 casos: alta de una
@@ -94,8 +101,9 @@ puede eliminar la franja de otra (403).
 | Edición de servicio (RF-05) | `Servicios/EditarServicioTest.php` | 13 |
 | Baja de servicio (RF-06) | `Servicios/BajaServicioTest.php` | 6 |
 | Catálogo de servicios (RF-07) | `Servicios/CatalogoServiciosTest.php` | 5 |
+| Integración alta/edición → catálogo (RF-04/05/07) | `Servicios/CatalogoServicioIntegracionTest.php` | 2 |
 | Disponibilidad horaria (RF-08) | `Disponibilidad/ConfigurarDisponibilidadTest.php` | 11 |
-| **Total** | 8 archivos | **51 casos** |
+| **Total** | 9 archivos | **53 casos** |
 
 Además se mantienen, sin modificar, los `ExampleTest` por defecto de Laravel en
 `tests/Feature/` y `tests/Unit/` (smoke tests de arranque de la aplicación).
@@ -115,14 +123,14 @@ php artisan test
 
 ### 4.2. Resultado de la última ejecución
 
-Corrida del 28/09/2026, en local, con `php artisan test`:
+Corrida del 30/09/2026, en local, con `php artisan test`:
 
 ```
-Tests:      53 passed (173 assertions)
-Duration:   80.21s
+Tests:      55 passed (202 assertions)
+Duration:   57.38s
 ```
 
-Los 53 tests incluyen los 51 casos de negocio descriptos en la sección 2 más los 2
+Los 55 tests incluyen los 53 casos de negocio descriptos en la sección 2 más los 2
 `ExampleTest` por defecto de Laravel (smoke tests de arranque). Suite en verde, sin fallos.
 
 ### 4.3. Integración continua
