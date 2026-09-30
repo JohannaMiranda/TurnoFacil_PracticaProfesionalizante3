@@ -1,5 +1,6 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
+import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import ServicioForm from '../../Components/ServicioForm.vue';
 
 const props = defineProps({
@@ -18,9 +19,11 @@ function submit() {
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
-        <h1 class="text-2xl font-semibold">Editar servicio — TurnoFácil</h1>
+    <AuthenticatedLayout>
+        <div class="flex flex-col items-center justify-center gap-6 p-6">
+            <h1 class="text-2xl font-semibold">Editar servicio — TurnoFácil</h1>
 
-        <ServicioForm :form="form" submit-label="Guardar cambios" @submit="submit" />
-    </div>
+            <ServicioForm :form="form" submit-label="Guardar cambios" @submit="submit" />
+        </div>
+    </AuthenticatedLayout>
 </template>
