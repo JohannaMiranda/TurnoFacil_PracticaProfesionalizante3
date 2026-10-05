@@ -30,7 +30,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`bitacora-transmisiones.md`](./bitacora-transmisiones.md) | Registro de transmisiones en vivo por YouTube como evidencia audiovisual del avance del proyecto. |
 | [`problemas-tecnicos.md`](./problemas-tecnicos.md) | Registro de incidentes técnicos relevantes durante el desarrollo, con su evidencia. |
 | [`decisiones.md`](./decisiones.md) | Registro de decisiones técnicas relevantes, con el proceso de prueba y arreglos que las respalda. |
-| [`pruebas.md`](./pruebas.md) | Plan de pruebas, casos por módulo (caja negra), cobertura de la suite (53 tests, 173 assertions), ejecución y registro de defectos. |
+| [`pruebas.md`](./pruebas.md) | Plan de pruebas, casos por módulo (caja negra), cobertura de la suite (55 tests, 202 assertions), ejecución y registro de defectos. |
 
 ## Estado del proyecto
 
