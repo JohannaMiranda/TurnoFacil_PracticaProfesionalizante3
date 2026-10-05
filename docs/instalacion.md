@@ -147,4 +147,4 @@ secciones 3 y 4.
 Este documento se actualizará junto con el resto de la implementación de los
 Sprints 3 a 6 (`backlog-y-planificacion.md`): los pasos reales de build/deploy
 con Docker, y cualquier variable de entorno nueva que se agregue. Los cambios relevantes se registran
-también en `docs/decisiones.md` (pendiente).
+también en [`docs/decisiones.md`](./decisiones.md).
