@@ -7,6 +7,17 @@ punto 1.7; Dispositivo, Sección 11), a partir del estilo arquitectónico decidi
 requerimientos funcionales de [`requerimientos.md`](./requerimientos.md) y respeta
 los permisos por rol de [`roles-y-permisos.md`](./roles-y-permisos.md).
 
+> **Nota (Sprint 3):** las secciones 1 a 6 son el diseño preliminar tal como se
+> planificó en el Sprint 2, **antes** de implementar ningún controlador. La
+> implementación real de Auth, Servicios y Disponibilidad (única parte del diseño
+> construida hasta el Sprint 3) se apartó de este plan en varios puntos — no hay
+> prefijo `/admin`, no se usan Form Requests ni Policies, el middleware de rol se
+> llama `administradora` en vez de `role:administradora` — y el módulo de Turnos
+> (RF-09 a RF-17) todavía no tiene controlador ni rutas. La sección 7, al final de
+> este documento, documenta los endpoints **tal como quedaron implementados**; ante
+> cualquier diferencia con las secciones 1-6, la sección 7 es la que vale hasta que
+> este documento se actualice de nuevo.
+
 ## 1. Nota sobre el enfoque: rutas Inertia, no API REST/JSON separada
 
 TurnoFácil **no** expone una API REST/JSON documentada para ser consumida por un
@@ -155,3 +166,116 @@ se documentan en `docs/diseno-interfaz.md` (pendiente) y de los controladores,
 Form Requests y Policies que se implementarán a partir del Sprint 3. Cualquier
 cambio de alcance que agregue o modifique una ruta se reflejará también en
 `requerimientos.md` y en el product backlog, según corresponda.
+
+## 7. Estado real de implementación (Sprint 3)
+
+Todas las rutas de esta sección están en `backend/routes/web.php` (no existe
+`routes/api.php`). La autenticación es por sesión de servidor (guard `web`); la
+autorización por rol se verifica con el middleware `administradora`
+(`App\Http\Middleware\EnsureUserIsAdministradora`, alias registrado en
+`bootstrap/app.php`), no con `role:administradora` como preveía la sección 3. No
+hay Form Requests: la validación es inline (`$request->validate([...])`) dentro de
+cada controlador. No hay Policies: ningún recurso implementado hasta el Sprint 3
+necesita autorización a nivel de instancia (eso queda para Turnos, todavía sin
+implementar — ver la nota al inicio del documento).
+
+### 7.1. Cuentas y autenticación
+
+| Método | Ruta | Auth | Rol | Controller@método |
+|---|---|---|---|---|
+| GET | `/registro` | `guest` | — | `Auth\RegisteredUserController@create` |
+| POST | `/registro` | `guest` | — | `Auth\RegisteredUserController@store` |
+| GET | `/login` | `guest` | — | `Auth\AuthenticatedSessionController@create` |
+| POST | `/login` | `guest` | — | `Auth\AuthenticatedSessionController@store` |
+| POST | `/logout` | `auth` | cualquiera | `Auth\AuthenticatedSessionController@destroy` |
+
+**POST /registro** — ejemplo de request:
+```json
+{
+  "nombre": "Ana",
+  "apellido": "Gómez",
+  "email": "ana@example.com",
+  "telefono": null,
+  "password": "contrasena123"
+}
+```
+Ejemplo de response: `302 Found` → `Location: /`, sesión iniciada (`auth.user`
+disponible como prop compartida de Inertia). Si `email` ya existe o `password` tiene
+menos de 8 caracteres: `422 Unprocessable Content`, con los errores por campo en
+`$page.props.errors` (no un body JSON de error genérico).
+
+**POST /login** — ejemplo de request:
+```json
+{ "email": "ana@example.com", "password": "contrasena123" }
+```
+Ejemplo de response: `302 Found` → `Location: /`. Si las credenciales no coinciden:
+`422`, mismo mensaje genérico sin indicar si falló el email o la contraseña.
+
+**POST /logout** — sin body. Response: `302 Found` → `Location: /login`, sesión
+invalidada y token CSRF regenerado.
+
+### 7.2. Servicios
+
+| Método | Ruta | Auth | Rol | Controller@método |
+|---|---|---|---|---|
+| GET | `/servicios` | `auth` | cualquiera | `ServicioController@index` |
+| GET | `/servicios/nuevo` | `auth` | `administradora` | `ServicioController@create` |
+| POST | `/servicios` | `auth` | `administradora` | `ServicioController@store` |
+| GET | `/servicios/{servicio}/editar` | `auth` | `administradora` | `ServicioController@edit` |
+| PUT | `/servicios/{servicio}` | `auth` | `administradora` | `ServicioController@update` |
+| DELETE | `/servicios/{servicio}` | `auth` | `administradora` | `ServicioController@destroy` |
+
+**GET /servicios** — sin body. Response: `Inertia::render('Servicios/Catalogo', {
+servicios: [...] })`, con los servicios `activo = true` ordenados por nombre
+(`id`, `nombre`, `duracion_minutos`, `precio`). Una clienta ve el catálogo; una
+administradora que entra a esta ruta también (no está restringida a un rol).
+
+**POST /servicios** — ejemplo de request:
+```json
+{ "nombre": "Esmaltado tradicional", "duracion_minutos": 30, "precio": 3500 }
+```
+Response: `302 Found` → `Location: /servicios/nuevo`. Si `nombre` ya existe entre
+servicios activos, o `duracion_minutos`/`precio` no cumplen el mínimo: `422`. Si
+quien pide la ruta no es administradora: `403 Forbidden`. Sin sesión: redirect a
+`/login`.
+
+**PUT /servicios/{servicio}** — mismo body y mismas validaciones que el alta.
+Response: `302 Found` → `Location: /servicios`. Un servicio dado de baja (`activo =
+false`) responde `404` a esta ruta y a `GET /servicios/{servicio}/editar`.
+
+**DELETE /servicios/{servicio}** — sin body. Es una baja lógica (`activo = false`,
+nunca se borra la fila): Response `302 Found` → `Location: /servicios`.
+
+### 7.3. Disponibilidad horaria
+
+| Método | Ruta | Auth | Rol | Controller@método |
+|---|---|---|---|---|
+| GET | `/disponibilidad` | `auth` | `administradora` | `DisponibilidadController@index` |
+| POST | `/disponibilidad` | `auth` | `administradora` | `DisponibilidadController@store` |
+| DELETE | `/disponibilidad/{disponibilidad}` | `auth` | `administradora` | `DisponibilidadController@destroy` |
+
+**GET /disponibilidad** — sin body. Response: `Inertia::render('Disponibilidad/Index',
+{ disponibilidades: [...] })`, solo con las franjas de la administradora
+autenticada (aislamiento entre administradoras, aunque el proyecto siembra una
+única cuenta).
+
+**POST /disponibilidad** — ejemplo de request:
+```json
+{ "dia_semana": "lunes", "hora_inicio": "09:00", "hora_fin": "18:00" }
+```
+Response: `302 Found` → `Location: /disponibilidad`. Rechaza (`422`) si
+`hora_inicio >= hora_fin` o si la franja se superpone con otra del mismo día para
+la misma administradora.
+
+**DELETE /disponibilidad/{disponibilidad}** — sin body. Response: `302 Found` →
+`Location: /disponibilidad`. Si la franja pertenece a otra administradora: `403`
+(aunque hoy solo existe una cuenta administradora sembrada).
+
+### 7.4. Endpoints planificados y todavía no implementados
+
+Toda la sección 4.3 (horarios disponibles para reservar), 4.5 (turnos de la
+clienta), 4.6 (agenda y turnos de la administradora) y 4.7 (clientas y resumen) de
+este documento sigue siendo un diseño **sin implementar**: no existen
+`TurnoController`, `AgendaController`, `AdminTurnoController`, `ClientaController`
+ni `ResumenController`, ni las rutas correspondientes. Quedan para los próximos
+sprints, según lo aclarado en `docs/sprint3_rutas.md`.
