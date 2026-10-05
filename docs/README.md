@@ -37,7 +37,9 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 - **Sprint actual**: Sprint 3 (21/09 – 05/10) — núcleo del backend: autenticación,
   autorización por rol, gestión de servicios y disponibilidad horaria (historias
   US-01 a US-08 de `backlog-y-planificacion.md`, trazadas como issues en el
-  [milestone Sprint 3](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/milestone/1)).
+  [milestone Sprint 3](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/milestone/1)
+  y gestionadas en el
+  [tablero Kanban](https://github.com/users/JohannaMiranda/projects/2)).
   El repositorio quedó reordenado (0 PRs sin integrar) a partir de la devolución
   del profesor sobre la Entrega 1 (nota 9/aprobado): de ahora en más, los merges a
   `master` se realizan al cierre de cada sprint.
