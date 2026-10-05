@@ -162,6 +162,52 @@ particular de cada proyecto. El detalle completo —estructura esperada del
 documentado en
 [`08_despliegue_docker_servidor_docente.md`](./08_despliegue_docker_servidor_docente.md).
 
+## Divergencia detectada en la cadena de PRs de bitácora del 22/09
+
+**Fecha:** 28/09/2026
+**Rama / PR:** revisión de cierre de tareas de Sprint 3, sin PR de código propio.
+
+### Contexto
+
+Al revisar el estado de los PRs abiertos de Sprint 3 se reconfirmó la cadena de
+bitácoras del 22/09 (PR #49 → #50 → #65 → #68 → #69, cada uno con la rama del
+anterior como base), ya identificada como pendiente de resolver al cierre del
+sprint según la propia bitácora (entrada del 24/09, 08:30–09:30). Esa entrada
+solo registraba que la cadena existía y que se resolvería más tarde; no se había
+verificado todavía si el merge en cadena planeado (49→50→65→68→69, en orden)
+iba a poder aplicarse sin conflictos.
+
+### Hallazgo
+
+`git merge-base` entre cada rama hija y el tip actual de su rama base muestra
+que las **cuatro ramas hijas (#50, #65, #68, #69) divergieron de sus respectivas
+ramas base**: el commit que GitHub reporta como base de cada una ya no es
+ancestro del punto donde esa rama hija se creó. Esto coincide con que GitHub
+marca esos cuatro PRs como `CONFLICTING` en vez de `MERGEABLE`. En la práctica
+esto significa que el plan original ("mergear la cadena en orden, cada PR ya
+trae los commits del anterior") no alcanza tal cual estaba pensado: al llegar
+al cierre del sprint va a hacer falta resolver conflictos manualmente (o
+rebasear) en al menos alguno de los cuatro merges, no un simple fast-forward
+sucesivo.
+
+Los cuatro PRs de bitácora restantes que sí están basados directo en `master`
+(#72, #78, #79, #80) no tienen este problema — están `MERGEABLE` cada uno por
+separado contra el estado actual de `master`.
+
+### Decisión
+
+Documentar el hallazgo y dejar la resolución para el cierre del sprint, junto
+con el resto de la integración de PRs acumulados — mismo criterio ya acordado
+para esta cadena. No se tocó ninguna rama ni PR de la cadena en esta revisión.
+
+### Verificación realizada
+
+`git fetch` de las 5 ramas de la cadena y `git merge-base <hija> <base>`
+comparado contra `git rev-parse <base>` para cada uno de los 4 pares
+consecutivos, confirmando divergencia en los 4; `gh pr view --json mergeable`
+sobre los 10 PRs abiertos de Sprint 3 para contrastar el estado reportado por
+GitHub.
+
 ## Migraciones y seeders del modelo de datos (Sprint 3)
 
 **Fecha:** 23/09/2026
