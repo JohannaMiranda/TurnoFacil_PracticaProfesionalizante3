@@ -16,7 +16,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`requerimientos.md`](./requerimientos.md) | Requerimientos funcionales (RF) y no funcionales (RNF), con su historial de cambios de alcance. |
 | [`roles-y-permisos.md`](./roles-y-permisos.md) | Roles de usuario del sistema y permisos diferenciados por rol. |
 | [`04_arquitectura.md`](./04_arquitectura.md) | Arquitectura del sistema: capas, flujo Laravel-Inertia-Vue, estructura de carpetas y justificación técnica. |
-| [`03_modelo_de_datos.md`](./03_modelo_de_datos.md) | Modelo de datos: entidades, diagrama entidad-relación (Mermaid), diccionario de datos, reglas de integridad y normalización (3FN). |
+| [`03_modelo_de_datos.md`](./03_modelo_de_datos.md) | Modelo de datos: entidades, diagrama entidad-relación (Mermaid), diccionario de datos, reglas de integridad y normalización (3FN). Equivale al `modelo-de-datos.md` exigido por el Dispositivo; se mantiene el prefijo numérico por consistencia con el resto de los documentos de esta carpeta (`01_`, `02_`, `04_`, `08_`). |
 | [`diseno-api.md`](./diseno-api.md) | Diseño de rutas del monolito Inertia: tabla de rutas por módulo, métodos, autorización por rol y esquema de autenticación. |
 | [`sprint3_migraciones.md`](./sprint3_migraciones.md) | Documentación técnica de las migraciones del Sprint 3: columnas, tipos, claves foráneas e índices tal como quedaron implementados. |
 | [`sprint3_modelos.md`](./sprint3_modelos.md) | Documentación técnica de los modelos Eloquent del Sprint 3: relaciones, casts y enums de dominio. |
