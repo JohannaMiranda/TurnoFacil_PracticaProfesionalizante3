@@ -78,20 +78,7 @@ class TurnoController extends Controller
             Usuario::where('rol', Rol::Administradora->value)->lockForUpdate()->get('id');
 
             $turno->refresh();
-
-            if (! in_array($turno->estado, [EstadoTurno::Pendiente, EstadoTurno::Confirmado], true)) {
-                throw ValidationException::withMessages([
-                    'hora_inicio' => 'Solo se pueden reprogramar turnos pendientes o confirmados.',
-                ]);
-            }
-
-            $inicioOriginal = $turno->fecha->copy()->setTimeFromTimeString($turno->hora_inicio);
-
-            if ($inicioOriginal->lt(now()->addHours(2))) {
-                throw ValidationException::withMessages([
-                    'hora_inicio' => 'Solo se puede reprogramar con al menos 2 horas de anticipación.',
-                ]);
-            }
+            $this->verificarModificable($turno, 'reprogramar');
 
             if (! in_array($validated['hora_inicio'], Turno::horariosLibres($servicio, $nuevaFecha, $turno), true)) {
                 throw ValidationException::withMessages([
@@ -111,5 +98,46 @@ class TurnoController extends Controller
         return redirect()
             ->route('reserva.horarios', ['servicio' => $servicio->id, 'fecha' => $nuevaFecha->toDateString()])
             ->with('exito', "Turno reprogramado a las {$validated['hora_inicio']} hs.");
+    }
+
+    /**
+     * Cancela un turno propio pendiente o confirmado; el horario vuelve a quedar libre (RF-12).
+     */
+    public function cancelar(Request $request, Turno $turno): RedirectResponse
+    {
+        abort_unless($turno->clienta_id === $request->user()->id, 403);
+
+        DB::transaction(function () use ($turno) {
+            Usuario::where('rol', Rol::Administradora->value)->lockForUpdate()->get('id');
+
+            $turno->refresh();
+            $this->verificarModificable($turno, 'cancelar');
+
+            $turno->update(['estado' => EstadoTurno::Cancelado]);
+        });
+
+        return redirect()
+            ->route('reserva.horarios', ['servicio' => $turno->servicio_id, 'fecha' => $turno->fecha->toDateString()])
+            ->with('exito', 'Turno cancelado. El horario volvió a quedar disponible.');
+    }
+
+    /**
+     * Un turno solo se modifica si está pendiente o confirmado y faltan al menos 2 horas para su horario original (RF-11, RF-12).
+     */
+    private function verificarModificable(Turno $turno, string $accion): void
+    {
+        if (! in_array($turno->estado, [EstadoTurno::Pendiente, EstadoTurno::Confirmado], true)) {
+            throw ValidationException::withMessages([
+                'hora_inicio' => "Solo se pueden {$accion} turnos pendientes o confirmados.",
+            ]);
+        }
+
+        $inicioOriginal = $turno->fecha->copy()->setTimeFromTimeString($turno->hora_inicio);
+
+        if ($inicioOriginal->lt(now()->addHours(2))) {
+            throw ValidationException::withMessages([
+                'hora_inicio' => "Solo se puede {$accion} con al menos 2 horas de anticipación.",
+            ]);
+        }
     }
 }
