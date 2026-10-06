@@ -4,6 +4,8 @@ import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 defineProps({
     servicios: Array,
 });
+
+const hoy = new Date().toISOString().slice(0, 10);
 </script>
 
 <template>
@@ -25,7 +27,15 @@ defineProps({
                         <p class="font-medium">{{ servicio.nombre }}</p>
                         <p class="text-sm text-gray-600">{{ servicio.duracion_minutos }} min</p>
                     </div>
-                    <p class="font-semibold">${{ servicio.precio }}</p>
+                    <div class="flex items-center gap-3">
+                        <p class="font-semibold">${{ servicio.precio }}</p>
+                        <a
+                            :href="`/reservar/${servicio.id}/horarios?fecha=${hoy}`"
+                            class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100"
+                        >
+                            Ver horarios
+                        </a>
+                    </div>
                 </li>
             </ul>
         </div>
