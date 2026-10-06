@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/turnos', [TurnoController::class, 'store'])->name('turnos.store');
     Route::put('/turnos/{turno}/reprogramar', [TurnoController::class, 'reprogramar'])->name('turnos.reprogramar');
     Route::put('/turnos/{turno}/cancelar', [TurnoController::class, 'cancelar'])->name('turnos.cancelar');
+    Route::get('/mis-turnos', [TurnoController::class, 'misTurnos'])->name('turnos.historial');
 });
 
 Route::middleware(['auth', 'administradora'])->group(function () {

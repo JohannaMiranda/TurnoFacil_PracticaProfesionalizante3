@@ -13,9 +13,37 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class TurnoController extends Controller
 {
+    /**
+     * Historial propio de turnos de la clienta, del más reciente al más antiguo (RF-16).
+     */
+    public function misTurnos(Request $request): Response
+    {
+        $turnos = Turno::where('clienta_id', $request->user()->id)
+            ->with('servicio:id,nombre')
+            ->orderByDesc('fecha')
+            ->orderByDesc('hora_inicio')
+            ->get()
+            ->map(fn (Turno $turno) => [
+                'id' => $turno->id,
+                'servicio' => $turno->servicio->nombre,
+                'fecha' => $turno->fecha->toDateString(),
+                'hora_inicio' => substr($turno->hora_inicio, 0, 5),
+                'hora_fin' => substr($turno->hora_fin, 0, 5),
+                'precio_servicio' => $turno->precio_servicio,
+                'estado' => $turno->estado->value,
+                'puedeCancelar' => $turno->esModificable(),
+            ]);
+
+        return Inertia::render('Turnos/Historial', [
+            'turnos' => $turnos->values(),
+        ]);
+    }
+
     /**
      * Reserva un turno pendiente para la clienta autenticada (RF-10).
      */
@@ -117,7 +145,7 @@ class TurnoController extends Controller
         });
 
         return redirect()
-            ->route('reserva.horarios', ['servicio' => $turno->servicio_id, 'fecha' => $turno->fecha->toDateString()])
+            ->route('turnos.historial')
             ->with('exito', 'Turno cancelado. El horario volvió a quedar disponible.');
     }
 
