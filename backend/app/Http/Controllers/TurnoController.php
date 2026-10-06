@@ -58,4 +58,58 @@ class TurnoController extends Controller
             ->route('reserva.horarios', ['servicio' => $servicio->id, 'fecha' => $fecha->toDateString()])
             ->with('exito', "Turno reservado a las {$validated['hora_inicio']} hs. Queda pendiente de confirmación.");
     }
+
+    /**
+     * Reprograma un turno propio pendiente o confirmado a un nuevo horario libre (RF-11).
+     */
+    public function reprogramar(Request $request, Turno $turno): RedirectResponse
+    {
+        abort_unless($turno->clienta_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'hora_inicio' => ['required', 'date_format:H:i'],
+        ]);
+
+        $servicio = $turno->servicio;
+        $nuevaFecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
+
+        DB::transaction(function () use ($turno, $servicio, $nuevaFecha, $validated) {
+            Usuario::where('rol', Rol::Administradora->value)->lockForUpdate()->get('id');
+
+            $turno->refresh();
+
+            if (! in_array($turno->estado, [EstadoTurno::Pendiente, EstadoTurno::Confirmado], true)) {
+                throw ValidationException::withMessages([
+                    'hora_inicio' => 'Solo se pueden reprogramar turnos pendientes o confirmados.',
+                ]);
+            }
+
+            $inicioOriginal = $turno->fecha->copy()->setTimeFromTimeString($turno->hora_inicio);
+
+            if ($inicioOriginal->lt(now()->addHours(2))) {
+                throw ValidationException::withMessages([
+                    'hora_inicio' => 'Solo se puede reprogramar con al menos 2 horas de anticipación.',
+                ]);
+            }
+
+            if (! in_array($validated['hora_inicio'], Turno::horariosLibres($servicio, $nuevaFecha, $turno), true)) {
+                throw ValidationException::withMessages([
+                    'hora_inicio' => 'El horario seleccionado ya no está disponible.',
+                ]);
+            }
+
+            $inicio = $nuevaFecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
+
+            $turno->update([
+                'fecha' => $nuevaFecha->toDateString(),
+                'hora_inicio' => $inicio->format('H:i'),
+                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_minutos)->format('H:i'),
+            ]);
+        });
+
+        return redirect()
+            ->route('reserva.horarios', ['servicio' => $servicio->id, 'fecha' => $nuevaFecha->toDateString()])
+            ->with('exito', "Turno reprogramado a las {$validated['hora_inicio']} hs.");
+    }
 }
