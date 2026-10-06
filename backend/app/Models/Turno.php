@@ -108,6 +108,18 @@ class Turno extends Model
     }
 
     /**
+     * Un turno puede reprogramarse o cancelarse por la clienta si está pendiente o
+     * confirmado y faltan al menos 2 horas para su horario original (RF-11, RF-12).
+     */
+    public function esModificable(): bool
+    {
+        $inicio = $this->fecha->copy()->setTimeFromTimeString($this->hora_inicio);
+
+        return in_array($this->estado, [EstadoTurno::Pendiente, EstadoTurno::Confirmado], true)
+            && $inicio->gte(now()->addHours(2));
+    }
+
+    /**
      * @return BelongsTo<Usuario, $this>
      */
     public function clienta(): BelongsTo
