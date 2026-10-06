@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/reservar/{servicio}/horarios', [HorarioDisponibleController::class, 'index'])->name('reserva.horarios');
     Route::post('/turnos', [TurnoController::class, 'store'])->name('turnos.store');
     Route::put('/turnos/{turno}/reprogramar', [TurnoController::class, 'reprogramar'])->name('turnos.reprogramar');
+    Route::put('/turnos/{turno}/cancelar', [TurnoController::class, 'cancelar'])->name('turnos.cancelar');
 });
 
 Route::middleware(['auth', 'administradora'])->group(function () {
