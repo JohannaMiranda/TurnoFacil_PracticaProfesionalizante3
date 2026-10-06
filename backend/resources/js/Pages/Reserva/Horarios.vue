@@ -1,5 +1,6 @@
 <script setup>
-import { router } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 
 const props = defineProps({
@@ -8,10 +9,34 @@ const props = defineProps({
     horarios: Array,
 });
 
+const page = usePage();
+const exito = computed(() => page.props.flash.exito);
+const horarioElegido = ref(null);
 const hoy = new Date().toISOString().slice(0, 10);
+
+const form = useForm({
+    servicio_id: props.servicio.id,
+    fecha: props.fecha,
+    hora_inicio: '',
+});
 
 function cambiarFecha(event) {
     router.get(`/reservar/${props.servicio.id}/horarios`, { fecha: event.target.value });
+}
+
+function elegir(horario) {
+    horarioElegido.value = horario;
+    form.hora_inicio = horario;
+}
+
+function confirmarReserva() {
+    form.post('/turnos', {
+        preserveScroll: true,
+        onSuccess: () => {
+            horarioElegido.value = null;
+            form.reset('hora_inicio');
+        },
+    });
 }
 </script>
 
@@ -21,6 +46,8 @@ function cambiarFecha(event) {
             <h1 class="text-2xl font-semibold">Horarios disponibles — TurnoFácil</h1>
 
             <p class="text-gray-600">{{ servicio.nombre }} · {{ servicio.duracion_minutos }} min</p>
+
+            <p v-if="exito" class="rounded bg-green-50 px-4 py-2 text-green-800">{{ exito }}</p>
 
             <div class="flex w-full max-w-md flex-col">
                 <label for="fecha" class="mb-1 block text-sm text-gray-700">Fecha</label>
@@ -39,14 +66,29 @@ function cambiarFecha(event) {
             </p>
 
             <ul v-else class="grid w-full max-w-md grid-cols-3 gap-3">
-                <li
-                    v-for="horario in horarios"
-                    :key="horario"
-                    class="rounded border border-gray-300 px-3 py-2 text-center"
-                >
-                    {{ horario }}
+                <li v-for="horario in horarios" :key="horario">
+                    <button
+                        type="button"
+                        class="w-full rounded border px-3 py-2 text-center"
+                        :class="horarioElegido === horario ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300'"
+                        @click="elegir(horario)"
+                    >
+                        {{ horario }}
+                    </button>
                 </li>
             </ul>
+
+            <p v-if="form.errors.hora_inicio" class="text-sm text-red-600">{{ form.errors.hora_inicio }}</p>
+
+            <button
+                v-if="horarioElegido"
+                type="button"
+                class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
+                :disabled="form.processing"
+                @click="confirmarReserva"
+            >
+                Confirmar reserva de las {{ horarioElegido }} hs
+            </button>
         </div>
     </AuthenticatedLayout>
 </template>

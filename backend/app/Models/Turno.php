@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\DiaSemana;
 use App\Enums\EstadoTurno;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'clienta_id',
@@ -23,6 +26,11 @@ class Turno extends Model
     use HasFactory;
 
     /**
+     * Separación, en minutos, entre los inicios de turno ofrecidos a la clienta.
+     */
+    public const PASO_MINUTOS = 30;
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -32,6 +40,69 @@ class Turno extends Model
             'precio_servicio' => 'decimal:2',
             'estado' => EstadoTurno::class,
         ];
+    }
+
+    /**
+     * Inicios de turno libres para reservar un servicio en una fecha (RF-09):
+     * el bloque completo cabe en una franja de atención del día y no se
+     * superpone con un turno vigente (pendiente o confirmado).
+     *
+     * @return list<string>
+     */
+    public static function horariosLibres(Servicio $servicio, Carbon $fecha): array
+    {
+        $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
+        $duracion = $servicio->duracion_minutos;
+
+        $franjas = Disponibilidad::where('dia_semana', $dia)->get(['hora_inicio', 'hora_fin']);
+
+        $turnosVigentes = self::whereDate('fecha', $fecha->toDateString())
+            ->whereIn('estado', [EstadoTurno::Pendiente, EstadoTurno::Confirmado])
+            ->get(['hora_inicio', 'hora_fin']);
+
+        $minutoActual = $fecha->isToday() ? now()->hour * 60 + now()->minute : -1;
+
+        $horarios = [];
+
+        foreach ($franjas as $franja) {
+            $finFranja = self::aMinutos($franja->hora_fin);
+
+            for ($inicio = self::aMinutos($franja->hora_inicio); $inicio + $duracion <= $finFranja; $inicio += self::PASO_MINUTOS) {
+                if ($inicio <= $minutoActual || self::superponeConTurno($inicio, $inicio + $duracion, $turnosVigentes)) {
+                    continue;
+                }
+
+                $horarios[$inicio] = self::desdeMinutos($inicio);
+            }
+        }
+
+        ksort($horarios);
+
+        return array_values($horarios);
+    }
+
+    /**
+     * @param  Collection<int, Turno>  $turnos
+     */
+    private static function superponeConTurno(int $inicio, int $fin, Collection $turnos): bool
+    {
+        return $turnos->contains(fn (Turno $turno) => $inicio < self::aMinutos($turno->hora_fin)
+            && $fin > self::aMinutos($turno->hora_inicio));
+    }
+
+    /**
+     * Convierte "HH:MM" o "HH:MM:SS" a minutos desde la medianoche.
+     */
+    private static function aMinutos(string $hora): int
+    {
+        [$horas, $minutos] = explode(':', $hora);
+
+        return (int) $horas * 60 + (int) $minutos;
+    }
+
+    private static function desdeMinutos(int $minutos): string
+    {
+        return sprintf('%02d:%02d', intdiv($minutos, 60), $minutos % 60);
     }
 
     /**

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\HorarioDisponibleController;
 use App\Http\Controllers\ServicioController;
+use App\Http\Controllers\TurnoController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -28,6 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/servicios', [ServicioController::class, 'index'])->name('servicios.index');
 
     Route::get('/reservar/{servicio}/horarios', [HorarioDisponibleController::class, 'index'])->name('reserva.horarios');
+    Route::post('/turnos', [TurnoController::class, 'store'])->name('turnos.store');
 });
 
 Route::middleware(['auth', 'administradora'])->group(function () {
