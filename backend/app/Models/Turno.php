@@ -45,11 +45,12 @@ class Turno extends Model
     /**
      * Inicios de turno libres para reservar un servicio en una fecha (RF-09):
      * el bloque completo cabe en una franja de atención del día y no se
-     * superpone con un turno vigente (pendiente o confirmado).
+     * superpone con un turno vigente (pendiente o confirmado). El turno
+     * $excluido, si se indica, no bloquea horarios (se usa al reprogramarlo).
      *
      * @return list<string>
      */
-    public static function horariosLibres(Servicio $servicio, Carbon $fecha): array
+    public static function horariosLibres(Servicio $servicio, Carbon $fecha, ?Turno $excluido = null): array
     {
         $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
         $duracion = $servicio->duracion_minutos;
@@ -58,7 +59,8 @@ class Turno extends Model
 
         $turnosVigentes = self::whereDate('fecha', $fecha->toDateString())
             ->whereIn('estado', [EstadoTurno::Pendiente, EstadoTurno::Confirmado])
-            ->get(['hora_inicio', 'hora_fin']);
+            ->when($excluido, fn ($consulta) => $consulta->whereKeyNot($excluido->id))
+            ->get(['id', 'hora_inicio', 'hora_fin']);
 
         $minutoActual = $fecha->isToday() ? now()->hour * 60 + now()->minute : -1;
 
