@@ -7,15 +7,26 @@ const page = usePage();
 <template>
     <div class="min-h-screen">
         <header class="flex items-center justify-between border-b border-gray-200 px-6 py-3">
-            <span class="text-sm text-gray-700">
-                {{ page.props.auth.user.nombre }} {{ page.props.auth.user.apellido }}
-                <span class="text-gray-400">·</span>
-                <span class="capitalize">{{ page.props.auth.user.rol }}</span>
-            </span>
+            <div class="flex items-center gap-6">
+                <span class="font-semibold">TurnoFácil</span>
 
-            <Link href="/logout" method="post" as="button" class="text-sm text-red-600 underline">
-                Cerrar sesión
-            </Link>
+                <nav v-if="page.props.auth.user.rol === 'clienta'" class="flex items-center gap-4 text-sm">
+                    <Link href="/servicios" class="hover:underline">Catálogo</Link>
+                    <Link href="/mis-turnos" class="hover:underline">Mis turnos</Link>
+                </nav>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <span class="text-sm text-gray-700">
+                    {{ page.props.auth.user.nombre }} {{ page.props.auth.user.apellido }}
+                    <span class="text-gray-400">·</span>
+                    <span class="capitalize">{{ page.props.auth.user.rol }}</span>
+                </span>
+
+                <Link href="/logout" method="post" as="button" class="text-sm text-red-600 underline">
+                    Cerrar sesión
+                </Link>
+            </div>
         </header>
 
         <slot />
