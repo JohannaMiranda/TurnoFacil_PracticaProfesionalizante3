@@ -1,5 +1,5 @@
 <script setup>
-import { router, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 
@@ -49,6 +49,13 @@ function cancelar(turno) {
                     <div class="flex items-center gap-3">
                         <span class="text-sm text-gray-700">{{ etiquetasEstado[turno.estado] }}</span>
                         <span class="font-semibold">${{ turno.precio_servicio }}</span>
+                        <Link
+                            v-if="turno.puedeCancelar"
+                            :href="`/turnos/${turno.id}/reprogramar`"
+                            class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100"
+                        >
+                            Reprogramar
+                        </Link>
                         <button
                             v-if="turno.puedeCancelar"
                             type="button"

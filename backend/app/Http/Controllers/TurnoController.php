@@ -88,6 +88,34 @@ class TurnoController extends Controller
     }
 
     /**
+     * Formulario para elegir el nuevo horario al reprogramar un turno propio (RF-11).
+     */
+    public function formularioReprogramar(Request $request, Turno $turno): Response
+    {
+        abort_unless($turno->clienta_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'fecha' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+        ]);
+
+        $servicio = $turno->servicio;
+        $fecha = isset($validated['fecha'])
+            ? Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay()
+            : $turno->fecha->copy();
+
+        return Inertia::render('Turnos/Reprogramar', [
+            'turno' => [
+                'id' => $turno->id,
+                'fecha' => $turno->fecha->toDateString(),
+                'hora_inicio' => substr($turno->hora_inicio, 0, 5),
+            ],
+            'servicio' => $servicio->only(['id', 'nombre', 'duracion_minutos']),
+            'fecha' => $fecha->toDateString(),
+            'horarios' => Turno::horariosLibres($servicio, $fecha, $turno),
+        ]);
+    }
+
+    /**
      * Reprograma un turno propio pendiente o confirmado a un nuevo horario libre (RF-11).
      */
     public function reprogramar(Request $request, Turno $turno): RedirectResponse
