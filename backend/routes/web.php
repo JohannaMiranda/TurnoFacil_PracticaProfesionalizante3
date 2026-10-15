@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminTurnoController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DisponibilidadController;
@@ -46,4 +47,10 @@ Route::middleware(['auth', 'administradora'])->group(function () {
     Route::get('/disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
     Route::post('/disponibilidad', [DisponibilidadController::class, 'store'])->name('disponibilidad.store');
     Route::delete('/disponibilidad/{disponibilidad}', [DisponibilidadController::class, 'destroy'])->name('disponibilidad.destroy');
+
+    Route::put('/admin/turnos/{turno}/confirmar', [AdminTurnoController::class, 'confirmar'])->name('admin.turnos.confirmar');
+    Route::put('/admin/turnos/{turno}/atender', [AdminTurnoController::class, 'atender'])->name('admin.turnos.atender');
+    Route::put('/admin/turnos/{turno}/cancelar', [AdminTurnoController::class, 'cancelar'])->name('admin.turnos.cancelar');
+    Route::get('/admin/turnos/{turno}/reprogramar', [AdminTurnoController::class, 'formularioReprogramar'])->name('admin.turnos.reprogramar.formulario');
+    Route::put('/admin/turnos/{turno}/reprogramar', [AdminTurnoController::class, 'reprogramar'])->name('admin.turnos.reprogramar');
 });
