@@ -21,11 +21,13 @@ proyecto).
   usuaria autenticada como administradora / como clienta / no autenticada) y **valores
   límite** (ej. `duracion_minutos = 0` como límite inválido, `precio = -1` como límite
   inválido, `hora_inicio = hora_fin` como límite inválido de una franja horaria).
-- **Alcance actual**: los módulos implementados a la fecha (Sprint 3 y Sprint 4): autenticación
-  (RF-01 a RF-03), gestión de servicios (RF-04 a RF-07), disponibilidad horaria (RF-08) y el
+- **Alcance actual**: los módulos implementados a la fecha (Sprints 3 a 5): autenticación
+  (RF-01 a RF-03), gestión de servicios (RF-04 a RF-07), disponibilidad horaria (RF-08), el
   flujo de reserva de la clienta — consulta de horarios, reserva, reprogramación, cancelación e
-  historial propio (RF-09 a RF-12, RF-16). El módulo de resumen de actividad de la
-  administradora (RF-13 a RF-15, RF-17) se prueba en el Sprint 5, cuando se implemente.
+  historial propio (RF-09 a RF-12, RF-16) — y la gestión de turnos por la administradora
+  (RF-13: confirmar, marcar como atendido, cancelar y reprogramar cualquier turno). La agenda
+  agrupada por fecha, el listado de clientas y el resumen de actividad (RF-14, RF-15, RF-17) se
+  prueban más adelante en el Sprint 5, a medida que se implementen.
 
 ## 2. Casos de prueba por módulo
 
@@ -113,11 +115,12 @@ puede eliminar la franja de otra (403).
 | Horario ya pasado | Valor límite inválido | Error de validación |
 | Servicio dado de baja | Clase de equivalencia inválida (RF-07) | Error de validación |
 
-**`tests/Feature/Turnos/FormularioReprogramarTurnoTest.php`** (RF-11) — 5 casos
+**`tests/Feature/Turnos/FormularioReprogramarTurnoTest.php`** (RF-11) — 6 casos
 | Caso | Técnica | Resultado esperado |
 |---|---|---|
 | Fecha actual del turno (sin query string) | Camino feliz | Ofrece los horarios libres de esa fecha, incluido el propio horario original (no se autobloquea) |
 | Otra fecha por query string | Clase de equivalencia válida | Ofrece los horarios libres de la fecha consultada |
+| Fecha del turno ya pasada (sin query string) | Caso borde | Ofrece la fecha de hoy en vez de la fecha vencida |
 | Fecha pasada por query string | Valor límite inválido | Error de validación |
 | Turno de otra clienta | Autorización | 403, no muestra el formulario |
 | Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
@@ -149,6 +152,28 @@ puede eliminar la franja de otra (403).
 | Marca `puedeCancelar` según estado y anticipación | Regla derivada (RF-11/RF-12) | Coincide con la misma regla de 2 horas y de estado usada al cancelar |
 | Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
 
+### 2.5. Gestión de turnos por la administradora (RF-13)
+
+**`tests/Feature/Admin/GestionTurnosTest.php`** — 17 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Confirmar un turno pendiente | Camino feliz | Pasa a confirmado |
+| Confirmar un turno ya confirmado | Valor límite inválido (transición) | Rechazado, el turno no cambia |
+| Confirmar — clienta sin permiso | Autorización | 403 |
+| Confirmar — invitado | Autorización | Redirige a login |
+| Marcar como atendido un turno confirmado | Camino feliz | Pasa a atendido |
+| Marcar como atendido un turno todavía pendiente | Valor límite inválido (transición) | Rechazado, no se salta la confirmación |
+| Cancelar un turno pendiente, con motivo | Camino feliz | Pasa a cancelado, guarda el motivo |
+| Cancelar un turno confirmado, sin motivo | Clase de equivalencia válida (motivo opcional) | Pasa a cancelado |
+| Cancelar un turno ya atendido | Clase de equivalencia inválida | Rechazado |
+| Cancelar con menos de 2 horas de anticipación | Caso borde (a diferencia de RF-12) | Aceptado — la administradora no tiene esa restricción |
+| Formulario de reprogramación: horarios libres | Camino feliz | Ofrece los horarios libres de la fecha, excluyendo el propio turno |
+| Reprogramar a un horario libre | Camino feliz | Mueve el turno, conserva su estado |
+| Reprogramar con menos de 2 horas de anticipación | Caso borde (a diferencia de RF-11) | Aceptado — la administradora no tiene esa restricción |
+| Reprogramar a un horario ocupado por otra clienta | Clase de equivalencia inválida | Rechazado |
+| Reprogramar un turno cancelado | Clase de equivalencia inválida | Rechazado |
+| Reprogramar — clienta sin permiso | Autorización | 403 |
+
 ## 3. Cobertura de la suite
 
 | Módulo | Archivo | Casos |
@@ -164,15 +189,16 @@ puede eliminar la franja de otra (403).
 | Disponibilidad horaria (RF-08) | `Disponibilidad/ConfigurarDisponibilidadTest.php` | 11 |
 | Horarios disponibles para reservar (RF-09) | `Reserva/HorariosDisponiblesTest.php` | 6 |
 | Reserva de turno (RF-10) | `Turnos/ReservarTurnoTest.php` | 6 |
-| Formulario de reprogramación de turno (RF-11) | `Turnos/FormularioReprogramarTurnoTest.php` | 5 |
+| Formulario de reprogramación de turno (RF-11) | `Turnos/FormularioReprogramarTurnoTest.php` | 6 |
 | Reprogramación de turno (RF-11) | `Turnos/ReprogramarTurnoTest.php` | 7 |
 | Cancelación de turno (RF-12) | `Turnos/CancelarTurnoTest.php` | 5 |
 | Historial propio de turnos (RF-16) | `Turnos/HistorialTurnosTest.php` | 3 |
-| **Total** | 15 archivos | **85 casos** |
+| Gestión de turnos por la administradora (RF-13) | `Admin/GestionTurnosTest.php` | 17 |
+| **Total** | 16 archivos | **103 casos** |
 
 Además se mantienen, sin modificar, los `ExampleTest` por defecto de Laravel en
 `tests/Feature/` y `tests/Unit/` (smoke tests de arranque de la aplicación), lo que da
-**87 tests** en total.
+**105 tests** en total.
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -189,15 +215,17 @@ php artisan test
 
 ### 4.2. Resultado de la última ejecución
 
-Corrida del 14/10/2026, en local, con `php artisan test`, tras el cierre del Sprint 4
-(incorpora el formulario de reprogramación de turno, PR #119):
+Corrida del 15/10/2026, en local, con `php artisan test`, tras la revisión de código del
+PR de US-13 (hallazgos aplicados antes del merge: bloqueo por fila en confirmar/
+atender/cancelar, `Turno::reprogramarA()` compartido entre RF-11 y RF-13, y corrección
+del valor por defecto de fecha en ambos formularios de reprogramación):
 
 ```
-Tests:      87 passed (368 assertions)
-Duration:   15.03s
+Tests:      105 passed (430 assertions)
+Duration:   60.66s
 ```
 
-Los 87 tests incluyen los 85 casos de negocio descriptos en la sección 2 más los 2
+Los 105 tests incluyen los 103 casos de negocio descriptos en la sección 2 más los 2
 `ExampleTest` por defecto de Laravel (smoke tests de arranque). Suite en verde, sin fallos.
 
 ### 4.3. Integración continua
