@@ -113,6 +113,15 @@ puede eliminar la franja de otra (403).
 | Horario ya pasado | Valor límite inválido | Error de validación |
 | Servicio dado de baja | Clase de equivalencia inválida (RF-07) | Error de validación |
 
+**`tests/Feature/Turnos/FormularioReprogramarTurnoTest.php`** (RF-11) — 5 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Fecha actual del turno (sin query string) | Camino feliz | Ofrece los horarios libres de esa fecha, incluido el propio horario original (no se autobloquea) |
+| Otra fecha por query string | Clase de equivalencia válida | Ofrece los horarios libres de la fecha consultada |
+| Fecha pasada por query string | Valor límite inválido | Error de validación |
+| Turno de otra clienta | Autorización | 403, no muestra el formulario |
+| Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
+
 **`tests/Feature/Turnos/ReprogramarTurnoTest.php`** (RF-11) — 7 casos
 | Caso | Técnica | Resultado esperado |
 |---|---|---|
@@ -155,14 +164,15 @@ puede eliminar la franja de otra (403).
 | Disponibilidad horaria (RF-08) | `Disponibilidad/ConfigurarDisponibilidadTest.php` | 11 |
 | Horarios disponibles para reservar (RF-09) | `Reserva/HorariosDisponiblesTest.php` | 6 |
 | Reserva de turno (RF-10) | `Turnos/ReservarTurnoTest.php` | 6 |
+| Formulario de reprogramación de turno (RF-11) | `Turnos/FormularioReprogramarTurnoTest.php` | 5 |
 | Reprogramación de turno (RF-11) | `Turnos/ReprogramarTurnoTest.php` | 7 |
 | Cancelación de turno (RF-12) | `Turnos/CancelarTurnoTest.php` | 5 |
 | Historial propio de turnos (RF-16) | `Turnos/HistorialTurnosTest.php` | 3 |
-| **Total** | 14 archivos | **80 casos** |
+| **Total** | 15 archivos | **85 casos** |
 
 Además se mantienen, sin modificar, los `ExampleTest` por defecto de Laravel en
 `tests/Feature/` y `tests/Unit/` (smoke tests de arranque de la aplicación), lo que da
-**82 tests** en total.
+**87 tests** en total.
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -179,15 +189,15 @@ php artisan test
 
 ### 4.2. Resultado de la última ejecución
 
-Corrida del 11/10/2026, en local, con `php artisan test`, tras incorporar el módulo de
-reserva de turnos del Sprint 4:
+Corrida del 14/10/2026, en local, con `php artisan test`, tras el cierre del Sprint 4
+(incorpora el formulario de reprogramación de turno, PR #119):
 
 ```
-Tests:      82 passed (340 assertions)
-Duration:   13.89s
+Tests:      87 passed (368 assertions)
+Duration:   15.03s
 ```
 
-Los 82 tests incluyen los 80 casos de negocio descriptos en la sección 2 más los 2
+Los 87 tests incluyen los 85 casos de negocio descriptos en la sección 2 más los 2
 `ExampleTest` por defecto de Laravel (smoke tests de arranque). Suite en verde, sin fallos.
 
 ### 4.3. Integración continua
