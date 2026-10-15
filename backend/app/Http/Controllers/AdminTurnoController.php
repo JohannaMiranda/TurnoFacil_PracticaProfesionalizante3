@@ -19,13 +19,17 @@ class AdminTurnoController extends Controller
      */
     public function confirmar(Turno $turno): RedirectResponse
     {
-        if ($turno->estado !== EstadoTurno::Pendiente) {
-            throw ValidationException::withMessages([
-                'estado' => 'Solo se puede confirmar un turno pendiente.',
-            ]);
-        }
+        DB::transaction(function () use ($turno) {
+            $turno = $this->bloquear($turno);
 
-        $turno->update(['estado' => EstadoTurno::Confirmado]);
+            if ($turno->estado !== EstadoTurno::Pendiente) {
+                throw ValidationException::withMessages([
+                    'estado' => 'Solo se puede confirmar un turno pendiente.',
+                ]);
+            }
+
+            $turno->update(['estado' => EstadoTurno::Confirmado]);
+        });
 
         return back()->with('exito', 'Turno confirmado.');
     }
@@ -35,13 +39,17 @@ class AdminTurnoController extends Controller
      */
     public function atender(Turno $turno): RedirectResponse
     {
-        if ($turno->estado !== EstadoTurno::Confirmado) {
-            throw ValidationException::withMessages([
-                'estado' => 'Solo se puede marcar como atendido un turno confirmado.',
-            ]);
-        }
+        DB::transaction(function () use ($turno) {
+            $turno = $this->bloquear($turno);
 
-        $turno->update(['estado' => EstadoTurno::Atendido]);
+            if ($turno->estado !== EstadoTurno::Confirmado) {
+                throw ValidationException::withMessages([
+                    'estado' => 'Solo se puede marcar como atendido un turno confirmado.',
+                ]);
+            }
+
+            $turno->update(['estado' => EstadoTurno::Atendido]);
+        });
 
         return back()->with('exito', 'Turno marcado como atendido.');
     }
@@ -53,20 +61,24 @@ class AdminTurnoController extends Controller
      */
     public function cancelar(Request $request, Turno $turno): RedirectResponse
     {
-        if (! $turno->estaActivo()) {
-            throw ValidationException::withMessages([
-                'estado' => 'Solo se pueden cancelar turnos pendientes o confirmados.',
-            ]);
-        }
-
         $validated = $request->validate([
             'motivo_cancelacion' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $turno->update([
-            'estado' => EstadoTurno::Cancelado,
-            'motivo_cancelacion' => $validated['motivo_cancelacion'] ?? null,
-        ]);
+        DB::transaction(function () use ($turno, $validated) {
+            $turno = $this->bloquear($turno);
+
+            if (! $turno->estaActivo()) {
+                throw ValidationException::withMessages([
+                    'estado' => 'Solo se pueden cancelar turnos pendientes o confirmados.',
+                ]);
+            }
+
+            $turno->update([
+                'estado' => EstadoTurno::Cancelado,
+                'motivo_cancelacion' => $validated['motivo_cancelacion'] ?? null,
+            ]);
+        });
 
         return back()->with('exito', 'Turno cancelado.');
     }
@@ -83,7 +95,7 @@ class AdminTurnoController extends Controller
         $servicio = $turno->servicio;
         $fecha = isset($validated['fecha'])
             ? Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay()
-            : $turno->fecha->copy();
+            : $turno->fecha->copy()->max(Carbon::today());
 
         return Inertia::render('Admin/Turnos/Reprogramar', [
             'turno' => [
@@ -110,35 +122,20 @@ class AdminTurnoController extends Controller
             'hora_inicio' => ['required', 'date_format:H:i'],
         ]);
 
-        $servicio = $turno->servicio;
         $nuevaFecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
 
-        DB::transaction(function () use ($turno, $servicio, $nuevaFecha, $validated) {
-            Turno::bloquearAgenda($nuevaFecha);
-
-            $turno->refresh();
-
-            if (! $turno->estaActivo()) {
-                throw ValidationException::withMessages([
-                    'hora_inicio' => 'Solo se pueden reprogramar turnos pendientes o confirmados.',
-                ]);
-            }
-
-            if (! in_array($validated['hora_inicio'], Turno::horariosLibres($servicio, $nuevaFecha, $turno), true)) {
-                throw ValidationException::withMessages([
-                    'hora_inicio' => 'El horario seleccionado ya no está disponible.',
-                ]);
-            }
-
-            $inicio = $nuevaFecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
-
-            $turno->update([
-                'fecha' => $nuevaFecha->toDateString(),
-                'hora_inicio' => $inicio->format('H:i'),
-                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_minutos)->format('H:i'),
-            ]);
-        });
+        $turno->reprogramarA($nuevaFecha, $validated['hora_inicio']);
 
         return back()->with('exito', "Turno reprogramado a las {$validated['hora_inicio']} hs.");
+    }
+
+    /**
+     * Relee el turno con un lock de fila, para que dos solicitudes concurrentes
+     * sobre el mismo turno (p. ej. la clienta cancelándolo mientras la
+     * administradora lo confirma) no se pisen sin validar contra el estado real.
+     */
+    private function bloquear(Turno $turno): Turno
+    {
+        return Turno::lockForUpdate()->findOrFail($turno->id);
     }
 }

@@ -165,6 +165,23 @@ class GestionTurnosTest extends TestCase
                 ->where('horarios', ['09:00', '09:30', '10:00', '10:30', '11:00']));
     }
 
+    /**
+     * Si el turno quedó pendiente de una fecha ya pasada (la clienta no se
+     * presentó y la administradora todavía no lo gestionó), el formulario no
+     * debe ofrecer por defecto esa fecha vencida: ofrecer un envío que siempre
+     * fallaría la validación `after_or_equal:today` de reprogramar().
+     */
+    public function test_el_formulario_usa_hoy_si_la_fecha_del_turno_ya_paso(): void
+    {
+        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $this->franjaLunes('09:00', '12:00');
+        $turno = $this->turno($servicio, '2026-09-28', '09:00', '10:00');
+
+        $this->actingAs($this->administradora())
+            ->get("/admin/turnos/{$turno->id}/reprogramar")
+            ->assertInertia(fn (Assert $page) => $page->where('fecha', '2026-10-05'));
+    }
+
     public function test_reprograma_un_turno_a_un_horario_libre(): void
     {
         $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);

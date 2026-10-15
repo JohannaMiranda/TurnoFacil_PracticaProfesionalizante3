@@ -99,7 +99,7 @@ class TurnoController extends Controller
         $servicio = $turno->servicio;
         $fecha = isset($validated['fecha'])
             ? Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay()
-            : $turno->fecha->copy();
+            : $turno->fecha->copy()->max(Carbon::today());
 
         return Inertia::render('Turnos/Reprogramar', [
             'turno' => [
@@ -125,32 +125,14 @@ class TurnoController extends Controller
             'hora_inicio' => ['required', 'date_format:H:i'],
         ]);
 
-        $servicio = $turno->servicio;
         $nuevaFecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
 
-        DB::transaction(function () use ($turno, $servicio, $nuevaFecha, $validated) {
-            Turno::bloquearAgenda($nuevaFecha);
-
-            $turno->refresh();
+        $turno->reprogramarA($nuevaFecha, $validated['hora_inicio'], function (Turno $turno) {
             $this->verificarModificable($turno, 'reprogramar');
-
-            if (! in_array($validated['hora_inicio'], Turno::horariosLibres($servicio, $nuevaFecha, $turno), true)) {
-                throw ValidationException::withMessages([
-                    'hora_inicio' => 'El horario seleccionado ya no está disponible.',
-                ]);
-            }
-
-            $inicio = $nuevaFecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
-
-            $turno->update([
-                'fecha' => $nuevaFecha->toDateString(),
-                'hora_inicio' => $inicio->format('H:i'),
-                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_minutos)->format('H:i'),
-            ]);
         });
 
         return redirect()
-            ->route('reserva.horarios', ['servicio' => $servicio->id, 'fecha' => $nuevaFecha->toDateString()])
+            ->route('reserva.horarios', ['servicio' => $turno->servicio_id, 'fecha' => $nuevaFecha->toDateString()])
             ->with('exito', "Turno reprogramado a las {$validated['hora_inicio']} hs.");
     }
 

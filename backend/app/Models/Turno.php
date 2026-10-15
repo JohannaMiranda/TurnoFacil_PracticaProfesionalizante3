@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 #[Fillable([
     'clienta_id',
@@ -144,6 +146,54 @@ class Turno extends Model
         $inicio = $this->fecha->copy()->setTimeFromTimeString($this->hora_inicio);
 
         return $this->estaActivo() && $inicio->gte(now()->addHours(2));
+    }
+
+    /**
+     * Reprograma el turno a un nuevo horario libre: bloquea la agenda de la
+     * fecha destino, vuelve a comprobar que el turno siga activo y que el
+     * horario siga libre, y recién entonces actualiza fecha/hora_inicio/hora_fin.
+     * Lógica común a RF-11 (clienta) y RF-13 (administradora); $validarAdicional,
+     * si se indica, corre después de la comprobación de estado y antes de la de
+     * disponibilidad — ahí es donde RF-11 agrega la anticipación mínima de 2
+     * horas, que RF-13 no exige.
+     *
+     * @param  (callable(self): void)|null  $validarAdicional
+     *
+     * @throws ValidationException
+     */
+    public function reprogramarA(Carbon $nuevaFecha, string $horaInicio, ?callable $validarAdicional = null): void
+    {
+        DB::transaction(function () use ($nuevaFecha, $horaInicio, $validarAdicional) {
+            self::bloquearAgenda($nuevaFecha);
+
+            $this->refresh();
+
+            if (! $this->estaActivo()) {
+                throw ValidationException::withMessages([
+                    'hora_inicio' => 'Solo se pueden reprogramar turnos pendientes o confirmados.',
+                ]);
+            }
+
+            if ($validarAdicional) {
+                $validarAdicional($this);
+            }
+
+            $servicio = $this->servicio;
+
+            if (! in_array($horaInicio, self::horariosLibres($servicio, $nuevaFecha, $this), true)) {
+                throw ValidationException::withMessages([
+                    'hora_inicio' => 'El horario seleccionado ya no está disponible.',
+                ]);
+            }
+
+            $inicio = $nuevaFecha->copy()->setTimeFromTimeString($horaInicio);
+
+            $this->update([
+                'fecha' => $nuevaFecha->toDateString(),
+                'hora_inicio' => $inicio->format('H:i'),
+                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_minutos)->format('H:i'),
+            ]);
+        });
     }
 
     /**

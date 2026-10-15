@@ -115,11 +115,12 @@ puede eliminar la franja de otra (403).
 | Horario ya pasado | Valor límite inválido | Error de validación |
 | Servicio dado de baja | Clase de equivalencia inválida (RF-07) | Error de validación |
 
-**`tests/Feature/Turnos/FormularioReprogramarTurnoTest.php`** (RF-11) — 5 casos
+**`tests/Feature/Turnos/FormularioReprogramarTurnoTest.php`** (RF-11) — 6 casos
 | Caso | Técnica | Resultado esperado |
 |---|---|---|
 | Fecha actual del turno (sin query string) | Camino feliz | Ofrece los horarios libres de esa fecha, incluido el propio horario original (no se autobloquea) |
 | Otra fecha por query string | Clase de equivalencia válida | Ofrece los horarios libres de la fecha consultada |
+| Fecha del turno ya pasada (sin query string) | Caso borde | Ofrece la fecha de hoy en vez de la fecha vencida |
 | Fecha pasada por query string | Valor límite inválido | Error de validación |
 | Turno de otra clienta | Autorización | 403, no muestra el formulario |
 | Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
@@ -153,7 +154,7 @@ puede eliminar la franja de otra (403).
 
 ### 2.5. Gestión de turnos por la administradora (RF-13)
 
-**`tests/Feature/Admin/GestionTurnosTest.php`** — 16 casos
+**`tests/Feature/Admin/GestionTurnosTest.php`** — 17 casos
 | Caso | Técnica | Resultado esperado |
 |---|---|---|
 | Confirmar un turno pendiente | Camino feliz | Pasa a confirmado |
@@ -188,16 +189,16 @@ puede eliminar la franja de otra (403).
 | Disponibilidad horaria (RF-08) | `Disponibilidad/ConfigurarDisponibilidadTest.php` | 11 |
 | Horarios disponibles para reservar (RF-09) | `Reserva/HorariosDisponiblesTest.php` | 6 |
 | Reserva de turno (RF-10) | `Turnos/ReservarTurnoTest.php` | 6 |
-| Formulario de reprogramación de turno (RF-11) | `Turnos/FormularioReprogramarTurnoTest.php` | 5 |
+| Formulario de reprogramación de turno (RF-11) | `Turnos/FormularioReprogramarTurnoTest.php` | 6 |
 | Reprogramación de turno (RF-11) | `Turnos/ReprogramarTurnoTest.php` | 7 |
 | Cancelación de turno (RF-12) | `Turnos/CancelarTurnoTest.php` | 5 |
 | Historial propio de turnos (RF-16) | `Turnos/HistorialTurnosTest.php` | 3 |
-| Gestión de turnos por la administradora (RF-13) | `Admin/GestionTurnosTest.php` | 16 |
-| **Total** | 16 archivos | **101 casos** |
+| Gestión de turnos por la administradora (RF-13) | `Admin/GestionTurnosTest.php` | 17 |
+| **Total** | 16 archivos | **103 casos** |
 
 Además se mantienen, sin modificar, los `ExampleTest` por defecto de Laravel en
 `tests/Feature/` y `tests/Unit/` (smoke tests de arranque de la aplicación), lo que da
-**103 tests** en total.
+**105 tests** en total.
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -214,15 +215,17 @@ php artisan test
 
 ### 4.2. Resultado de la última ejecución
 
-Corrida del 15/10/2026, en local, con `php artisan test`, tras implementar la gestión de
-turnos por la administradora (US-13, Sprint 5):
+Corrida del 15/10/2026, en local, con `php artisan test`, tras la revisión de código del
+PR de US-13 (hallazgos aplicados antes del merge: bloqueo por fila en confirmar/
+atender/cancelar, `Turno::reprogramarA()` compartido entre RF-11 y RF-13, y corrección
+del valor por defecto de fecha en ambos formularios de reprogramación):
 
 ```
-Tests:      103 passed (414 assertions)
-Duration:   51.73s
+Tests:      105 passed (430 assertions)
+Duration:   60.66s
 ```
 
-Los 103 tests incluyen los 101 casos de negocio descriptos en la sección 2 más los 2
+Los 105 tests incluyen los 103 casos de negocio descriptos en la sección 2 más los 2
 `ExampleTest` por defecto de Laravel (smoke tests de arranque). Suite en verde, sin fallos.
 
 ### 4.3. Integración continua
