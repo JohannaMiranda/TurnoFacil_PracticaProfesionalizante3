@@ -21,10 +21,11 @@ proyecto).
   usuaria autenticada como administradora / como clienta / no autenticada) y **valores
   límite** (ej. `duracion_minutos = 0` como límite inválido, `precio = -1` como límite
   inválido, `hora_inicio = hora_fin` como límite inválido de una franja horaria).
-- **Alcance actual**: los módulos implementados a la fecha (Sprint 3): autenticación
-  (RF-01 a RF-03), gestión de servicios (RF-04 a RF-07) y disponibilidad horaria (RF-08). Los
-  módulos de turnos, historial y resumen de actividad (RF-09 en adelante) se prueban a medida
-  que se implementan, en los sprints siguientes.
+- **Alcance actual**: los módulos implementados a la fecha (Sprint 3 y Sprint 4): autenticación
+  (RF-01 a RF-03), gestión de servicios (RF-04 a RF-07), disponibilidad horaria (RF-08) y el
+  flujo de reserva de la clienta — consulta de horarios, reserva, reprogramación, cancelación e
+  historial propio (RF-09 a RF-12, RF-16). El módulo de resumen de actividad de la
+  administradora (RF-13 a RF-15, RF-17) se prueba en el Sprint 5, cuando se implemente.
 
 ## 2. Casos de prueba por módulo
 
@@ -90,6 +91,55 @@ usuaria no autenticada; el listado solo muestra las franjas de la administradora
 (aislamiento entre administradoras); eliminación de una franja propia; una administradora no
 puede eliminar la franja de otra (403).
 
+### 2.4. Reserva, reprogramación, cancelación e historial de turnos (RF-09, RF-10, RF-11, RF-12, RF-16)
+
+**`tests/Feature/Reserva/HorariosDisponiblesTest.php`** (RF-09) — 6 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Inicios cuyo bloque completo cabe en la franja | Camino feliz | Devuelve esos horarios |
+| Horario superpuesto con un turno vigente | Clase de equivalencia inválida | Se excluye de la lista |
+| Turno cancelado en ese horario | Postcondición (RF-12) | El horario vuelve a ofrecerse |
+| Día sin franja de atención configurada | Valor límite | Lista vacía |
+| Fecha pasada | Valor límite inválido | Error de validación |
+| Servicio dado de baja | Clase de equivalencia inválida (RF-07) | 404 |
+
+**`tests/Feature/Turnos/ReservarTurnoTest.php`** (RF-10) — 6 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Horario libre | Camino feliz | Crea el turno como pendiente, con clienta/servicio/precio/horario correctos |
+| Dos clientas piden el mismo horario a la vez | Condición de carrera | Solo la primera solicitud se concreta, la segunda recibe error de validación |
+| Horario superpuesto parcialmente con un turno vigente | Clase de equivalencia inválida | Error de validación, no crea el turno |
+| Horario de un turno cancelado | Postcondición (RF-12) | Se permite reservarlo de nuevo |
+| Horario ya pasado | Valor límite inválido | Error de validación |
+| Servicio dado de baja | Clase de equivalencia inválida (RF-07) | Error de validación |
+
+**`tests/Feature/Turnos/ReprogramarTurnoTest.php`** (RF-11) — 7 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Horario libre, con anticipación suficiente | Camino feliz | Mueve el turno, conserva su estado |
+| Nuevo horario solapado con el horario original del propio turno | Caso borde | No se autobloquea, se reprograma |
+| Menos de 2 horas de anticipación respecto del horario original | Valor límite inválido | Rechazado, el turno no cambia |
+| Exactamente 2 horas de anticipación | Valor límite válido | Aceptado |
+| Horario ocupado por otra clienta | Clase de equivalencia inválida | Rechazado |
+| Turno ya cancelado | Clase de equivalencia inválida | Rechazado |
+| Turno de otra clienta | Autorización | 403, el turno no cambia |
+
+**`tests/Feature/Turnos/CancelarTurnoTest.php`** (RF-12) — 5 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Turno pendiente, con anticipación suficiente | Camino feliz | Pasa a cancelado y el horario vuelve a estar libre |
+| Turno confirmado | Clase de equivalencia válida | También se cancela |
+| Menos de 2 horas de anticipación | Valor límite inválido | Rechazado, el turno sigue pendiente |
+| Turno ya atendido | Clase de equivalencia inválida | Rechazado |
+| Turno de otra clienta | Autorización | 403, el turno no cambia |
+
+**`tests/Feature/Turnos/HistorialTurnosTest.php`** (RF-16) — 3 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Turnos propios, mezclados con los de otra clienta | Clase de equivalencia / aislamiento | Solo se listan los propios, del más reciente al más antiguo |
+| Marca `puedeCancelar` según estado y anticipación | Regla derivada (RF-11/RF-12) | Coincide con la misma regla de 2 horas y de estado usada al cancelar |
+| Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
+
 ## 3. Cobertura de la suite
 
 | Módulo | Archivo | Casos |
@@ -103,10 +153,16 @@ puede eliminar la franja de otra (403).
 | Catálogo de servicios (RF-07) | `Servicios/CatalogoServiciosTest.php` | 5 |
 | Integración alta/edición → catálogo (RF-04/05/07) | `Servicios/CatalogoServicioIntegracionTest.php` | 2 |
 | Disponibilidad horaria (RF-08) | `Disponibilidad/ConfigurarDisponibilidadTest.php` | 11 |
-| **Total** | 9 archivos | **53 casos** |
+| Horarios disponibles para reservar (RF-09) | `Reserva/HorariosDisponiblesTest.php` | 6 |
+| Reserva de turno (RF-10) | `Turnos/ReservarTurnoTest.php` | 6 |
+| Reprogramación de turno (RF-11) | `Turnos/ReprogramarTurnoTest.php` | 7 |
+| Cancelación de turno (RF-12) | `Turnos/CancelarTurnoTest.php` | 5 |
+| Historial propio de turnos (RF-16) | `Turnos/HistorialTurnosTest.php` | 3 |
+| **Total** | 14 archivos | **80 casos** |
 
 Además se mantienen, sin modificar, los `ExampleTest` por defecto de Laravel en
-`tests/Feature/` y `tests/Unit/` (smoke tests de arranque de la aplicación).
+`tests/Feature/` y `tests/Unit/` (smoke tests de arranque de la aplicación), lo que da
+**82 tests** en total.
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -123,14 +179,15 @@ php artisan test
 
 ### 4.2. Resultado de la última ejecución
 
-Corrida del 30/09/2026, en local, con `php artisan test`:
+Corrida del 11/10/2026, en local, con `php artisan test`, tras incorporar el módulo de
+reserva de turnos del Sprint 4:
 
 ```
-Tests:      55 passed (202 assertions)
-Duration:   57.38s
+Tests:      82 passed (340 assertions)
+Duration:   13.89s
 ```
 
-Los 55 tests incluyen los 53 casos de negocio descriptos en la sección 2 más los 2
+Los 82 tests incluyen los 80 casos de negocio descriptos en la sección 2 más los 2
 `ExampleTest` por defecto de Laravel (smoke tests de arranque). Suite en verde, sin fallos.
 
 ### 4.3. Integración continua
