@@ -36,7 +36,11 @@ class Turno extends Model
     protected function casts(): array
     {
         return [
-            'fecha' => 'date',
+            // Formato explícito 'Y-m-d': sin esto, el cast 'date' por defecto persiste
+            // con hora ("Y-m-d 00:00:00"), que SQLite guarda tal cual (a diferencia de
+            // una columna DATE de MySQL, que descarta la hora) y que una comparación
+            // directa `where('fecha', ...)` no matchea contra un string sin hora.
+            'fecha' => 'date:Y-m-d',
             'precio_servicio' => 'decimal:2',
             'estado' => EstadoTurno::class,
         ];
@@ -57,7 +61,7 @@ class Turno extends Model
 
         $franjas = Disponibilidad::where('dia_semana', $dia)->get(['hora_inicio', 'hora_fin']);
 
-        $turnosVigentes = self::whereDate('fecha', $fecha->toDateString())
+        $turnosVigentes = self::where('fecha', $fecha->toDateString())
             ->whereIn('estado', [EstadoTurno::Pendiente, EstadoTurno::Confirmado])
             ->when($excluido, fn ($consulta) => $consulta->whereKeyNot($excluido->id))
             ->get(['id', 'hora_inicio', 'hora_fin']);
@@ -105,6 +109,19 @@ class Turno extends Model
     private static function desdeMinutos(int $minutos): string
     {
         return sprintf('%02d:%02d', intdiv($minutos, 60), $minutos % 60);
+    }
+
+    /**
+     * Bloquea, dentro de una transacción, las franjas de disponibilidad del día de
+     * semana de $fecha, para serializar entre sí las reservas, reprogramaciones y
+     * cancelaciones concurrentes de esa fecha sin serializar las de otras fechas
+     * (RF-10, RF-11, RF-12).
+     */
+    public static function bloquearAgenda(Carbon $fecha): void
+    {
+        $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
+
+        Disponibilidad::where('dia_semana', $dia)->lockForUpdate()->get(['id']);
     }
 
     /**

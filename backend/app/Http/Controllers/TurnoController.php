@@ -3,10 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoTurno;
-use App\Enums\Rol;
 use App\Models\Servicio;
 use App\Models\Turno;
-use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -59,9 +57,9 @@ class TurnoController extends Controller
         $fecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
 
         DB::transaction(function () use ($request, $servicio, $fecha, $validated) {
-            // Bloqueo de la agenda de la administradora: serializa las reservas
-            // concurrentes, de modo que la verificación y el alta se hagan de a una.
-            Usuario::where('rol', Rol::Administradora->value)->lockForUpdate()->get('id');
+            // Bloqueo de la agenda de esa fecha: serializa las reservas concurrentes
+            // de ese día, de modo que la verificación y el alta se hagan de a una.
+            Turno::bloquearAgenda($fecha);
 
             if (! in_array($validated['hora_inicio'], Turno::horariosLibres($servicio, $fecha), true)) {
                 throw ValidationException::withMessages([
@@ -131,7 +129,7 @@ class TurnoController extends Controller
         $nuevaFecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
 
         DB::transaction(function () use ($turno, $servicio, $nuevaFecha, $validated) {
-            Usuario::where('rol', Rol::Administradora->value)->lockForUpdate()->get('id');
+            Turno::bloquearAgenda($nuevaFecha);
 
             $turno->refresh();
             $this->verificarModificable($turno, 'reprogramar');
@@ -164,7 +162,7 @@ class TurnoController extends Controller
         abort_unless($turno->clienta_id === $request->user()->id, 403);
 
         DB::transaction(function () use ($turno) {
-            Usuario::where('rol', Rol::Administradora->value)->lockForUpdate()->get('id');
+            Turno::bloquearAgenda($turno->fecha);
 
             $turno->refresh();
             $this->verificarModificable($turno, 'cancelar');
@@ -182,17 +180,9 @@ class TurnoController extends Controller
      */
     private function verificarModificable(Turno $turno, string $accion): void
     {
-        if (! in_array($turno->estado, [EstadoTurno::Pendiente, EstadoTurno::Confirmado], true)) {
+        if (! $turno->esModificable()) {
             throw ValidationException::withMessages([
-                'hora_inicio' => "Solo se pueden {$accion} turnos pendientes o confirmados.",
-            ]);
-        }
-
-        $inicioOriginal = $turno->fecha->copy()->setTimeFromTimeString($turno->hora_inicio);
-
-        if ($inicioOriginal->lt(now()->addHours(2))) {
-            throw ValidationException::withMessages([
-                'hora_inicio' => "Solo se puede {$accion} con al menos 2 horas de anticipación.",
+                'hora_inicio' => "Solo se puede {$accion} un turno pendiente o confirmado con al menos 2 horas de anticipación.",
             ]);
         }
     }

@@ -445,3 +445,64 @@ sprint, sin excepciones por conveniencia. Precedente relacionado: el commit
 inicial de Sprint 1 (`871154e`, fundamentación + requerimientos + roles)
 también se hizo directo sobre `master` sin PR, antes de que se acordara esta
 disciplina de ramas — tampoco se repitió después de esa aclaración.
+
+## Revisión de código retrospectiva del Sprint 4 — hallazgos aplicados
+
+**Fecha:** 14/10/2026
+
+### Contexto
+
+Los 8 PR del Sprint 4 (#112 a #116, #118 a #120) se mergearon sin revisión de
+código (ni comentarios ni reviews en GitHub, a diferencia de los PR de
+Sprint 3 como el #74), detectado al auditar el repositorio contra la hoja de
+ruta del Dispositivo ("Crear pull requests por feature y realizar revisión de
+código", ítem 30 del Sprint 4). Se hizo entonces, de forma retrospectiva, la
+misma revisión de código que debería haberse hecho PR por PR, sobre el total
+del código de Turnos acumulado en el sprint. Se encontraron y aplicaron tres
+hallazgos.
+
+### Hallazgos aplicados
+
+1. **Índice de `turnos` anulado por `whereDate()`.** `Turno::horariosLibres()`
+   filtraba con `whereDate('fecha', ...)`, que envuelve la columna en
+   `DATE()` y le impide a MySQL usar el índice `(fecha, hora_inicio)` creado
+   específicamente para esta consulta (comentario de la migración). Se
+   cambió a `where('fecha', ...)` (comparación directa, sargable).
+
+   Este cambio, al principio, **rompió 4 tests** (`HorariosDisponiblesTest`,
+   `ReprogramarTurnoTest`, `ReservarTurnoTest`) — reveló un problema de fondo
+   más serio que el índice: el cast `'fecha' => 'date'` del modelo `Turno`
+   persiste con hora (`"Y-m-d 00:00:00"`), que una columna `DATE` de MySQL
+   trunca automáticamente al guardar pero que SQLite (motor de los tests)
+   conserva tal cual, como texto. `whereDate()` disimulaba esta
+   inconsistencia extrayendo la fecha en SQL en ambos motores; una vez
+   quitado, la comparación directa dejó de matchear en SQLite. Se corrigió
+   de raíz cambiando el cast a `'fecha' => 'date:Y-m-d'`, que fuerza el
+   formato sin hora en cualquier motor. Verificado: suite completa en verde
+   (87 passed, 368 assertions) tras el arreglo.
+
+2. **Regla de modificabilidad duplicada.** `TurnoController::verificarModificable()`
+   reimplementaba la misma regla ("pendiente/confirmado + ≥ 2 h de
+   anticipación") que ya existía en `Turno::esModificable()` (la que calcula
+   `puedeCancelar` en el historial). Se unificó: `verificarModificable()`
+   ahora llama a `esModificable()`, para que un cambio futuro de la regla no
+   pueda aplicarse en un solo lugar y desincronizar lo que la UI muestra de
+   lo que el servidor realmente permite.
+
+3. **Bloqueo de concurrencia demasiado amplio.** `store()`, `reprogramar()` y
+   `cancelar()` bloqueaban (`lockForUpdate()`) **todas** las cuentas
+   administradora del sistema antes de verificar disponibilidad, serializando
+   entre sí reservas de fechas y servicios completamente distintos — en
+   contra del objetivo de escalabilidad que motivó elegir MySQL como base de
+   datos de producción (sección "Motor de base de datos de producción:
+   MySQL" de este mismo documento). Se agregó `Turno::bloquearAgenda(Carbon $fecha)`, que bloquea en cambio las
+   franjas de `Disponibilidad` del día de semana de esa fecha: dos reservas
+   de fechas con distinto día de semana ya no se serializan entre sí: solo
+   lo hacen las del mismo día de semana (aproximación consciente, ya que
+   todavía no hay un recurso natural por fecha exacta que bloquear sin
+   introducir una tabla o un lock con nombre).
+
+### Verificación
+
+`vendor/bin/pint --dirty` sin hallazgos y `php artisan test` en verde (87
+passed, 368 assertions) tras cada uno de los tres cambios.
