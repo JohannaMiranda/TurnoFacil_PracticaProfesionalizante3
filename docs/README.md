@@ -34,17 +34,19 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 
 ## Estado del proyecto
 
-- **Sprint 3 (21/09 – 05/10, cerrado)** — núcleo del backend: autenticación,
-  autorización por rol, gestión de servicios y disponibilidad horaria (historias
-  US-01 a US-08 de `backlog-y-planificacion.md`, trazadas como issues en el
-  [milestone Sprint 3](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/milestone/1)
+- **Sprint 4 (05/10 – 19/10, cerrado)** — flujo de reserva de la clienta de punta
+  a punta: consulta de horarios disponibles, reserva con control de concurrencia,
+  reprogramación y cancelación de turno propio, e historial propio de turnos
+  (historias US-09, US-10, US-11, US-12 y US-16 de `backlog-y-planificacion.md`,
+  trazadas como issues en el
+  [milestone Sprint 4](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/milestone/2)
   y gestionadas en el
   [tablero Kanban](https://github.com/users/JohannaMiranda/projects/2)).
-  El repositorio quedó reordenado (0 PRs sin integrar) a partir de la devolución
-  del profesor sobre la Entrega 1 (nota 9/aprobado): de ahora en más, los merges a
-  `master` se realizan al cierre de cada sprint. Con el cierre del Sprint 3, la
-  integración de `sprint3` quedó incorporada a `master`.
-- **Sprint 4** (05/10 – 19/10) — próximo sprint, flujo de reserva de la clienta.
+  Con el cierre del sprint se mergearon a `master` los PRs pendientes de
+  documentación y UI (actualización de `pruebas.md` con los casos de test del
+  sprint, UI de reprogramación de turno y navegación de la clienta en el layout
+  autenticado), dejando el repositorio sin PRs abiertos.
+- **Sprint 5** (19/10 – 02/11) — próximo sprint, panel de administración.
   Su planificación está en `backlog-y-planificacion.md`.
 - **Sprint 2** (07/09 – 21/09): modelo de datos, diseño de la API, wireframes,
   product backlog y planificación de sprints, entregado en la Entrega 1
