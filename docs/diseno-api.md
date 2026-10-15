@@ -7,16 +7,18 @@ punto 1.7; Dispositivo, Sección 11), a partir del estilo arquitectónico decidi
 requerimientos funcionales de [`requerimientos.md`](./requerimientos.md) y respeta
 los permisos por rol de [`roles-y-permisos.md`](./roles-y-permisos.md).
 
-> **Nota (Sprint 3):** las secciones 1 a 6 son el diseño preliminar tal como se
+> **Nota (Sprint 4):** las secciones 1 a 6 son el diseño preliminar tal como se
 > planificó en el Sprint 2, **antes** de implementar ningún controlador. La
-> implementación real de Auth, Servicios y Disponibilidad (única parte del diseño
-> construida hasta el Sprint 3) se apartó de este plan en varios puntos — no hay
-> prefijo `/admin`, no se usan Form Requests ni Policies, el middleware de rol se
-> llama `administradora` en vez de `role:administradora` — y el módulo de Turnos
-> (RF-09 a RF-17) todavía no tiene controlador ni rutas. La sección 7, al final de
-> este documento, documenta los endpoints **tal como quedaron implementados**; ante
-> cualquier diferencia con las secciones 1-6, la sección 7 es la que vale hasta que
-> este documento se actualice de nuevo.
+> implementación real (Auth, Servicios, Disponibilidad desde el Sprint 3; Horarios
+> disponibles y Turnos desde el Sprint 4 — RF-09 a RF-12 y RF-16) se apartó de este
+> plan en varios puntos — no hay prefijo `/admin` para las rutas de la clienta, no
+> se usan Form Requests ni Policies, el middleware de rol se llama
+> `administradora` en vez de `role:administradora`. El módulo de administración de
+> turnos, clientas y reportes (RF-13 a RF-15, RF-17) todavía no tiene controlador
+> ni rutas: queda para el Sprint 5. La sección 7, al final de este documento,
+> documenta los endpoints **tal como quedaron implementados**; ante cualquier
+> diferencia con las secciones 1-6, la sección 7 es la que vale hasta que este
+> documento se actualice de nuevo.
 
 ## 1. Nota sobre el enfoque: rutas Inertia, no API REST/JSON separada
 
@@ -167,7 +169,7 @@ Form Requests y Policies que se implementarán a partir del Sprint 3. Cualquier
 cambio de alcance que agregue o modifique una ruta se reflejará también en
 `requerimientos.md` y en el product backlog, según corresponda.
 
-## 7. Estado real de implementación (Sprint 3)
+## 7. Estado real de implementación (Sprints 3–4)
 
 Todas las rutas de esta sección están en `backend/routes/web.php` (no existe
 `routes/api.php`). La autenticación es por sesión de servidor (guard `web`); la
@@ -175,9 +177,10 @@ autorización por rol se verifica con el middleware `administradora`
 (`App\Http\Middleware\EnsureUserIsAdministradora`, alias registrado en
 `bootstrap/app.php`), no con `role:administradora` como preveía la sección 3. No
 hay Form Requests: la validación es inline (`$request->validate([...])`) dentro de
-cada controlador. No hay Policies: ningún recurso implementado hasta el Sprint 3
-necesita autorización a nivel de instancia (eso queda para Turnos, todavía sin
-implementar — ver la nota al inicio del documento).
+cada controlador. No hay Policies: la autorización a nivel de instancia de los
+recursos de Turnos (sección 7.4) se verifica inline con `abort_unless($turno
+->clienta_id === $request->user()->id, 403)` dentro de cada método del
+controlador, no con una `TurnoPolicy` como preveía la sección 3.
 
 ### 7.1. Cuentas y autenticación
 
@@ -271,11 +274,70 @@ la misma administradora.
 `Location: /disponibilidad`. Si la franja pertenece a otra administradora: `403`
 (aunque hoy solo existe una cuenta administradora sembrada).
 
-### 7.4. Endpoints planificados y todavía no implementados
+### 7.4. Horarios disponibles y turnos (Sprint 4)
 
-Toda la sección 4.3 (horarios disponibles para reservar), 4.5 (turnos de la
-clienta), 4.6 (agenda y turnos de la administradora) y 4.7 (clientas y resumen) de
-este documento sigue siendo un diseño **sin implementar**: no existen
-`TurnoController`, `AgendaController`, `AdminTurnoController`, `ClientaController`
-ni `ResumenController`, ni las rutas correspondientes. Quedan para los próximos
-sprints, según lo aclarado en `docs/sprint3_rutas.md`.
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/reservar/{servicio}/horarios` | `auth` | `HorarioDisponibleController@index` | RF-09 |
+| POST | `/turnos` | `auth` | `TurnoController@store` | RF-10 |
+| GET | `/turnos/{turno}/reprogramar` | `auth` | `TurnoController@formularioReprogramar` | RF-11 |
+| PUT | `/turnos/{turno}/reprogramar` | `auth` | `TurnoController@reprogramar` | RF-11 |
+| PUT | `/turnos/{turno}/cancelar` | `auth` | `TurnoController@cancelar` | RF-12 |
+| GET | `/mis-turnos` | `auth` | `TurnoController@misTurnos` | RF-16 |
+
+No hay un prefijo `/admin` ni un `role:administradora` separado para este grupo
+(a diferencia de lo previsto en la sección 4): las seis rutas están bajo el mismo
+grupo `auth` del archivo de rutas, porque las seis operan siempre sobre el propio
+turno o la propia reserva de la clienta autenticada.
+
+**GET /reservar/{servicio}/horarios** — query `fecha` (`Y-m-d`, requerida, no
+anterior a hoy). Si el servicio no existe o está dado de baja (`activo = false`):
+`404`. Response: `Inertia::render('Reserva/Horarios', { servicio, fecha, horarios
+})`, con `horarios` como arreglo de strings `H:i` calculado por
+`Turno::horariosLibres()` (franjas de disponibilidad de la administradora menos
+los turnos vigentes del servicio en esa fecha).
+
+**POST /turnos** — ejemplo de request:
+```json
+{ "servicio_id": 3, "fecha": "2026-10-20", "hora_inicio": "10:00" }
+```
+Response: `302 Found` → `Location: /reservar/{servicio}/horarios?fecha=...`, con
+`turno` creado en estado `pendiente`. Validación: `servicio_id` debe existir y
+estar activo; `fecha` no anterior a hoy; `hora_inicio` debe seguir estando en
+`Turno::horariosLibres()` al momento de confirmar la transacción (se vuelve a
+chequear con un `lockForUpdate()` sobre la cuenta administradora, para serializar
+reservas concurrentes del mismo horario — RF-10). Si el horario ya no está libre:
+`422`, con el error en `hora_inicio`.
+
+**GET /turnos/{turno}/reprogramar** — query `fecha` opcional (por defecto, la
+fecha actual del turno). Si el turno no pertenece a la clienta autenticada: `403`.
+Response: `Inertia::render('Turnos/Reprogramar', { turno, servicio, fecha,
+horarios })`, con `horarios` calculado igual que en RF-09 pero excluyendo el
+propio turno (para que su horario original siga ofreciéndose como opción).
+
+**PUT /turnos/{turno}/reprogramar** — mismo body que `POST /turnos` (sin
+`servicio_id`, que no cambia). Response: `302 Found` →
+`Location: /reservar/{servicio}/horarios?fecha=...`. Si el turno no pertenece a
+la clienta: `403`. Rechaza (`422`) si el turno no está `pendiente` o
+`confirmado`, si faltan menos de 2 horas para su horario **original**, o si el
+nuevo horario ya no está libre — mismas verificaciones de concurrencia que RF-10.
+
+**PUT /turnos/{turno}/cancelar** — sin body. Response: `302 Found` →
+`Location: /mis-turnos`, con el turno en estado `cancelado` (el horario vuelve a
+quedar libre). Si el turno no pertenece a la clienta: `403`. Rechaza (`422`) si el
+turno no está `pendiente`/`confirmado` o si faltan menos de 2 horas para su
+horario original.
+
+**GET /mis-turnos** — sin body. Response: `Inertia::render('Turnos/Historial', {
+turnos })`, con el historial completo (pasado y futuro) de la clienta autenticada,
+del más reciente al más antiguo; cada turno incluye `puedeCancelar` (según la
+misma regla de anticipación de 2 horas) para habilitar las acciones en la vista.
+
+### 7.5. Endpoints planificados y todavía no implementados
+
+La sección 4.6 (agenda y turnos de la administradora) y 4.7 (clientas y resumen)
+de este documento sigue siendo un diseño **sin implementar**: no existen
+`AgendaController`, `AdminTurnoController`, `ClientaController` ni
+`ResumenController`, ni las rutas correspondientes. Corresponden a las historias
+US-13 a US-15 y US-17, planificadas para el Sprint 5 (panel de administración) en
+`docs/backlog-y-planificacion.md`.
