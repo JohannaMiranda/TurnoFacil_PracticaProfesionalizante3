@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\ClientaController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\HorarioDisponibleController;
+use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\ServicioController;
 use App\Http\Controllers\TurnoController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +55,8 @@ Route::middleware(['auth', 'administradora'])->group(function () {
 
     Route::get('/admin/clientas', [ClientaController::class, 'index'])->name('admin.clientas.index');
     Route::get('/admin/clientas/{clienta}', [ClientaController::class, 'show'])->name('admin.clientas.show');
+
+    Route::get('/admin/resumen', [ResumenController::class, 'index'])->name('admin.resumen.index');
 
     Route::put('/admin/turnos/{turno}/confirmar', [AdminTurnoController::class, 'confirmar'])->name('admin.turnos.confirmar');
     Route::put('/admin/turnos/{turno}/atender', [AdminTurnoController::class, 'atender'])->name('admin.turnos.atender');
