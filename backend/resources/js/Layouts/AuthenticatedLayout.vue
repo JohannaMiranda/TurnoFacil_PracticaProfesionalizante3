@@ -14,6 +14,10 @@ const page = usePage();
                     <Link href="/servicios" class="hover:underline">Catálogo</Link>
                     <Link href="/mis-turnos" class="hover:underline">Mis turnos</Link>
                 </nav>
+
+                <nav v-else-if="page.props.auth.user.rol === 'administradora'" class="flex items-center gap-4 text-sm">
+                    <Link href="/admin/agenda" class="hover:underline">Agenda</Link>
+                </nav>
             </div>
 
             <div class="flex items-center gap-4">
