@@ -30,10 +30,21 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`bitacora-transmisiones.md`](./bitacora-transmisiones.md) | Registro de transmisiones en vivo por YouTube como evidencia audiovisual del avance del proyecto. |
 | [`problemas-tecnicos.md`](./problemas-tecnicos.md) | Registro de incidentes técnicos relevantes durante el desarrollo, con su evidencia. |
 | [`decisiones.md`](./decisiones.md) | Registro de decisiones técnicas relevantes, con el proceso de prueba y arreglos que las respalda. |
-| [`pruebas.md`](./pruebas.md) | Plan de pruebas, casos por módulo (caja negra), cobertura de la suite (55 tests, 202 assertions), ejecución y registro de defectos. |
+| [`pruebas.md`](./pruebas.md) | Plan de pruebas, casos por módulo (caja negra), cobertura de la suite (125 tests, 592 assertions), ejecución y registro de defectos. |
 
 ## Estado del proyecto
 
+- **Sprint 5 (19/10 – 02/11)** — panel de administración: gestión de cualquier
+  turno (confirmar, atender, cancelar, reprogramar), agenda agrupada por fecha,
+  listado de clientas con su historial y resumen de actividad del negocio con
+  ingreso estimado (historias US-13, US-14, US-15 y US-17 de
+  `backlog-y-planificacion.md`, trazadas como issues en el
+  [milestone Sprint 5](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/milestone/3)
+  y gestionadas en el
+  [tablero Kanban](https://github.com/users/JohannaMiranda/projects/2)).
+  Las 4 historias ya están integradas en la rama `sprint5` (suite en verde: 125
+  tests, 592 assertions); el merge a `master` queda para la fecha de cierre
+  planificada del sprint (02/11).
 - **Sprint 4 (05/10 – 19/10, cerrado)** — flujo de reserva de la clienta de punta
   a punta: consulta de horarios disponibles, reserva con control de concurrencia,
   reprogramación y cancelación de turno propio, e historial propio de turnos
@@ -46,8 +57,6 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
   documentación y UI (actualización de `pruebas.md` con los casos de test del
   sprint, UI de reprogramación de turno y navegación de la clienta en el layout
   autenticado), dejando el repositorio sin PRs abiertos.
-- **Sprint 5** (19/10 – 02/11) — próximo sprint, panel de administración.
-  Su planificación está en `backlog-y-planificacion.md`.
 - **Sprint 2** (07/09 – 21/09): modelo de datos, diseño de la API, wireframes,
   product backlog y planificación de sprints, entregado en la Entrega 1
   (Anteproyecto) el viernes 18/09.
