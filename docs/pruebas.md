@@ -24,10 +24,10 @@ proyecto).
 - **Alcance actual**: los módulos implementados a la fecha (Sprints 3 a 5): autenticación
   (RF-01 a RF-03), gestión de servicios (RF-04 a RF-07), disponibilidad horaria (RF-08), el
   flujo de reserva de la clienta — consulta de horarios, reserva, reprogramación, cancelación e
-  historial propio (RF-09 a RF-12, RF-16) — y la gestión de turnos por la administradora
-  (RF-13: confirmar, marcar como atendido, cancelar y reprogramar cualquier turno). La agenda
-  agrupada por fecha, el listado de clientas y el resumen de actividad (RF-14, RF-15, RF-17) se
-  prueban más adelante en el Sprint 5, a medida que se implementen.
+  historial propio (RF-09 a RF-12, RF-16) — y el panel de administración completo: gestión de
+  turnos (RF-13: confirmar, marcar como atendido, cancelar y reprogramar cualquier turno),
+  agenda agrupada por fecha (RF-14), listado de clientas e historial (RF-15) y resumen de
+  actividad del negocio (RF-17).
 
 ## 2. Casos de prueba por módulo
 
@@ -174,6 +174,44 @@ puede eliminar la franja de otra (403).
 | Reprogramar un turno cancelado | Clase de equivalencia inválida | Rechazado |
 | Reprogramar — clienta sin permiso | Autorización | 403 |
 
+### 2.6. Agenda de la administradora agrupada por fecha (RF-14)
+
+**`tests/Feature/Admin/AgendaTest.php`** — 6 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Semana actual, sin filtro | Camino feliz | Agrupa los turnos de lunes a domingo por fecha; excluye los de otra semana |
+| Turno cancelado | Postcondición (RF-12/RF-13) | Se incluye en la agenda, sin ocultarlo, marcado como no accionable |
+| Acciones según estado del turno | Regla derivada (RF-13) | Los flags `puedeConfirmar`/`puedeAtender`/`puedeCancelar`/`puedeReprogramar` coinciden con las transiciones válidas de `Turno::estaActivo()` |
+| Rango `desde`/`hasta` explícito por query string | Clase de equivalencia válida | Agrupa solo los turnos de ese rango |
+| Clienta sin permiso | Autorización | 403 |
+| Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
+
+### 2.7. Listado de clientas e historial (RF-15)
+
+**`tests/Feature/Admin/ClientasTest.php`** — 8 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Listado de clientas registradas | Camino feliz | Devuelve id, nombre y apellido de cada clienta |
+| Administradoras en la base de usuarios | Clase de equivalencia inválida (aislamiento por rol) | No aparecen en el listado de clientas |
+| Historial de una clienta | Camino feliz | Lista sus turnos del más reciente al más antiguo |
+| Turno cancelado en el historial | Postcondición (RF-12) | Se incluye, no se oculta |
+| Historial de un usuario que no es clienta | Valor límite (id de administradora) | 404 |
+| Clienta sin permiso — listado | Autorización | 403 |
+| Clienta sin permiso — historial de otra clienta | Autorización | 403 |
+| Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
+
+### 2.8. Resumen de actividad del negocio (RF-17)
+
+**`tests/Feature/Admin/ResumenTest.php`** — 6 casos
+| Caso | Técnica | Resultado esperado |
+|---|---|---|
+| Sin rango explícito | Valor por defecto | Usa el mes actual (`desde` = primer día del mes, `hasta` = hoy) |
+| Conteo de turnos por estado en el rango | Camino feliz | Cuenta pendientes/confirmados/atendidos/cancelados dentro del rango; excluye los de fuera |
+| Servicios más solicitados | Camino feliz | Ordena por cantidad de turnos de forma descendente |
+| Ingreso estimado | Regla de negocio | Solo suma el precio de los turnos en estado atendido, excluye confirmados/cancelados |
+| Clienta sin permiso | Autorización | 403 |
+| Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
+
 ## 3. Cobertura de la suite
 
 | Módulo | Archivo | Casos |
@@ -194,11 +232,14 @@ puede eliminar la franja de otra (403).
 | Cancelación de turno (RF-12) | `Turnos/CancelarTurnoTest.php` | 5 |
 | Historial propio de turnos (RF-16) | `Turnos/HistorialTurnosTest.php` | 3 |
 | Gestión de turnos por la administradora (RF-13) | `Admin/GestionTurnosTest.php` | 17 |
-| **Total** | 16 archivos | **103 casos** |
+| Agenda agrupada por fecha (RF-14) | `Admin/AgendaTest.php` | 6 |
+| Listado de clientas e historial (RF-15) | `Admin/ClientasTest.php` | 8 |
+| Resumen de actividad del negocio (RF-17) | `Admin/ResumenTest.php` | 6 |
+| **Total** | 19 archivos | **123 casos** |
 
 Además se mantienen, sin modificar, los `ExampleTest` por defecto de Laravel en
 `tests/Feature/` y `tests/Unit/` (smoke tests de arranque de la aplicación), lo que da
-**105 tests** en total.
+**125 tests** en total.
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -215,17 +256,15 @@ php artisan test
 
 ### 4.2. Resultado de la última ejecución
 
-Corrida del 15/10/2026, en local, con `php artisan test`, tras la revisión de código del
-PR de US-13 (hallazgos aplicados antes del merge: bloqueo por fila en confirmar/
-atender/cancelar, `Turno::reprogramarA()` compartido entre RF-11 y RF-13, y corrección
-del valor por defecto de fecha en ambos formularios de reprogramación):
+Corrida del 20/10/2026, en local, con `php artisan test`, al cierre del Sprint 5 (US-13,
+US-14, US-15 y US-17 ya integradas):
 
 ```
-Tests:      105 passed (430 assertions)
-Duration:   60.66s
+Tests:      125 passed (592 assertions)
+Duration:   295.89s
 ```
 
-Los 105 tests incluyen los 103 casos de negocio descriptos en la sección 2 más los 2
+Los 125 tests incluyen los 123 casos de negocio descriptos en la sección 2 más los 2
 `ExampleTest` por defecto de Laravel (smoke tests de arranque). Suite en verde, sin fallos.
 
 ### 4.3. Integración continua
