@@ -44,6 +44,7 @@ class ResumenController extends Controller
         $serviciosMasSolicitados = $turnos
             ->groupBy('servicio_id')
             ->map(fn (Collection $turnosDelServicio) => [
+                'servicio_id' => $turnosDelServicio->first()->servicio_id,
                 'servicio' => $turnosDelServicio->first()->servicio->nombre,
                 'cantidad' => $turnosDelServicio->count(),
             ])
