@@ -20,7 +20,7 @@ class AdminTurnoController extends Controller
     public function confirmar(Turno $turno): RedirectResponse
     {
         DB::transaction(function () use ($turno) {
-            $turno = $this->bloquear($turno);
+            $turno->bloquearFila();
 
             if ($turno->estado !== EstadoTurno::Pendiente) {
                 throw ValidationException::withMessages([
@@ -40,7 +40,7 @@ class AdminTurnoController extends Controller
     public function atender(Turno $turno): RedirectResponse
     {
         DB::transaction(function () use ($turno) {
-            $turno = $this->bloquear($turno);
+            $turno->bloquearFila();
 
             if ($turno->estado !== EstadoTurno::Confirmado) {
                 throw ValidationException::withMessages([
@@ -66,7 +66,7 @@ class AdminTurnoController extends Controller
         ]);
 
         DB::transaction(function () use ($turno, $validated) {
-            $turno = $this->bloquear($turno);
+            $turno->bloquearFila();
 
             if (! $turno->estaActivo()) {
                 throw ValidationException::withMessages([
@@ -93,9 +93,7 @@ class AdminTurnoController extends Controller
         ]);
 
         $servicio = $turno->servicio;
-        $fecha = isset($validated['fecha'])
-            ? Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay()
-            : $turno->fecha->copy()->max(Carbon::today());
+        $fecha = Turno::fechaFormularioReprogramar($turno, $validated['fecha'] ?? null);
 
         return Inertia::render('Admin/Turnos/Reprogramar', [
             'turno' => [
@@ -127,15 +125,5 @@ class AdminTurnoController extends Controller
         $turno->reprogramarA($nuevaFecha, $validated['hora_inicio']);
 
         return back()->with('exito', "Turno reprogramado a las {$validated['hora_inicio']} hs.");
-    }
-
-    /**
-     * Relee el turno con un lock de fila, para que dos solicitudes concurrentes
-     * sobre el mismo turno (p. ej. la clienta cancelándolo mientras la
-     * administradora lo confirma) no se pisen sin validar contra el estado real.
-     */
-    private function bloquear(Turno $turno): Turno
-    {
-        return Turno::lockForUpdate()->findOrFail($turno->id);
     }
 }

@@ -36,16 +36,27 @@ function irASemana(desde) {
     router.get('/admin/agenda', { desde });
 }
 
+// No usa toISOString(): convierte a UTC y corre la fecha un día en zonas
+// horarias adelantadas respecto de UTC. Se formatea en base a los
+// componentes locales de la fecha, como se calculó con setDate().
+function formatearComoISO(fecha) {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+
+    return `${anio}-${mes}-${dia}`;
+}
+
 function semanaAnterior() {
     const fecha = new Date(`${props.desde}T00:00:00`);
     fecha.setDate(fecha.getDate() - 7);
-    irASemana(fecha.toISOString().slice(0, 10));
+    irASemana(formatearComoISO(fecha));
 }
 
 function semanaSiguiente() {
     const fecha = new Date(`${props.desde}T00:00:00`);
     fecha.setDate(fecha.getDate() + 7);
-    irASemana(fecha.toISOString().slice(0, 10));
+    irASemana(formatearComoISO(fecha));
 }
 
 function confirmar(turno) {
