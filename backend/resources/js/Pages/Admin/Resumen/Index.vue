@@ -57,7 +57,7 @@ function cambiarRango(event) {
                         No hay turnos registrados en este rango.
                     </p>
                     <ol v-else class="flex flex-col gap-1 text-sm">
-                        <li v-for="item in serviciosMasSolicitados" :key="item.servicio">
+                        <li v-for="item in serviciosMasSolicitados" :key="item.servicio_id">
                             {{ item.servicio }} ({{ item.cantidad }})
                         </li>
                     </ol>

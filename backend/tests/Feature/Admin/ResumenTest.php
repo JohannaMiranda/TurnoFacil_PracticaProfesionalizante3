@@ -94,8 +94,10 @@ class ResumenTest extends TestCase
             ->get('/admin/resumen?desde=2026-10-01&hasta=2026-10-16')
             ->assertInertia(fn (Assert $page) => $page
                 ->has('serviciosMasSolicitados', 2)
+                ->where('serviciosMasSolicitados.0.servicio_id', $nuevo->id)
                 ->where('serviciosMasSolicitados.0.servicio', 'Manicura clásica')
                 ->where('serviciosMasSolicitados.0.cantidad', 2)
+                ->where('serviciosMasSolicitados.1.servicio_id', $desactivado->id)
                 ->where('serviciosMasSolicitados.1.servicio', 'Manicura clásica')
                 ->where('serviciosMasSolicitados.1.cantidad', 1));
     }
