@@ -149,6 +149,37 @@ class Turno extends Model
     }
 
     /**
+     * Relee este turno bajo un lock de fila (SELECT ... FOR UPDATE) y actualiza
+     * $this con los datos frescos, para que dos operaciones concurrentes sobre
+     * el mismo turno (confirmar, atender, cancelar o reprogramar, ya sea por la
+     * administradora o por la propia clienta) se serialicen entre sí en vez de
+     * pisarse sin validar el estado real (RF-11, RF-12, RF-13).
+     *
+     * @return $this
+     */
+    public function bloquearFila(): static
+    {
+        $this->setRawAttributes(
+            self::lockForUpdate()->findOrFail($this->getKey())->getAttributes(),
+            true,
+        );
+
+        return $this;
+    }
+
+    /**
+     * Fecha a preseleccionar en el formulario de reprogramar un turno: la
+     * elegida por el usuario si la mandó, o si no la fecha original del turno,
+     * sin ofrecer nunca por defecto una fecha ya pasada (RF-11, RF-13).
+     */
+    public static function fechaFormularioReprogramar(self $turno, ?string $fechaSeleccionada): Carbon
+    {
+        return $fechaSeleccionada !== null
+            ? Carbon::createFromFormat('Y-m-d', $fechaSeleccionada)->startOfDay()
+            : $turno->fecha->copy()->max(Carbon::today());
+    }
+
+    /**
      * Reprograma el turno a un nuevo horario libre: bloquea la agenda de la
      * fecha destino, vuelve a comprobar que el turno siga activo y que el
      * horario siga libre, y recién entonces actualiza fecha/hora_inicio/hora_fin.
@@ -166,7 +197,7 @@ class Turno extends Model
         DB::transaction(function () use ($nuevaFecha, $horaInicio, $validarAdicional) {
             self::bloquearAgenda($nuevaFecha);
 
-            $this->refresh();
+            $this->bloquearFila();
 
             if (! $this->estaActivo()) {
                 throw ValidationException::withMessages([

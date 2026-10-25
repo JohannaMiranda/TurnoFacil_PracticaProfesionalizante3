@@ -6,6 +6,7 @@ use App\Enums\EstadoTurno;
 use App\Models\Turno;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,9 +42,9 @@ class ResumenController extends Controller
             ]);
 
         $serviciosMasSolicitados = $turnos
-            ->groupBy(fn (Turno $turno) => $turno->servicio->nombre)
-            ->map(fn ($turnosDelServicio, $nombre) => [
-                'servicio' => $nombre,
+            ->groupBy('servicio_id')
+            ->map(fn (Collection $turnosDelServicio) => [
+                'servicio' => $turnosDelServicio->first()->servicio->nombre,
                 'cantidad' => $turnosDelServicio->count(),
             ])
             ->sortByDesc('cantidad')

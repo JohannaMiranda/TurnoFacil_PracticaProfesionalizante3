@@ -76,6 +76,30 @@ class ResumenTest extends TestCase
                 ->where('serviciosMasSolicitados.1.cantidad', 1));
     }
 
+    /**
+     * RF-04 permite reutilizar el nombre de un servicio desactivado: dos
+     * servicios distintos con el mismo nombre no deben mezclarse en una sola
+     * línea del resumen.
+     */
+    public function test_no_mezcla_servicios_distintos_que_comparten_nombre(): void
+    {
+        $desactivado = Servicio::factory()->inactivo()->create(['nombre' => 'Manicura clásica']);
+        $nuevo = Servicio::factory()->create(['nombre' => 'Manicura clásica']);
+
+        $this->turno($desactivado, '2026-10-05', EstadoTurno::Atendido, 10);
+        $this->turno($nuevo, '2026-10-06', EstadoTurno::Atendido, 10);
+        $this->turno($nuevo, '2026-10-07', EstadoTurno::Atendido, 10);
+
+        $this->actingAs($this->administradora())
+            ->get('/admin/resumen?desde=2026-10-01&hasta=2026-10-16')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('serviciosMasSolicitados', 2)
+                ->where('serviciosMasSolicitados.0.servicio', 'Manicura clásica')
+                ->where('serviciosMasSolicitados.0.cantidad', 2)
+                ->where('serviciosMasSolicitados.1.servicio', 'Manicura clásica')
+                ->where('serviciosMasSolicitados.1.cantidad', 1));
+    }
+
     public function test_el_ingreso_estimado_solo_suma_turnos_atendidos(): void
     {
         $servicio = Servicio::factory()->create();

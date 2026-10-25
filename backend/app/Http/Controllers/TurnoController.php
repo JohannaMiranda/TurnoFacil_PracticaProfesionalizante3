@@ -97,9 +97,7 @@ class TurnoController extends Controller
         ]);
 
         $servicio = $turno->servicio;
-        $fecha = isset($validated['fecha'])
-            ? Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay()
-            : $turno->fecha->copy()->max(Carbon::today());
+        $fecha = Turno::fechaFormularioReprogramar($turno, $validated['fecha'] ?? null);
 
         return Inertia::render('Turnos/Reprogramar', [
             'turno' => [
@@ -145,8 +143,8 @@ class TurnoController extends Controller
 
         DB::transaction(function () use ($turno) {
             Turno::bloquearAgenda($turno->fecha);
+            $turno->bloquearFila();
 
-            $turno->refresh();
             $this->verificarModificable($turno, 'cancelar');
 
             $turno->update(['estado' => EstadoTurno::Cancelado]);
