@@ -202,12 +202,13 @@ puede eliminar la franja de otra (403).
 
 ### 2.8. Resumen de actividad del negocio (RF-17)
 
-**`tests/Feature/Admin/ResumenTest.php`** — 6 casos
+**`tests/Feature/Admin/ResumenTest.php`** — 7 casos
 | Caso | Técnica | Resultado esperado |
 |---|---|---|
 | Sin rango explícito | Valor por defecto | Usa el mes actual (`desde` = primer día del mes, `hasta` = hoy) |
 | Conteo de turnos por estado en el rango | Camino feliz | Cuenta pendientes/confirmados/atendidos/cancelados dentro del rango; excluye los de fuera |
 | Servicios más solicitados | Camino feliz | Ordena por cantidad de turnos de forma descendente |
+| Dos servicios distintos comparten nombre | Clase de equivalencia inválida (RF-04 permite reutilizar nombre de servicio desactivado) | Cada entrada trae su propio `servicio_id` y no mezcla sus conteos ni su cantidad |
 | Ingreso estimado | Regla de negocio | Solo suma el precio de los turnos en estado atendido, excluye confirmados/cancelados |
 | Clienta sin permiso | Autorización | 403 |
 | Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
@@ -234,12 +235,12 @@ puede eliminar la franja de otra (403).
 | Gestión de turnos por la administradora (RF-13) | `Admin/GestionTurnosTest.php` | 17 |
 | Agenda agrupada por fecha (RF-14) | `Admin/AgendaTest.php` | 6 |
 | Listado de clientas e historial (RF-15) | `Admin/ClientasTest.php` | 8 |
-| Resumen de actividad del negocio (RF-17) | `Admin/ResumenTest.php` | 6 |
-| **Total** | 19 archivos | **123 casos** |
+| Resumen de actividad del negocio (RF-17) | `Admin/ResumenTest.php` | 7 |
+| **Total** | 19 archivos | **124 casos** |
 
 Además se mantienen, sin modificar, los `ExampleTest` por defecto de Laravel en
 `tests/Feature/` y `tests/Unit/` (smoke tests de arranque de la aplicación), lo que da
-**125 tests** en total.
+**126 tests** en total.
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -256,16 +257,31 @@ php artisan test
 
 ### 4.2. Resultado de la última ejecución
 
-Corrida del 20/10/2026, en local, con `php artisan test`, al cierre del Sprint 5 (US-13,
-US-14, US-15 y US-17 ya integradas):
+Corrida del 26/10/2026, en local, con `php artisan test`, sobre `sprint5` ya actualizada con
+las correcciones post-revisión (lock de fila entre clienta y administradora, agrupación de
+"servicios más solicitados" por `servicio_id`, cálculo de "hoy" con componentes locales en
+los 5 lugares donde se usaba, clave `:key` duplicada en el `v-for` del resumen):
 
 ```
-Tests:      125 passed (592 assertions)
-Duration:   295.89s
+Tests:      126 passed (612 assertions)
+Duration:   217.97s
 ```
 
-Los 125 tests incluyen los 123 casos de negocio descriptos en la sección 2 más los 2
-`ExampleTest` por defecto de Laravel (smoke tests de arranque). Suite en verde, sin fallos.
+Los 126 tests incluyen los 124 casos de negocio descriptos en la sección 2 más los 2
+`ExampleTest` por defecto de Laravel (smoke tests de arranque). Suite en verde, sin fallos ni
+regresiones respecto de la corrida anterior (20/10/2026, 125 passed).
+
+El único caso nuevo desde la corrida anterior es
+`test_no_mezcla_servicios_distintos_que_comparten_nombre` (RF-17, sección 2.8), agregado como
+regresión del fix de agrupación por `servicio_id`.
+
+**Cambios sin cobertura automatizada:** el proyecto no tiene suite de tests de frontend (solo
+PHPUnit sobre el backend). Los fixes de cálculo de "hoy" en `Admin/Turnos/Reprogramar.vue`,
+`Turnos/Reprogramar.vue`, `Reserva/Horarios.vue` y `Servicios/Catalogo.vue` (commit `0f5a760`)
+se verificaron con `npm run build` (compila sin errores) pero no tienen un test que ejercite el
+valor de `:min` del selector de fecha ni el link de horarios en el navegador; queda como
+pendiente de cobertura si se incorpora una suite de frontend (Vitest/Playwright) en un sprint
+futuro.
 
 ### 4.3. Integración continua
 
