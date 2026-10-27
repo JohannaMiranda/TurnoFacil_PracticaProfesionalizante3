@@ -506,3 +506,60 @@ hallazgos.
 
 `vendor/bin/pint --dirty` sin hallazgos y `php artisan test` en verde (87
 passed, 368 assertions) tras cada uno de los tres cambios.
+
+## Revisión de código del PR de US-13 — antes del merge (Sprint 5)
+
+**Fecha:** 15/10/2026
+**Rama / PR:** `feature/us-13-gestion-turnos-admin` → `sprint5` (PR #131)
+
+### Contexto
+
+A diferencia del Sprint 4 (revisión retrospectiva, ver sección anterior), acá
+la revisión de código se hizo **antes** de mergear el PR, como corresponde
+("crear pull requests por feature y revisar el código antes del merge",
+Dispositivo, hoja de ruta). Se encontraron y aplicaron tres hallazgos sobre
+`AdminTurnoController` (US-13, RF-13) antes de integrar a `sprint5`.
+
+### Hallazgos aplicados
+
+1. **Condición de carrera en confirmar/atender/cancelar.** Estos tres métodos
+   leían el estado del turno y lo actualizaban sin bloqueo ni relectura —a
+   diferencia de `reprogramar()`, que sí bloquea y relee—, por lo que dos
+   solicitudes concurrentes sobre el mismo turno (p. ej. la clienta
+   cancelándolo mientras la administradora lo confirma en otra pestaña)
+   podían pisarse sin que ninguna de las dos viera un error. Se agregó un
+   método privado `bloquear()` que relee el turno con
+   `Turno::lockForUpdate()->findOrFail()` dentro de una `DB::transaction`,
+   usado por los tres métodos antes de validar su estado.
+
+2. **Duplicación de la lógica de reprogramación entre RF-11 y RF-13.**
+   `AdminTurnoController::reprogramar()` repetía casi textual la transacción,
+   el bloqueo de agenda y la comprobación de disponibilidad de
+   `TurnoController::reprogramar()`, con la única diferencia real de que RF-13
+   no exige la anticipación mínima de 2 horas de RF-11. Se extrajo a
+   `Turno::reprogramarA(Carbon $nuevaFecha, string $horaInicio, ?callable
+   $validarAdicional = null)`: encapsula la transacción, el bloqueo y la
+   comprobación de disponibilidad: `$validarAdicional`, si se pasa, corre
+   después de comprobar que el turno sigue activo y es donde
+   `TurnoController` agrega la anticipación mínima que no aplica a
+   `AdminTurnoController`.
+
+3. **Fecha por defecto incorrecta en el formulario de reprogramación.** Si no
+   se pasaba `fecha` por query string, el formulario mostraba por defecto la
+   fecha **propia** del turno — pero si esa fecha ya pasó (turno pendiente sin
+   gestionar, p. ej. la clienta no se presentó), `Turno::horariosLibres()` no
+   filtra horas ya transcurridas para una fecha que no es "hoy", así que el
+   formulario ofrecía horas de un día pasado que `reprogramar()` iba a
+   rechazar siempre por la regla `after_or_equal:today`. El bug ya existía
+   también en `TurnoController::formularioReprogramar()` (RF-11, sin tocar
+   por el PR de US-13, pero con el mismo código) — se corrigió en **ambos**
+   controllers: `$turno->fecha->copy()->max(Carbon::today())` en vez de
+   `$turno->fecha->copy()` a secas, para no ofrecer nunca una fecha pasada
+   por defecto. Se agregó un caso de prueba de regresión en los dos archivos
+   de test correspondientes.
+
+### Verificación
+
+`vendor/bin/pint --dirty` sin hallazgos y `php artisan test` en verde (105
+passed, 430 assertions, +2 respecto de antes de esta revisión: los dos casos
+de regresión del hallazgo 3).

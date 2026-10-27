@@ -7,18 +7,18 @@ punto 1.7; Dispositivo, Sección 11), a partir del estilo arquitectónico decidi
 requerimientos funcionales de [`requerimientos.md`](./requerimientos.md) y respeta
 los permisos por rol de [`roles-y-permisos.md`](./roles-y-permisos.md).
 
-> **Nota (Sprint 4):** las secciones 1 a 6 son el diseño preliminar tal como se
+> **Nota (Sprint 5):** las secciones 1 a 6 son el diseño preliminar tal como se
 > planificó en el Sprint 2, **antes** de implementar ningún controlador. La
 > implementación real (Auth, Servicios, Disponibilidad desde el Sprint 3; Horarios
-> disponibles y Turnos desde el Sprint 4 — RF-09 a RF-12 y RF-16) se apartó de este
-> plan en varios puntos — no hay prefijo `/admin` para las rutas de la clienta, no
-> se usan Form Requests ni Policies, el middleware de rol se llama
-> `administradora` en vez de `role:administradora`. El módulo de administración de
-> turnos, clientas y reportes (RF-13 a RF-15, RF-17) todavía no tiene controlador
-> ni rutas: queda para el Sprint 5. La sección 7, al final de este documento,
-> documenta los endpoints **tal como quedaron implementados**; ante cualquier
-> diferencia con las secciones 1-6, la sección 7 es la que vale hasta que este
-> documento se actualice de nuevo.
+> disponibles y Turnos desde el Sprint 4 — RF-09 a RF-12 y RF-16; panel completo de
+> la administradora desde el Sprint 5 — RF-13 a RF-15 y RF-17) se apartó de este
+> plan en varios puntos — no hay prefijo `/admin` para las rutas de la clienta (sí
+> lo hay para las de la administradora, sección 7.5), no se usan Form Requests ni
+> Policies, el middleware de rol se llama `administradora` en vez de
+> `role:administradora`. La sección 7, al final de este documento, documenta los
+> endpoints **tal como quedaron implementados**; ante cualquier diferencia con
+> las secciones 1-6, la sección 7 es la que vale hasta que este documento se
+> actualice de nuevo.
 
 ## 1. Nota sobre el enfoque: rutas Inertia, no API REST/JSON separada
 
@@ -169,7 +169,7 @@ Form Requests y Policies que se implementarán a partir del Sprint 3. Cualquier
 cambio de alcance que agregue o modifique una ruta se reflejará también en
 `requerimientos.md` y en el product backlog, según corresponda.
 
-## 7. Estado real de implementación (Sprints 3–4)
+## 7. Estado real de implementación (Sprints 3–5)
 
 Todas las rutas de esta sección están en `backend/routes/web.php` (no existe
 `routes/api.php`). La autenticación es por sesión de servidor (guard `web`); la
@@ -333,11 +333,97 @@ turnos })`, con el historial completo (pasado y futuro) de la clienta autenticad
 del más reciente al más antiguo; cada turno incluye `puedeCancelar` (según la
 misma regla de anticipación de 2 horas) para habilitar las acciones en la vista.
 
-### 7.5. Endpoints planificados y todavía no implementados
+### 7.5. Gestión de turnos por la administradora (Sprint 5)
 
-La sección 4.6 (agenda y turnos de la administradora) y 4.7 (clientas y resumen)
-de este documento sigue siendo un diseño **sin implementar**: no existen
-`AgendaController`, `AdminTurnoController`, `ClientaController` ni
-`ResumenController`, ni las rutas correspondientes. Corresponden a las historias
-US-13 a US-15 y US-17, planificadas para el Sprint 5 (panel de administración) en
-`docs/backlog-y-planificacion.md`.
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| PUT | `/admin/turnos/{turno}/confirmar` | `auth`, `administradora` | `AdminTurnoController@confirmar` | RF-13 |
+| PUT | `/admin/turnos/{turno}/atender` | `auth`, `administradora` | `AdminTurnoController@atender` | RF-13 |
+| PUT | `/admin/turnos/{turno}/cancelar` | `auth`, `administradora` | `AdminTurnoController@cancelar` | RF-13 |
+| GET | `/admin/turnos/{turno}/reprogramar` | `auth`, `administradora` | `AdminTurnoController@formularioReprogramar` | RF-13 |
+| PUT | `/admin/turnos/{turno}/reprogramar` | `auth`, `administradora` | `AdminTurnoController@reprogramar` | RF-13 |
+
+A diferencia de RF-11/RF-12 (que exigen 2 horas de anticipación porque las
+ejecuta la propia clienta sobre su propio turno), estas cinco rutas operan
+sobre **cualquier** turno del sistema y no exigen anticipación alguna: la
+única restricción es que el turno esté en un estado desde el que la acción
+tiene sentido (`Turno::estaActivo()`, ver `04_arquitectura.md`/modelo).
+
+**PUT /admin/turnos/{turno}/confirmar** — sin body. Response: `302 Found` →
+redirect a la página de origen (`back()`), con el turno en estado `confirmado`.
+Rechaza (`422`, error en `estado`) si el turno no está `pendiente`.
+
+**PUT /admin/turnos/{turno}/atender** — sin body. Igual patrón de respuesta.
+Rechaza (`422`) si el turno no está `confirmado` (no se puede saltear la
+confirmación).
+
+**PUT /admin/turnos/{turno}/cancelar** — ejemplo de request (`motivo_cancelacion`
+opcional):
+```json
+{ "motivo_cancelacion": "La clienta avisó por WhatsApp" }
+```
+Rechaza (`422`) si el turno no está `pendiente` ni `confirmado`. A diferencia de
+`PUT /turnos/{turno}/cancelar` (RF-12), se acepta aunque falten menos de 2 horas
+para el horario del turno.
+
+**GET /admin/turnos/{turno}/reprogramar** — misma query `fecha` opcional que su
+equivalente de clienta (RF-11). Response:
+`Inertia::render('Admin/Turnos/Reprogramar', { turno, servicio, fecha, horarios
+})`, con `turno.clienta` (`nombre`, `apellido`) para identificar de quién es el
+turno.
+
+**PUT /admin/turnos/{turno}/reprogramar** — mismo body que RF-11 (`fecha`,
+`hora_inicio`). Rechaza (`422`) si el turno no está activo o si el nuevo
+horario ya no está libre (mismas reglas de concurrencia que RF-10/RF-11,
+`Turno::bloquearAgenda()`); a diferencia de RF-11, se acepta sin importar la
+anticipación respecto del horario original.
+
+### 7.6. Agenda agrupada por fecha (Sprint 5)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/admin/agenda` | `auth`, `administradora` | `AgendaController@index` | RF-14 |
+
+**GET /admin/agenda** — query `desde`/`hasta` (`Y-m-d`) opcionales; por defecto
+usa la semana actual (lunes a domingo). Response:
+`Inertia::render('Admin/Agenda/Index', { desde, hasta, turnosPorFecha })`, con
+los turnos agrupados por fecha y ordenados por hora de inicio dentro de cada
+día. Los turnos cancelados **se incluyen**, sin ocultarlos (a diferencia del
+catálogo de servicios dados de baja). Cada turno expone los flags
+`puedeConfirmar`/`puedeAtender`/`puedeCancelar`/`puedeReprogramar`
+(`Turno::estaActivo()`), que la vista reutiliza para las acciones de RF-13 sin
+duplicar la regla de negocio.
+
+### 7.7. Listado de clientas e historial (Sprint 5)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/admin/clientas` | `auth`, `administradora` | `ClientaController@index` | RF-15 |
+| GET | `/admin/clientas/{clienta}` | `auth`, `administradora` | `ClientaController@show` | RF-15 |
+
+**GET /admin/clientas** — sin parámetros. Response:
+`Inertia::render('Admin/Clientas/Index', { clientas })`, con los usuarios de
+rol `clienta` (`id`, `nombre`, `apellido`, `email`), ordenados por nombre y
+apellido.
+
+**GET /admin/clientas/{clienta}** — `{clienta}` es el `id` de un `Usuario`.
+Rechaza (`404`) si el usuario no tiene rol `clienta` (por ejemplo, si es otra
+administradora). Response:
+`Inertia::render('Admin/Clientas/Historial', { clienta, turnos })`, con el
+historial completo de turnos de la clienta (cualquier estado, incluidos los
+cancelados) del más reciente al más antiguo.
+
+### 7.8. Resumen de actividad del negocio (Sprint 5)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/admin/resumen` | `auth`, `administradora` | `ResumenController@index` | RF-17 |
+
+**GET /admin/resumen** — query `desde`/`hasta` (`Y-m-d`) opcionales; por
+defecto usa del primer día del mes actual a hoy. Response:
+`Inertia::render('Admin/Resumen/Index', { desde, hasta, turnosPorEstado,
+serviciosMasSolicitados, ingresoEstimado })`: cantidad de turnos por cada
+estado del enum `EstadoTurno` dentro del rango, servicios ordenados por
+cantidad de turnos de forma descendente, e ingreso estimado (`sum` de
+`precio_servicio`, formateado a dos decimales) que **solo** suma los turnos en
+estado `atendido`.

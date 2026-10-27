@@ -5,7 +5,11 @@ defineProps({
     servicios: Array,
 });
 
-const hoy = new Date().toISOString().slice(0, 10);
+// No usa toISOString(): convierte a UTC y corre la fecha un día en zonas
+// horarias adelantadas respecto de UTC. Se calcula a partir de los
+// componentes locales de la fecha actual, como en Admin/Agenda/Index.vue.
+const ahora = new Date();
+const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
 </script>
 
 <template>

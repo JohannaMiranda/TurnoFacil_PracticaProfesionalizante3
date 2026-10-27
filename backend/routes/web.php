@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\AdminTurnoController;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\ClientaController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\HorarioDisponibleController;
+use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\ServicioController;
 use App\Http\Controllers\TurnoController;
 use Illuminate\Support\Facades\Route;
@@ -46,4 +50,17 @@ Route::middleware(['auth', 'administradora'])->group(function () {
     Route::get('/disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
     Route::post('/disponibilidad', [DisponibilidadController::class, 'store'])->name('disponibilidad.store');
     Route::delete('/disponibilidad/{disponibilidad}', [DisponibilidadController::class, 'destroy'])->name('disponibilidad.destroy');
+
+    Route::get('/admin/agenda', [AgendaController::class, 'index'])->name('admin.agenda.index');
+
+    Route::get('/admin/clientas', [ClientaController::class, 'index'])->name('admin.clientas.index');
+    Route::get('/admin/clientas/{clienta}', [ClientaController::class, 'show'])->name('admin.clientas.show');
+
+    Route::get('/admin/resumen', [ResumenController::class, 'index'])->name('admin.resumen.index');
+
+    Route::put('/admin/turnos/{turno}/confirmar', [AdminTurnoController::class, 'confirmar'])->name('admin.turnos.confirmar');
+    Route::put('/admin/turnos/{turno}/atender', [AdminTurnoController::class, 'atender'])->name('admin.turnos.atender');
+    Route::put('/admin/turnos/{turno}/cancelar', [AdminTurnoController::class, 'cancelar'])->name('admin.turnos.cancelar');
+    Route::get('/admin/turnos/{turno}/reprogramar', [AdminTurnoController::class, 'formularioReprogramar'])->name('admin.turnos.reprogramar.formulario');
+    Route::put('/admin/turnos/{turno}/reprogramar', [AdminTurnoController::class, 'reprogramar'])->name('admin.turnos.reprogramar');
 });

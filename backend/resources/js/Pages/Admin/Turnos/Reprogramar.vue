@@ -1,0 +1,98 @@
+<script setup>
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
+
+const props = defineProps({
+    turno: Object,
+    servicio: Object,
+    fecha: String,
+    horarios: Array,
+});
+
+const page = usePage();
+const exito = computed(() => page.props.flash.exito);
+const horarioElegido = ref(null);
+// No usa toISOString(): convierte a UTC y corre la fecha un día en zonas
+// horarias adelantadas respecto de UTC. Se calcula a partir de los
+// componentes locales de la fecha actual, como en Admin/Agenda/Index.vue.
+const ahora = new Date();
+const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+
+const form = useForm({
+    fecha: props.fecha,
+    hora_inicio: '',
+});
+
+function cambiarFecha(event) {
+    router.get(`/admin/turnos/${props.turno.id}/reprogramar`, { fecha: event.target.value });
+}
+
+function elegir(horario) {
+    horarioElegido.value = horario;
+    form.hora_inicio = horario;
+}
+
+function confirmarReprogramacion() {
+    form.fecha = props.fecha;
+    form.put(`/admin/turnos/${props.turno.id}/reprogramar`, {
+        preserveScroll: true,
+    });
+}
+</script>
+
+<template>
+    <AuthenticatedLayout>
+        <div class="flex flex-col items-center gap-6 p-6">
+            <h1 class="text-2xl font-semibold">Reprogramar turno — TurnoFácil</h1>
+
+            <p class="text-gray-600">
+                {{ turno.clienta.nombre }} {{ turno.clienta.apellido }} · {{ servicio.nombre }} · actualmente
+                {{ turno.fecha }} a las {{ turno.hora_inicio }} hs
+            </p>
+
+            <p v-if="exito" class="rounded bg-green-50 px-4 py-2 text-green-800">{{ exito }}</p>
+
+            <div class="flex w-full max-w-md flex-col">
+                <label for="fecha" class="mb-1 block text-sm text-gray-700">Nueva fecha</label>
+                <input
+                    id="fecha"
+                    :value="fecha"
+                    :min="hoy"
+                    type="date"
+                    class="w-full rounded border border-gray-300 px-3 py-2"
+                    @change="cambiarFecha"
+                />
+            </div>
+
+            <p v-if="horarios.length === 0" class="text-gray-600">
+                No hay horarios libres para esta fecha.
+            </p>
+
+            <ul v-else class="grid w-full max-w-md grid-cols-3 gap-3">
+                <li v-for="horario in horarios" :key="horario">
+                    <button
+                        type="button"
+                        class="w-full rounded border px-3 py-2 text-center"
+                        :class="horarioElegido === horario ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300'"
+                        @click="elegir(horario)"
+                    >
+                        {{ horario }}
+                    </button>
+                </li>
+            </ul>
+
+            <p v-if="form.errors.hora_inicio" class="text-sm text-red-600">{{ form.errors.hora_inicio }}</p>
+
+            <button
+                v-if="horarioElegido"
+                type="button"
+                class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
+                :disabled="form.processing"
+                @click="confirmarReprogramacion"
+            >
+                Confirmar nuevo horario de las {{ horarioElegido }} hs
+            </button>
+        </div>
+    </AuthenticatedLayout>
+</template>

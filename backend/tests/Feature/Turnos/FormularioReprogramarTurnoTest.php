@@ -68,6 +68,24 @@ class FormularioReprogramarTurnoTest extends TestCase
     }
 
     /**
+     * RF-11: si la fecha propia del turno ya pasó (p. ej. la clienta lo dejó
+     * pendiente sin presentarse), el formulario no debe ofrecerla por defecto:
+     * sería un envío que siempre fallaría la validación `after_or_equal:today`
+     * de reprogramar().
+     */
+    public function test_usa_hoy_si_la_fecha_del_turno_ya_paso(): void
+    {
+        $clienta = Usuario::factory()->create();
+        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $this->franjaLunes('09:00', '12:00');
+        $turno = $this->turnoPropio($clienta, $servicio, '2026-09-28', '09:00', '10:00');
+
+        $this->actingAs($clienta)
+            ->get("/turnos/{$turno->id}/reprogramar")
+            ->assertInertia(fn (Assert $page) => $page->where('fecha', '2026-10-05'));
+    }
+
+    /**
      * RF-11: no se acepta una fecha pasada por query string.
      */
     public function test_no_acepta_una_fecha_pasada_por_query_string(): void
