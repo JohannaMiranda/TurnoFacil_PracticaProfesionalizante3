@@ -285,8 +285,12 @@ futuro.
 
 ### 4.3. Integración continua
 
-GitHub Actions todavía no está configurado (corresponde al Sprint 6, según el Dispositivo). Por
-ahora la suite se corre solo en local antes de cada pull request.
+Configurado en el Sprint 6 mediante GitHub Actions
+(`.github/workflows/tests.yml`): en cada `push` y `pull_request` a cualquier rama, un job sobre
+`ubuntu-latest` instala PHP 8.4 y las dependencias de Composer, genera el `APP_KEY`, instala las
+dependencias de npm, compila los assets del frontend (`npm run build`) y corre
+`php artisan test` (SQLite en memoria, igual que en local). El PR queda bloqueado para mergear
+si la suite falla.
 
 ## 5. Registro de defectos
 

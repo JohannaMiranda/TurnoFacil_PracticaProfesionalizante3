@@ -1,0 +1,52 @@
+name: Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  phpunit:
+    name: Suite de PHPUnit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, pdo_sqlite, sqlite3, bcmath, ctype, fileinfo, intl, xml, curl, dom, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Copiar .env
+        run: cp .env.example .env
+
+      - name: Instalar dependencias de Composer
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Generar APP_KEY
+        run: php artisan key:generate
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias de npm
+        run: npm ci
+
+      - name: Compilar assets del frontend
+        run: npm run build
+
+      - name: Ejecutar la suite de tests
+        run: php artisan test
