@@ -1,0 +1,14 @@
+.git
+.github
+docs
+*.md
+
+backend/vendor
+backend/node_modules
+backend/.env
+backend/.env.backup
+backend/.env.production
+!backend/.env.example
+backend/.phpunit.cache
+backend/.phpunit.result.cache
+backend/storage/logs/*.log

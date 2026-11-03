@@ -563,3 +563,55 @@ Dispositivo, hoja de ruta). Se encontraron y aplicaron tres hallazgos sobre
 `vendor/bin/pint --dirty` sin hallazgos y `php artisan test` en verde (105
 passed, 430 assertions, +2 respecto de antes de esta revisión: los dos casos
 de regresión del hallazgo 3).
+
+## Dockerfile y docker-compose.yml reales (Sprint 6)
+
+**Fecha:** 03/11/2026
+**Rama / PR:** `infra/dockerfile-docker-compose-produccion`
+
+### Contexto
+
+`docs/08_despliegue_docker_servidor_docente.md` documentaba, desde el Sprint 2,
+una estructura de referencia para el `Dockerfile` y el `docker-compose.yml` del
+despliegue en el servidor Linux del docente (usuario `miranda`, puerto 8084),
+aclarando explícitamente que esa estructura era "documentación, sin
+implementar". Esta tarea de Sprint 6 implementa los archivos reales a partir de
+esa referencia. Al implementarla surgieron dos ajustes respecto de la
+estructura documentada, que se registran acá como pide la sección 6 de ese
+documento.
+
+### Ajustes respecto de la estructura documentada
+
+1. **Se agregó Nginx dentro de la imagen `app`.** La estructura de referencia
+   usaba como imagen final solo `php:8.3-fpm` exponiendo el puerto 80, pero
+   PHP-FPM por sí mismo no sirve HTTP: solo escucha FastCGI en el puerto 9000
+   y necesita un servidor web delante que reciba las peticiones HTTP y las
+   reenvíe. Sin este ajuste, el contenedor no respondería nada en el puerto
+   8084. Se optó por instalar Nginx en la misma imagen `app` (en vez de sumar
+   un tercer contenedor) para no romper el requisito documentado de
+   "contenedor Docker exclusivo" de TurnoFácil: `docker/entrypoint.sh` arranca
+   `php-fpm` en segundo plano y `nginx` en primer plano (proceso principal del
+   contenedor), y `docker/nginx.conf` define el `server` que sirve
+   `backend/public` y reenvía las rutas `*.php` a `php-fpm` por FastCGI en
+   `127.0.0.1:9000`.
+2. **El archivo `.env` del servidor pasa variables completas de Laravel, no
+   solo las de base de datos.** La estructura de referencia solo definía
+   `DB_*` en `environment:` del servicio `app`, asumiendo implícitamente que el
+   resto de las variables de Laravel (`APP_KEY`, `APP_URL`, etc.) ya estarían
+   disponibles de algún otro modo — pero la imagen no las incluye (no se
+   versiona ningún `.env` dentro del repositorio). Se agregó un `.env.example`
+   en la raíz del repositorio con las variables mínimas necesarias
+   (`APP_KEY`, `APP_URL`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`,
+   `DB_ROOT_PASSWORD`) que `docker-compose.yml` interpola vía `${VAR}`; en el
+   servidor se copia a `.env` (no versionado, ver `.gitignore` de la raíz) con
+   los valores reales, siguiendo la misma práctica de secretos por variable de
+   entorno que ya describía el documento original.
+
+### Verificación
+
+No se pudo construir la imagen (`docker compose build`) ni probar el
+contenedor en esta sesión porque la máquina de desarrollo no tiene Docker
+instalado. La validación real del build y del despliegue (incluyendo la
+publicación efectiva en el puerto 8084 del servidor del docente) queda
+pendiente para una máquina con Docker disponible — ver sección 6 de
+`docs/08_despliegue_docker_servidor_docente.md`.

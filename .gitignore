@@ -1,0 +1,3 @@
+# Secretos de despliegue para docker-compose.yml (ver .env.example)
+/.env
+/.env.backup

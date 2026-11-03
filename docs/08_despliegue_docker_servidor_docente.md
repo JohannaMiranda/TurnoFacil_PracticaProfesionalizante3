@@ -4,11 +4,14 @@ Documenta el método de despliegue obligatorio de **TurnoFácil**, comunicado po
 cátedra en el marco del Acta Acuerdo y el Dispositivo PP III (Proyecto Integrador
 Final, Parte B): un servidor Linux provisto por el docente, compartido entre los
 proyectos de todos los/as estudiantes, en el que cada proyecto corre en Docker y se
-publica por un puerto asignado individualmente. Este documento **solo describe** el
-esquema de despliegue y la estructura esperada de los archivos de Docker; la
-implementación real (`Dockerfile`, `docker-compose.yml` y su prueba en el servidor)
-se realiza más adelante en el cronograma del proyecto (Sprint 3 en adelante), una
-vez cerrada la Entrega 1.
+publica por un puerto asignado individualmente. Este documento describe el esquema de despliegue; la sección 3 y 4 muestran la
+estructura de referencia original a partir de la cual se implementaron, en el
+Sprint 6, el [`Dockerfile`](../Dockerfile) y el
+[`docker-compose.yml`](../docker-compose.yml) reales del proyecto (ver los
+ajustes respecto de esta referencia en
+[`decisiones.md`](./decisiones.md#dockerfile-y-docker-composeyml-reales-sprint-6)).
+La prueba del build y el despliegue efectivo en el servidor del docente siguen
+pendientes (ver sección 6).
 
 Este documento complementa a [`04_arquitectura.md`](./04_arquitectura.md) (capas del
 sistema y motor de base de datos) y a `docs/stack.md` (pendiente): mientras esos
@@ -59,7 +62,7 @@ puerto de otro proyecto.
   documento la describe y la respeta, no la justifica como alternativa elegida entre
   varias.
 
-## 3. Estructura esperada del `Dockerfile` (documentación, sin implementar)
+## 3. Estructura de referencia del `Dockerfile`
 
 El `Dockerfile` de TurnoFácil se construye en **dos etapas** (multi-stage build),
 para no llevar a producción las herramientas de compilación de assets del frontend:
@@ -101,7 +104,7 @@ Notas sobre esta estructura de referencia:
   producción, acorde a la decisión de motor de base de datos de
   `04_arquitectura.md`.
 
-## 4. Estructura esperada del `docker-compose.yml` (documentación, sin implementar)
+## 4. Estructura de referencia del `docker-compose.yml`
 
 ```yaml
 services:
@@ -186,12 +189,13 @@ minutos.
 
 ## 6. Próximos pasos
 
-- Escribir el `Dockerfile` y el `docker-compose.yml` reales del proyecto (Sprint 3
-  en adelante), a partir de la estructura documentada en las secciones 3 y 4.
-- Probar el build y el despliegue efectivo en el servidor del docente, publicado en
-  el puerto 8084 con el usuario `miranda`.
+- ~~Escribir el `Dockerfile` y el `docker-compose.yml` reales del proyecto~~:
+  implementados en el Sprint 6 (ver [`Dockerfile`](../Dockerfile),
+  [`docker-compose.yml`](../docker-compose.yml) y los ajustes registrados en
+  [`decisiones.md`](./decisiones.md#dockerfile-y-docker-composeyml-reales-sprint-6)).
+- Probar el build (`docker compose build`) y el despliegue efectivo en el
+  servidor del docente, publicado en el puerto 8084 con el usuario `miranda` —
+  no se pudo validar en esta tarea por no contar con Docker en la máquina de
+  desarrollo usada.
 - Redactar `docs/instalacion.md` con el procedimiento reproducible completo (entorno
   local con SQLite y despliegue en el servidor con MySQL + Docker).
-- Registrar en `docs/decisiones.md` cualquier ajuste que surja al implementar el
-  despliegue real (por ejemplo, cambios de versión de imágenes base o de
-  configuración de red).
