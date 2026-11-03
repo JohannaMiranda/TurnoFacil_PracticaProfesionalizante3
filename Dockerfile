@@ -13,9 +13,11 @@ WORKDIR /var/www/html
 
 # Nginx sirve HTTP y reenvia las peticiones .php a php-fpm por FastCGI;
 # unzip/git son necesarios para que Composer pueda instalar paquetes sin
-# la extension ext-zip (no incluida en la imagen base de PHP).
+# la extension ext-zip (no incluida en la imagen base de PHP); libonig-dev
+# es la libreria nativa que necesita mbstring para compilar (no la trae
+# la imagen base de PHP).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends nginx unzip git \
+    && apt-get install -y --no-install-recommends nginx unzip git libonig-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Extensiones requeridas por Laravel + el driver de MySQL (pdo_mysql)
