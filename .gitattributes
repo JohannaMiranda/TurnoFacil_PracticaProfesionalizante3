@@ -1,0 +1,6 @@
+# Los scripts que corren dentro de los contenedores Linux necesitan salto de
+# línea LF: con CRLF (comportamiento por defecto de Git en Windows via
+# core.autocrlf) el shebang queda roto y el script no arranca.
+*.sh text eol=lf
+docker/nginx.conf text eol=lf
+Dockerfile text eol=lf
