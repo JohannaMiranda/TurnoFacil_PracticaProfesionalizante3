@@ -10,8 +10,8 @@ Sprint 6, el [`Dockerfile`](../Dockerfile) y el
 [`docker-compose.yml`](../docker-compose.yml) reales del proyecto (ver los
 ajustes respecto de esta referencia en
 [`decisiones.md`](./decisiones.md#dockerfile-y-docker-composeyml-reales-sprint-6)).
-La prueba del build y el despliegue efectivo en el servidor del docente siguen
-pendientes (ver sección 6).
+El build y el levantamiento local ya se validaron; el despliegue efectivo en
+el servidor del docente sigue pendiente (ver sección 6).
 
 Este documento complementa a [`04_arquitectura.md`](./04_arquitectura.md) (capas del
 sistema y motor de base de datos) y a `docs/stack.md` (pendiente): mientras esos
@@ -26,6 +26,8 @@ documentos describen *qué* se ejecuta, este describe *dónde y cómo* se public
 | **Acceso administrativo** | SSH, con el usuario asignado a este proyecto: **`miranda`**. |
 | **Puerto asignado** | **8084** — es el mismo puerto usado tanto para el acceso al proyecto por SSH como para la publicación de la aplicación desplegada. La aplicación **debe** publicarse en el puerto 8084 y no en otro: al ser un servidor compartido, cada proyecto tiene un puerto reservado para no colisionar con los de otros/as estudiantes. |
 | **Alcance del contenedor** | Contenedor Docker **exclusivo** de TurnoFácil: no se comparte con contenedores de otros proyectos ni de otras materias que puedan convivir en el mismo servidor. |
+| **Cuenta de ejecución** | Todo se construye y corre bajo el usuario `miranda` (`docker compose build`/`up` por usuario), nunca instalado ni levantado de forma global/como root en el servidor compartido. |
+| **Cuota de espacio** | **1.5 GB en total** para lo que este proyecto sube al servidor (imágenes + volúmenes). Ver sección 6: con la imagen `mysql:8.0` oficial (1.1 GB) el margen es mínimo; queda pendiente confirmar con el docente si la cuota aplica por imagen o al total. |
 
 **Regla no negociable de esta infraestructura**: como el servidor es compartido, el
 puerto 8084 identifica a este proyecto frente al resto; publicar la aplicación en un
@@ -193,9 +195,21 @@ minutos.
   implementados en el Sprint 6 (ver [`Dockerfile`](../Dockerfile),
   [`docker-compose.yml`](../docker-compose.yml) y los ajustes registrados en
   [`decisiones.md`](./decisiones.md#dockerfile-y-docker-composeyml-reales-sprint-6)).
-- Probar el build (`docker compose build`) y el despliegue efectivo en el
-  servidor del docente, publicado en el puerto 8084 con el usuario `miranda` —
-  no se pudo validar en esta tarea por no contar con Docker en la máquina de
-  desarrollo usada.
+- ~~Probar el build y el levantamiento local de los contenedores~~: validado
+  con Docker ya disponible — `docker compose build` (imagen `app`: 233 MB,
+  base `php:8.4-fpm-alpine`), `docker compose up -d`, `APP_KEY` generada y
+  pegada en el `.env` de la raíz, `docker compose exec app php artisan
+  migrate --force`. La app respondió `200` en `http://localhost:8084/` con
+  los assets ya compilados. Ver los ajustes y la verificación completa en
+  [`decisiones.md`](./decisiones.md#dockerfile-y-docker-composeyml-reales-sprint-6).
+- **Pendiente, bloquea el despliegue real**: confirmar con el docente si la
+  cuota de 1.5 GB es por imagen/aplicación o por el total que sube cada
+  proyecto — la imagen `mysql:8.0` oficial sola pesa 1.1 GB y, sumada a la
+  imagen `app`, deja casi sin margen la cuota total (sin contar el volumen de
+  datos). MySQL es el motor de base de datos fijado para el proyecto; no se
+  reemplaza por uno más liviano sin que el docente lo autorice.
+- Probar el despliegue efectivo en el servidor real del docente, publicado en
+  el puerto 8084 con el usuario `miranda` (la validación de arriba fue local,
+  en la máquina de desarrollo).
 - Redactar `docs/instalacion.md` con el procedimiento reproducible completo (entorno
   local con SQLite y despliegue en el servidor con MySQL + Docker).

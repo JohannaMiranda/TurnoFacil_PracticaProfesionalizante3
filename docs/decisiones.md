@@ -607,11 +607,62 @@ documento.
    los valores reales, siguiendo la misma práctica de secretos por variable de
    entorno que ya describía el documento original.
 
+3. **Falta `libonig-dev` para compilar `mbstring`.** La imagen base `php:8.3-fpm`
+   no trae esa librería nativa; sin ella, `docker-php-ext-install mbstring`
+   fallaba siempre (`configure: error ... oniguruma`). Se detectó al validar
+   el build por primera vez con Docker ya disponible.
+4. **Cambio de base Debian a Alpine (`php:8.4-fpm-alpine`) para entrar en la
+   cuota de espacio del servidor del docente.** La cátedra fijó un límite de
+   **1.5 GB en total** para lo que cada estudiante sube a ese servidor
+   (usuario `miranda`), y no se puede instalar nada de forma global en el
+   servidor: cada estudiante trabaja dentro de su propio usuario. La imagen
+   `app` sobre Debian con Nginx + extensiones de PHP + Composer pesaba varios
+   cientos de MB de más de lo necesario; sobre Alpine (instalando
+   `$PHPIZE_DEPS`/`oniguruma-dev` solo para compilar y borrándolos después con
+   `apk del .build-deps`) la imagen final quedó en **233 MB**. De paso, el PHP
+   base pasó de `8.3` a `8.4`: `backend/composer.lock` ya estaba resuelto con
+   paquetes `symfony/*` que requieren PHP ≥ 8.4.1 (se generó con el PHP 8.4
+   local), así que `php:8.3-fpm` nunca iba a poder instalar esas dependencias
+   — no era solo un ajuste de tamaño, sino un bug real que rompía el build.
+   El `docker-compose.yml`/CI ya usaban PHP 8.4, así que esto los alinea.
+   Nginx en Alpine sirve su configuración desde `/etc/nginx/http.d/` en vez de
+   `/etc/nginx/sites-enabled/` (Debian): `docker/nginx.conf` se copia ahora a
+   `/etc/nginx/http.d/default.conf`.
+5. **`backend/public/hot` rompía el modo producción cuando se construía la
+   imagen desde esta máquina.** Ese archivo lo genera `npm run dev` (le indica
+   a Vite/Inertia que use el servidor de desarrollo en vez de los assets
+   compilados); está en `backend/.gitignore` así que nunca llega por `git
+   pull` a un clon limpio del servidor, pero si existe localmente al momento
+   de `docker compose build`, `.dockerignore` no lo excluía y quedaba
+   copiado dentro de la imagen por `COPY backend ./`, haciendo que el HTML
+   apuntara a `http://[::1]:5173` (el dev server) en vez de a
+   `/build/assets/...`. Se agregó `backend/public/hot` (y `backend/public/build`,
+   que de todos modos se regenera en la etapa `frontend-build`) a
+   `.dockerignore`.
+
 ### Verificación
 
-No se pudo construir la imagen (`docker compose build`) ni probar el
-contenedor en esta sesión porque la máquina de desarrollo no tiene Docker
-instalado. La validación real del build y del despliegue (incluyendo la
-publicación efectiva en el puerto 8084 del servidor del docente) queda
-pendiente para una máquina con Docker disponible — ver sección 6 de
-`docs/08_despliegue_docker_servidor_docente.md`.
+Con Docker ya disponible, se validó localmente el flujo completo:
+`docker compose build` (imagen `app` final: 233 MB), `docker compose up -d`,
+generación de `APP_KEY` (ver nota más abajo) y `docker compose exec app php
+artisan migrate --force` contra el contenedor `db`. La aplicación respondió
+`200` en `http://localhost:8084/` sirviendo los assets ya compilados.
+
+Nota operativa para el `.env` del servidor: como ese archivo solo existe fuera
+del repositorio (`environment:` de `docker-compose.yml` lo interpola, no hay
+`.env` dentro de la imagen), `php artisan key:generate` **no funciona dentro
+del contenedor** (intenta escribir un `/var/www/html/.env` que no existe). La
+`APP_KEY` se genera una sola vez fuera del contenedor (por ejemplo,
+`php -r "echo 'base64:'.base64_encode(random_bytes(32));"` o `php artisan
+key:generate --show` en cualquier entorno con PHP) y se pega directamente en
+el `APP_KEY=` del `.env` de la raíz, antes de levantar los contenedores.
+
+**Pendiente, a confirmar con el docente**: la imagen `mysql:8.0` oficial pesa
+**1.1 GB** por sí sola — sumada a la imagen `app` (233 MB) deja prácticamente
+sin margen la cuota de 1.5 GB, sin contar el volumen de datos de MySQL. Se
+decidió mantener MySQL en contenedor propio (es el motor de base de datos
+fijado para el proyecto, no es intercambiable por uno más liviano sin
+autorización) y preguntarle al docente si la cuota de 1.5 GB aplica por
+imagen/aplicación o al total de lo que cada proyecto sube al servidor, antes
+de validar el despliegue efectivo ahí. La prueba en el servidor real del
+docente (más allá de esta validación local) sigue pendiente.

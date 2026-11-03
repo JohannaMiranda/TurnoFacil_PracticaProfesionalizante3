@@ -5,6 +5,8 @@ docs
 
 backend/vendor
 backend/node_modules
+backend/public/hot
+backend/public/build
 backend/.env
 backend/.env.backup
 backend/.env.production
