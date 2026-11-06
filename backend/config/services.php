@@ -42,4 +42,23 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
+    // Cuentas con rol Profesional, sembradas por ProfesionalSeeder (ampliación
+    // multi-profesional). El email/contraseña de cada una se configuran por
+    // variable de entorno, mismo motivo que 'admin': deben ser reales y
+    // configurables para que la recuperación de contraseña (RF-18) funcione.
+    'profesionales' => [
+        'cynthia' => [
+            'email' => env('PROFESIONAL_CYNTHIA_EMAIL'),
+            'password' => env('PROFESIONAL_CYNTHIA_PASSWORD'),
+        ],
+        'doris' => [
+            'email' => env('PROFESIONAL_DORIS_EMAIL'),
+            'password' => env('PROFESIONAL_DORIS_PASSWORD'),
+        ],
+        'lelia' => [
+            'email' => env('PROFESIONAL_LELIA_EMAIL'),
+            'password' => env('PROFESIONAL_LELIA_PASSWORD'),
+        ],
+    ],
+
 ];
