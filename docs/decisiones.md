@@ -646,3 +646,67 @@ ya poblada (no se usó `migrate:fresh`), confirmando que el backfill de
 datos reales. `php artisan test` en verde (126 passed, 612 assertions, sin
 cambios respecto de antes de esta rama) y `vendor/bin/pint --dirty` sin
 hallazgos.
+
+## Ampliación multi-profesional — seeders (rama `feature/profesionales-seeders`)
+
+**Fecha:** 06/11/2026
+
+### Bug encontrado: faltaba actualizar el CHECK del enum `rol`
+
+Al intentar sembrar la primera profesional con `ProfesionalSeeder`, SQLite
+rechazó el insert: `CHECK constraint failed: rol`. La tarea anterior
+(`feature/profesionales-modelo-datos`) agregó el caso `Profesional` al enum
+de PHP `App\Enums\Rol`, pero nunca tocó la restricción `CHECK ("rol" IN
+('administradora', 'clienta'))` que Laravel genera en SQLite para la columna
+`usuarios.rol` — esa restricción vive a nivel de base de datos, no de PHP, y
+nadie la había actualizado.
+
+No se pudo usar `Schema::table(...)->enum('rol', ...)->change()` (la forma
+habitual de Laravel para alterar una columna existente) porque requiere
+`doctrine/dbal`, que el proyecto no tiene instalado (agregar una dependencia
+nueva no corresponde a esta tarea). SQLite tampoco soporta alterar un `CHECK`
+existente con `ALTER TABLE`, a diferencia de MySQL. Se resolvió con una
+migración nueva (`add_profesional_to_rol_enum_on_usuarios_table`) que:
+
+- en SQLite, reconstruye la tabla `usuarios` completa (crea `usuarios_nuevo`
+  con el `CHECK` correcto, copia los datos, borra la vieja y renombra),
+  con `PRAGMA foreign_keys = OFF` alrededor de la operación — por eso la
+  migración corre con `$withinTransaction = false`, ya que ese pragma no
+  tiene efecto dentro de una transacción activa en SQLite;
+- en MySQL (producción), usa `ALTER TABLE ... MODIFY rol ENUM(...)` por SQL
+  nativo, que no necesita `dbal`.
+
+Queda como lección para las migraciones restantes de esta ampliación: cada
+vez que se agregue un caso nuevo a un enum de PHP que ya tiene una columna
+`enum()` existente en la base de datos, hace falta una migración explícita
+para el `CHECK`/`ENUM` de esa columna — el cast de PHP solo no alcanza.
+
+### Contenido de la tarea
+
+- `ProfesionalSeeder` nuevo: siembra a Cynthia Miranda, Doris Miranda y Lelia
+  Paz (rol Profesional) con sus especialidades, usando el mismo patrón de
+  `AdministradoraSeeder` (email/contraseña reales por variable de entorno,
+  para que RF-18 funcione también para este rol). También reasigna a
+  Cynthia (por defecto) cualquier turno que haya quedado sin `profesional_id`
+  (RNF-01).
+- `ServicioSeeder`: reemplaza el catálogo de ejemplo por el real (secciones
+  3.1/3.2 del documento de requerimientos) y asigna a cada profesional todos
+  los servicios de las categorías que atiende (`profesional_servicio`).
+- `DisponibilidadSeeder`: horario real de Doris (lunes/miércoles/viernes
+  uñas, martes/jueves/sábado pestañas y cejas, combo mixto solo el lunes).
+  Cynthia y Lelia quedan con el mismo horario de uñas que Doris como
+  **placeholder** (el documento original deja sus horarios "pendientes por
+  definir"; la usuaria confirmó usar ese placeholder hasta poder cargar los
+  reales).
+- `docs/roles-y-permisos.md`: nueva sección "3. Profesional", y ajustes en
+  las secciones de Administradora y Clienta para reflejar que la
+  administradora ya no es quien atiende los turnos.
+
+### Verificación
+
+`php artisan db:seed` corrido de punta a punta sobre la base de desarrollo
+(con las 3 profesionales, 24 servicios del catálogo real, especialidades y
+disponibilidad de las 3); verificado por tinker que cada profesional tiene
+los servicios y la disponibilidad esperados, y que no quedó ningún turno sin
+`profesional_id`. `php artisan test` en verde (126 passed, 612 assertions) y
+`vendor/bin/pint --dirty` sin hallazgos.
