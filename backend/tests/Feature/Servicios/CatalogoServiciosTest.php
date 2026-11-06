@@ -31,7 +31,8 @@ class CatalogoServiciosTest extends TestCase
             ->component('Servicios/Catalogo')
             ->has('servicios', 1)
             ->where('servicios.0.nombre', 'Esmaltado tradicional')
-            ->where('servicios.0.duracion_minutos', 30)
+            ->where('servicios.0.duracion_min', 30)
+            ->where('servicios.0.duracion_max', 30)
         );
     }
 

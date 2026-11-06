@@ -18,18 +18,16 @@ class AltaServicioTest extends TestCase
     {
         $administradora = Usuario::factory()->administradora()->create();
 
-        $response = $this->actingAs($administradora)->post('/servicios', [
-            'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
-        ]);
+        $response = $this->actingAs($administradora)->post('/servicios', $this->datosValidos());
 
         $response->assertRedirect(route('servicios.create'));
 
         $this->assertDatabaseHas('servicios', [
             'nombre' => 'Esmaltado tradicional',
+            'categoria' => 'unas',
             'duracion_min' => 30,
             'duracion_max' => 30,
+            'es_adicional' => false,
             'activo' => true,
         ]);
     }
@@ -41,11 +39,7 @@ class AltaServicioTest extends TestCase
     {
         $clienta = Usuario::factory()->create();
 
-        $response = $this->actingAs($clienta)->post('/servicios', [
-            'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
-        ]);
+        $response = $this->actingAs($clienta)->post('/servicios', $this->datosValidos());
 
         $response->assertForbidden();
         $this->assertDatabaseMissing('servicios', ['nombre' => 'Esmaltado tradicional']);
@@ -56,11 +50,7 @@ class AltaServicioTest extends TestCase
      */
     public function test_una_usuaria_no_autenticada_es_redirigida_al_login(): void
     {
-        $response = $this->post('/servicios', [
-            'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
-        ]);
+        $response = $this->post('/servicios', $this->datosValidos());
 
         $response->assertRedirect(route('login'));
     }
@@ -73,9 +63,8 @@ class AltaServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->post('/servicios', [
+            ...$this->datosValidos(),
             'nombre' => '',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
         ]);
 
         $response->assertSessionHasErrors('nombre');
@@ -83,19 +72,35 @@ class AltaServicioTest extends TestCase
     }
 
     /**
-     * RF-04: la duración debe ser un entero mayor a 0.
+     * RF-04: la duración mínima debe ser un entero mayor a 0.
      */
-    public function test_no_da_de_alta_un_servicio_con_duracion_invalida(): void
+    public function test_no_da_de_alta_un_servicio_con_duracion_minima_invalida(): void
     {
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->post('/servicios', [
-            'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 0,
-            'precio' => 3500,
+            ...$this->datosValidos(),
+            'duracion_min' => 0,
         ]);
 
-        $response->assertSessionHasErrors('duracion_minutos');
+        $response->assertSessionHasErrors('duracion_min');
+        $this->assertSame(0, Servicio::count());
+    }
+
+    /**
+     * RF-S05: la duración máxima no puede ser menor a la mínima.
+     */
+    public function test_no_da_de_alta_un_servicio_con_duracion_maxima_menor_a_la_minima(): void
+    {
+        $administradora = Usuario::factory()->administradora()->create();
+
+        $response = $this->actingAs($administradora)->post('/servicios', [
+            ...$this->datosValidos(),
+            'duracion_min' => 60,
+            'duracion_max' => 30,
+        ]);
+
+        $response->assertSessionHasErrors('duracion_max');
         $this->assertSame(0, Servicio::count());
     }
 
@@ -107,8 +112,7 @@ class AltaServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->post('/servicios', [
-            'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
+            ...$this->datosValidos(),
             'precio' => -1,
         ]);
 
@@ -124,11 +128,7 @@ class AltaServicioTest extends TestCase
         Servicio::factory()->create(['nombre' => 'Esmaltado tradicional']);
         $administradora = Usuario::factory()->administradora()->create();
 
-        $response = $this->actingAs($administradora)->post('/servicios', [
-            'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
-        ]);
+        $response = $this->actingAs($administradora)->post('/servicios', $this->datosValidos());
 
         $response->assertSessionHasErrors('nombre');
         $this->assertSame(1, Servicio::where('nombre', 'Esmaltado tradicional')->count());
@@ -142,13 +142,24 @@ class AltaServicioTest extends TestCase
         Servicio::factory()->inactivo()->create(['nombre' => 'Esmaltado tradicional']);
         $administradora = Usuario::factory()->administradora()->create();
 
-        $response = $this->actingAs($administradora)->post('/servicios', [
-            'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
-        ]);
+        $response = $this->actingAs($administradora)->post('/servicios', $this->datosValidos());
 
         $response->assertSessionDoesntHaveErrors();
         $this->assertSame(2, Servicio::where('nombre', 'Esmaltado tradicional')->count());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function datosValidos(): array
+    {
+        return [
+            'nombre' => 'Esmaltado tradicional',
+            'categoria' => 'unas',
+            'duracion_min' => 30,
+            'duracion_max' => 30,
+            'es_adicional' => false,
+            'precio' => 3500,
+        ];
     }
 }
