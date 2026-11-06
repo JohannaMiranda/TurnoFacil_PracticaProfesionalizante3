@@ -5,7 +5,10 @@ import ServicioForm from '../../Components/ServicioForm.vue';
 
 const form = useForm({
     nombre: '',
-    duracion_minutos: '',
+    categoria: 'unas',
+    duracion_min: '',
+    duracion_max: '',
+    es_adicional: false,
     precio: '',
 });
 

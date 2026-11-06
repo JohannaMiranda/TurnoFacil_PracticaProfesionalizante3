@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CategoriaServicio;
 use App\Models\Servicio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,18 +20,9 @@ class ServicioController extends Controller
     public function index(): Response
     {
         return Inertia::render('Servicios/Catalogo', [
-            // 'duracion_minutos' expone duracion_max: el contrato con el
-            // frontend sigue siendo un único número por ahora (ver nota en
-            // reglasValidacion()).
             'servicios' => Servicio::where('activo', true)
                 ->orderBy('nombre')
-                ->get(['id', 'nombre', 'duracion_max', 'precio'])
-                ->map(fn (Servicio $servicio) => [
-                    'id' => $servicio->id,
-                    'nombre' => $servicio->nombre,
-                    'duracion_minutos' => $servicio->duracion_max,
-                    'precio' => $servicio->precio,
-                ]),
+                ->get(['id', 'nombre', 'categoria', 'duracion_min', 'duracion_max', 'es_adicional', 'precio']),
         ]);
     }
 
@@ -43,7 +35,7 @@ class ServicioController extends Controller
     }
 
     /**
-     * Da de alta un nuevo servicio en el catálogo (RF-04).
+     * Da de alta un nuevo servicio en el catálogo (RF-04, RF-S01, RF-S02).
      */
     public function store(Request $request): RedirectResponse
     {
@@ -53,10 +45,7 @@ class ServicioController extends Controller
             $this->asegurarNombreUnicoEntreActivos($validated['nombre']);
 
             Servicio::create([
-                'nombre' => $validated['nombre'],
-                'duracion_min' => $validated['duracion_minutos'],
-                'duracion_max' => $validated['duracion_minutos'],
-                'precio' => $validated['precio'],
+                ...$validated,
                 'activo' => true,
             ]);
         });
@@ -72,15 +61,12 @@ class ServicioController extends Controller
         abort_unless($servicio->activo, 404);
 
         return Inertia::render('Servicios/Editar', [
-            'servicio' => [
-                ...$servicio->toArray(),
-                'duracion_minutos' => $servicio->duracion_max,
-            ],
+            'servicio' => $servicio,
         ]);
     }
 
     /**
-     * Actualiza nombre, duración o precio de un servicio (RF-05).
+     * Actualiza los datos de un servicio (RF-05, RF-S01).
      *
      * Los turnos ya reservados conservan su propio precio_servicio y hora_fin,
      * calculados al momento de la reserva, por lo que no se ven afectados.
@@ -94,12 +80,7 @@ class ServicioController extends Controller
         DB::transaction(function () use ($validated, $servicio) {
             $this->asegurarNombreUnicoEntreActivos($validated['nombre'], $servicio);
 
-            $servicio->update([
-                'nombre' => $validated['nombre'],
-                'duracion_min' => $validated['duracion_minutos'],
-                'duracion_max' => $validated['duracion_minutos'],
-                'precio' => $validated['precio'],
-            ]);
+            $servicio->update($validated);
         });
 
         return redirect()->route('servicios.edit', $servicio);
@@ -118,12 +99,9 @@ class ServicioController extends Controller
     }
 
     /**
-     * Reglas de validación de nombre, duración y precio compartidas entre alta y edición (RF-04/RF-05).
-     *
-     * El campo sigue llamándose 'duracion_minutos' en la request (no se tocan
-     * los formularios todavía): se persiste como `duracion_min = duracion_max`
-     * = ese valor. El ABM de la ampliación multi-profesional es el que va a
-     * exponer un rango real y la categoría del servicio.
+     * Reglas de validación compartidas entre alta y edición (RF-04/RF-05,
+     * RF-S01/RF-S02). La duración es un rango (mínimo y máximo, p. ej. "45 a
+     * 60 minutos"): la agenda bloquea el máximo del rango (RF-S05).
      *
      * @return array<string, array<int, mixed>>
      */
@@ -137,7 +115,10 @@ class ServicioController extends Controller
 
         return [
             'nombre' => ['required', 'string', 'max:255', $nombreUnico],
-            'duracion_minutos' => ['required', 'integer', 'min:1'],
+            'categoria' => ['required', Rule::enum(CategoriaServicio::class)],
+            'duracion_min' => ['required', 'integer', 'min:1'],
+            'duracion_max' => ['required', 'integer', 'gte:duracion_min'],
+            'es_adicional' => ['boolean'],
             'precio' => ['required', 'numeric', 'min:0'],
         ];
     }

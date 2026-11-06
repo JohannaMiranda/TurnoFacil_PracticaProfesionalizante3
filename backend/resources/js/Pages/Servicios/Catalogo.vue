@@ -29,7 +29,10 @@ const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '
                 >
                     <div>
                         <p class="font-medium">{{ servicio.nombre }}</p>
-                        <p class="text-sm text-gray-600">{{ servicio.duracion_minutos }} min</p>
+                        <p class="text-sm text-gray-600">
+                            {{ servicio.duracion_min }} a {{ servicio.duracion_max }} min
+                            <span v-if="servicio.es_adicional">· adicional</span>
+                        </p>
                     </div>
                     <div class="flex items-center gap-3">
                         <p class="font-semibold">${{ servicio.precio }}</p>

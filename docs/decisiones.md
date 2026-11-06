@@ -710,3 +710,54 @@ disponibilidad de las 3); verificado por tinker que cada profesional tiene
 los servicios y la disponibilidad esperados, y que no quedó ningún turno sin
 `profesional_id`. `php artisan test` en verde (126 passed, 612 assertions) y
 `vendor/bin/pint --dirty` sin hallazgos.
+
+## Ampliación multi-profesional — ABM de profesionales y servicios (rama `feature/profesionales-abm-admin`)
+
+**Fecha:** 06/11/2026
+
+### Contenido de la tarea
+
+- `ProfesionalController` nuevo: alta (crea el usuario con rol Profesional,
+  sus especialidades y los servicios que ofrece en una sola operación — no
+  puede existir una profesional sin usuario, RF-M02), edición (reemplaza por
+  completo especialidades y servicios ofrecidos, no es un merge incremental)
+  y baja lógica (RF-M04). Rutas bajo `/admin/profesionales/*`, protegidas por
+  el mismo middleware `administradora` que el resto del panel — gestionar
+  profesionales es tarea de la administradora, no de las profesionales entre
+  sí.
+- `ServicioController` dejó de usar el shim de la tarea 1
+  (`duracion_minutos` mapeado a `duracion_max`): ahora el formulario y la
+  validación piden directamente `categoria`, `duracion_min`, `duracion_max`
+  y `es_adicional` (RF-S01, RF-S02). Esto rompía los tests existentes de
+  `AltaServicioTest`/`EditarServicioTest`/`CatalogoServicios*Test` (que
+  posteaban/afirmaban `duracion_minutos`); se actualizaron en esta misma
+  rama, como ya estaba previsto en la decisión de la tarea 1 ("exponer el
+  rango real... es tarea de la siguiente rama, para no mezclar el cambio de
+  esquema con el de UI en la misma rama").
+- Vistas nuevas `Admin/Profesionales/{Index,Crear,Editar}.vue`; `Servicios/
+  {Crear,Editar}.vue` y el componente `ServicioForm.vue` actualizados con los
+  campos nuevos. Link "Profesionales" agregado a la navegación de la
+  administradora en `AuthenticatedLayout.vue`.
+- `docs/diseno-api.md` (nueva sección 7.9) y `docs/diseno-interfaz.md`
+  (mapa de navegación y nueva sección 3.6) actualizados.
+
+### Decisión: sin tabla pivote por categoría en la asignación de servicios
+
+El formulario de alta/edición de una profesional lista **todos** los
+servicios activos agrupados por categoría (uñas / pestañas y cejas) para que
+la administradora marque cuáles ofrece; no hay validación de servidor que
+cruce la categoría del servicio elegido contra las especialidades de la
+profesional. Es una simplificación deliberada por tiempo: el riesgo de una
+asignación "incoherente" (una profesional sin esa especialidad con un
+servicio de esa categoría marcado) es bajo porque lo decide la misma
+administradora que también gestiona las especialidades, y corregirlo
+agregaría una regla de validación cruzada que no estaba en el documento
+original.
+
+### Verificación
+
+Tests nuevos en `tests/Feature/Admin/ProfesionalesTest.php` (alta, validación
+de especialidades/email, edición, baja lógica, listado, autorización por
+rol). Suite completa en verde (136 passed, 653 assertions, +10 respecto de
+la tarea anterior). `npm run build` sin errores y `vendor/bin/pint --dirty`
+sin hallazgos.

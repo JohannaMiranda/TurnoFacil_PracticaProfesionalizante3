@@ -230,17 +230,27 @@ invalidada y token CSRF regenerado.
 
 **GET /servicios** — sin body. Response: `Inertia::render('Servicios/Catalogo', {
 servicios: [...] })`, con los servicios `activo = true` ordenados por nombre
-(`id`, `nombre`, `duracion_minutos`, `precio`). Una clienta ve el catálogo; una
-administradora que entra a esta ruta también (no está restringida a un rol).
+(`id`, `nombre`, `categoria`, `duracion_min`, `duracion_max`, `es_adicional`,
+`precio`). Una clienta ve el catálogo; una administradora que entra a esta ruta
+también (no está restringida a un rol).
 
-**POST /servicios** — ejemplo de request:
+**POST /servicios** — ejemplo de request (ampliación multi-profesional, Sprint
+6: `duracion_minutos` pasó a ser un rango, y se agregaron `categoria` y
+`es_adicional`):
 ```json
-{ "nombre": "Esmaltado tradicional", "duracion_minutos": 30, "precio": 3500 }
+{
+  "nombre": "Esmaltado tradicional",
+  "categoria": "unas",
+  "duracion_min": 45,
+  "duracion_max": 60,
+  "es_adicional": false,
+  "precio": 3500
+}
 ```
 Response: `302 Found` → `Location: /servicios/nuevo`. Si `nombre` ya existe entre
-servicios activos, o `duracion_minutos`/`precio` no cumplen el mínimo: `422`. Si
-quien pide la ruta no es administradora: `403 Forbidden`. Sin sesión: redirect a
-`/login`.
+servicios activos, `categoria` no es `unas`/`pestanas_cejas`, `duracion_max` es
+menor a `duracion_min`, o `precio` no cumple el mínimo: `422`. Si quien pide la
+ruta no es administradora: `403 Forbidden`. Sin sesión: redirect a `/login`.
 
 **PUT /servicios/{servicio}** — mismo body y mismas validaciones que el alta.
 Response: `302 Found` → `Location: /servicios`. Un servicio dado de baja (`activo =
@@ -427,3 +437,50 @@ estado del enum `EstadoTurno` dentro del rango, servicios ordenados por
 cantidad de turnos de forma descendente, e ingreso estimado (`sum` de
 `precio_servicio`, formateado a dos decimales) que **solo** suma los turnos en
 estado `atendido`.
+
+### 7.9. Profesionales (ampliación multi-profesional, Sprint 6)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/admin/profesionales` | `auth`, `administradora` | `ProfesionalController@index` | RF-M01 |
+| GET | `/admin/profesionales/nuevo` | `auth`, `administradora` | `ProfesionalController@create` | RF-M01 |
+| POST | `/admin/profesionales` | `auth`, `administradora` | `ProfesionalController@store` | RF-M01, RF-M02, RF-M05 |
+| GET | `/admin/profesionales/{profesional}/editar` | `auth`, `administradora` | `ProfesionalController@edit` | RF-M01 |
+| PUT | `/admin/profesionales/{profesional}` | `auth`, `administradora` | `ProfesionalController@update` | RF-M01, RF-M05 |
+| DELETE | `/admin/profesionales/{profesional}` | `auth`, `administradora` | `ProfesionalController@destroy` | RF-M04 |
+
+`{profesional}` es el `id` de un `Usuario`; cualquier método que lo recibe
+rechaza (`404`) si ese usuario no tiene rol `profesional`, mismo patrón que
+`admin.clientas.show`.
+
+**GET /admin/profesionales** — sin query. Response:
+`Inertia::render('Admin/Profesionales/Index', { profesionales })`, con **todas**
+las profesionales (activas e inactivas) y sus especialidades, ordenadas por
+nombre.
+
+**POST /admin/profesionales** — ejemplo de request:
+```json
+{
+  "nombre": "Cynthia",
+  "apellido": "Miranda",
+  "email": "cynthia@turnofacil.test",
+  "password": "contrasena123",
+  "especialidades": ["unas"],
+  "servicios": [1, 2, 3]
+}
+```
+Crea el usuario con rol `profesional` (no existe alta sin usuario, es la misma
+fila), sus especialidades (`profesional_especialidad`) y los servicios que
+ofrece (`profesional_servicio`, `servicios` es opcional). Response: `302
+Found` → `Location: /admin/profesionales`. Si `email` ya existe, o
+`especialidades` viene vacío: `422`.
+
+**PUT /admin/profesionales/{profesional}** — mismo body que el alta, sin
+`password` (no se cambia desde este formulario; para eso está RF-18).
+Reemplaza por completo las especialidades y los servicios ofrecidos por los
+enviados (no es un merge incremental). Response: `302 Found` → `Location:
+/admin/profesionales/{profesional}/editar`.
+
+**DELETE /admin/profesionales/{profesional}** — sin body. Baja lógica
+(`activo = false`, nunca se borra la fila ni sus especialidades/servicios):
+Response `302 Found` → `Location: /admin/profesionales`.

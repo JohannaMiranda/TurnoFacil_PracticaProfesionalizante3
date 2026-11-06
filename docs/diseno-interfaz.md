@@ -10,6 +10,11 @@ provienen de las entidades definidas en
 (estructura y contenido, no estilo visual final): el estilo se resuelve con
 Tailwind CSS al implementar (ver [`stack.md`](./stack.md)).
 
+**Nota (Sprint 6, ampliación multi-profesional)**: se agrega un tercer rol,
+Profesional, que atiende turnos con su propia agenda (antes lo hacía la
+administradora). El mapa de navegación y la sección 3 se actualizan a
+continuación (sección 3.6) sin rehacer el diagrama original completo.
+
 ## 1. Mapa de navegación por rol
 
 ```mermaid
@@ -20,9 +25,10 @@ flowchart TD
     Registro -->|cuenta creada, sesión iniciada| Catalogo
     Login -->|rol = clienta| Catalogo[Catálogo de servicios<br/>RF-07]
     Login -->|rol = administradora| Agenda[Agenda<br/>RF-14]
+    Login -->|rol = profesional| AgendaPropia[Agenda propia<br/>RF-P01]
 
     subgraph Clienta [Navegación — Clienta]
-        Catalogo -->|elige servicio| Horarios[Horarios disponibles<br/>RF-09]
+        Catalogo -->|elige servicio y profesional| Horarios[Horarios disponibles<br/>RF-09, RF-R01 a RF-R03]
         Horarios -->|elige horario y confirma| Reserva{Reserva creada<br/>RF-10}
         Reserva --> MisTurnos[Mis turnos<br/>RF-16]
         Catalogo --> MisTurnos
@@ -34,15 +40,21 @@ flowchart TD
 
     subgraph Administradora [Navegación — Administradora]
         Agenda -->|confirmar / atender / cancelar turno| Agenda
-        Agenda --> Servicios[Gestión de servicios<br/>RF-04 a RF-06]
+        Agenda --> Profesionales[Gestión de profesionales<br/>RF-M01 a RF-M05]
+        Agenda --> Servicios[Gestión de servicios<br/>RF-04 a RF-06, RF-S01]
         Agenda --> Disponibilidad[Disponibilidad horaria<br/>RF-08]
         Agenda --> Clientas[Listado de clientas<br/>RF-15]
         Clientas -->|ver historial| HistorialClienta[Historial de la clienta<br/>RF-15]
-        Agenda --> Resumen[Resumen de actividad<br/>RF-17]
+        Agenda --> Resumen[Resumen de actividad<br/>RF-17, RF-A02]
+    end
+
+    subgraph Profesional [Navegación — Profesional]
+        AgendaPropia -->|confirmar / atender / cancelar / reprogramar turno propio| AgendaPropia
     end
 
     MisTurnos -.->|Cerrar sesión, RF-03| Login
     Agenda -.->|Cerrar sesión, RF-03| Login
+    AgendaPropia -.->|Cerrar sesión, RF-03| Login
 ```
 
 El menú de navegación (layout compartido, ver `resources/js/Layouts/` en
@@ -265,6 +277,32 @@ antiguo.
 RF-17. El ingreso estimado solo suma turnos en estado `atendido`, como se
 define en `03_modelo_de_datos.md` y `diseno-api.md`.
 
+### 3.6. Profesionales (`Admin/Profesionales/Index`, `Crear`, `Editar` — Sprint 6)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Profesionales][Agenda][Clientas]      |
+|                              [Resumen]  [Salir]   |
++--------------------------------------------------+
+| Profesionales                    [Nueva profesional] |
+|                                                    |
+|  Cynthia Miranda — cynthia@turnofacil.test        |
+|  Uñas                           [Editar][Dar de baja] |
+|                                                    |
+|  Doris Miranda — doris@turnofacil.test            |
+|  Uñas · Pestañas y cejas        [Editar][Dar de baja] |
+|                                                    |
+|  Lelia Paz (dada de baja) — lelia@turnofacil.test |
+|  Uñas                                    [Editar] |
++--------------------------------------------------+
+```
+RF-M01 a RF-M05. El formulario de alta/edición pide nombre, apellido, email,
+contraseña inicial (solo en el alta), especialidades (uñas / pestañas y
+cejas) y los servicios del catálogo que ofrece, agrupados por categoría. Una
+profesional dada de baja (`activo = false`) se sigue listando (atenuada, sin
+botón de baja) para no perder su historial, pero no aparece al elegir
+profesional en la reserva (RF-M04).
+
 ## 4. Componentes reutilizables entre vistas
 
 Conforme a la estructura de carpetas de `04_arquitectura.md` (sección 4,
@@ -293,6 +331,7 @@ implementan como componentes Vue reutilizables, sin lógica de datos propia
 | Disponibilidad horaria | RF-08 |
 | Clientas e historial | RF-15 |
 | Resumen de actividad | RF-17 |
+| Profesionales (Sprint 6) | RF-M01 a RF-M05 |
 
 ## 6. Próximos pasos
 

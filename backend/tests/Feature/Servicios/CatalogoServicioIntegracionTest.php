@@ -28,11 +28,7 @@ class CatalogoServicioIntegracionTest extends TestCase
     {
         $administradora = Usuario::factory()->administradora()->create();
 
-        $this->actingAs($administradora)->post('/servicios', [
-            'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
-        ]);
+        $this->actingAs($administradora)->post('/servicios', $this->datosValidos());
 
         $clienta = Usuario::factory()->create();
 
@@ -42,7 +38,8 @@ class CatalogoServicioIntegracionTest extends TestCase
             ->component('Servicios/Catalogo')
             ->has('servicios', 1)
             ->where('servicios.0.nombre', 'Esmaltado tradicional')
-            ->where('servicios.0.duracion_minutos', 30)
+            ->where('servicios.0.duracion_min', 30)
+            ->where('servicios.0.duracion_max', 30)
             ->where('servicios.0.precio', '3500.00')
         );
     }
@@ -55,16 +52,14 @@ class CatalogoServicioIntegracionTest extends TestCase
     {
         $administradora = Usuario::factory()->administradora()->create();
 
-        $this->actingAs($administradora)->post('/servicios', [
-            'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
-        ]);
+        $this->actingAs($administradora)->post('/servicios', $this->datosValidos());
         $servicio = Servicio::where('nombre', 'Esmaltado tradicional')->firstOrFail();
 
         $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => 'Esmaltado tradicional premium',
-            'duracion_minutos' => 45,
+            'duracion_min' => 45,
+            'duracion_max' => 45,
             'precio' => 4200,
         ]);
 
@@ -75,8 +70,24 @@ class CatalogoServicioIntegracionTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->has('servicios', 1)
             ->where('servicios.0.nombre', 'Esmaltado tradicional premium')
-            ->where('servicios.0.duracion_minutos', 45)
+            ->where('servicios.0.duracion_min', 45)
+            ->where('servicios.0.duracion_max', 45)
             ->where('servicios.0.precio', '4200.00')
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function datosValidos(): array
+    {
+        return [
+            'nombre' => 'Esmaltado tradicional',
+            'categoria' => 'unas',
+            'duracion_min' => 30,
+            'duracion_max' => 30,
+            'es_adicional' => false,
+            'precio' => 3500,
+        ];
     }
 }

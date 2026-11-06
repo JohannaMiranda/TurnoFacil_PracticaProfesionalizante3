@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\ClientaController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\HorarioDisponibleController;
+use App\Http\Controllers\ProfesionalController;
 use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\ServicioController;
 use App\Http\Controllers\TurnoController;
@@ -50,6 +51,13 @@ Route::middleware(['auth', 'administradora'])->group(function () {
     Route::get('/disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
     Route::post('/disponibilidad', [DisponibilidadController::class, 'store'])->name('disponibilidad.store');
     Route::delete('/disponibilidad/{disponibilidad}', [DisponibilidadController::class, 'destroy'])->name('disponibilidad.destroy');
+
+    Route::get('/admin/profesionales', [ProfesionalController::class, 'index'])->name('admin.profesionales.index');
+    Route::get('/admin/profesionales/nuevo', [ProfesionalController::class, 'create'])->name('admin.profesionales.create');
+    Route::post('/admin/profesionales', [ProfesionalController::class, 'store'])->name('admin.profesionales.store');
+    Route::get('/admin/profesionales/{profesional}/editar', [ProfesionalController::class, 'edit'])->name('admin.profesionales.edit');
+    Route::put('/admin/profesionales/{profesional}', [ProfesionalController::class, 'update'])->name('admin.profesionales.update');
+    Route::delete('/admin/profesionales/{profesional}', [ProfesionalController::class, 'destroy'])->name('admin.profesionales.destroy');
 
     Route::get('/admin/agenda', [AgendaController::class, 'index'])->name('admin.agenda.index');
 

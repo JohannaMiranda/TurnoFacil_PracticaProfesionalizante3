@@ -26,8 +26,10 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => 'Esmaltado tradicional premium',
-            'duracion_minutos' => 45,
+            'duracion_min' => 45,
+            'duracion_max' => 45,
             'precio' => 4200,
         ]);
 
@@ -62,8 +64,10 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => $servicio->nombre,
-            'duracion_minutos' => 60,
+            'duracion_min' => 60,
+            'duracion_max' => 60,
             'precio' => 6000,
         ]);
 
@@ -82,9 +86,8 @@ class EditarServicioTest extends TestCase
         $clienta = Usuario::factory()->create();
 
         $response = $this->actingAs($clienta)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => 'Otro nombre',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
         ]);
 
         $response->assertForbidden();
@@ -99,9 +102,8 @@ class EditarServicioTest extends TestCase
         $servicio = Servicio::factory()->create();
 
         $response = $this->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => 'Otro nombre',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
         ]);
 
         $response->assertRedirect(route('login'));
@@ -116,9 +118,8 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => '',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
         ]);
 
         $response->assertSessionHasErrors('nombre');
@@ -126,7 +127,7 @@ class EditarServicioTest extends TestCase
     }
 
     /**
-     * RF-05: mismas validaciones que el alta — la duración debe ser mayor a 0.
+     * RF-05: mismas validaciones que el alta — la duración mínima debe ser mayor a 0.
      */
     public function test_no_edita_un_servicio_con_duracion_invalida(): void
     {
@@ -134,12 +135,13 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => $servicio->nombre,
-            'duracion_minutos' => 0,
-            'precio' => 3500,
+            'duracion_min' => 0,
+            'duracion_max' => 0,
         ]);
 
-        $response->assertSessionHasErrors('duracion_minutos');
+        $response->assertSessionHasErrors('duracion_min');
         $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'duracion_min' => 30, 'duracion_max' => 30]);
     }
 
@@ -152,8 +154,8 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => $servicio->nombre,
-            'duracion_minutos' => 30,
             'precio' => -1,
         ]);
 
@@ -171,9 +173,8 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => 'Manicura spa',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
         ]);
 
         $response->assertSessionHasErrors('nombre');
@@ -188,8 +189,8 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
             'precio' => 4000,
         ]);
 
@@ -208,9 +209,8 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => 'Manicura spa',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
         ]);
 
         $response->assertSessionDoesntHaveErrors();
@@ -228,9 +228,8 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
             'activo' => false,
         ]);
 
@@ -246,9 +245,8 @@ class EditarServicioTest extends TestCase
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
+            ...$this->datosValidos(),
             'nombre' => 'Nuevo nombre',
-            'duracion_minutos' => 30,
-            'precio' => 3500,
         ]);
 
         $response->assertNotFound();
@@ -265,5 +263,20 @@ class EditarServicioTest extends TestCase
         $response = $this->actingAs($administradora)->get("/servicios/{$servicio->id}/editar");
 
         $response->assertNotFound();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function datosValidos(): array
+    {
+        return [
+            'nombre' => 'Esmaltado tradicional',
+            'categoria' => 'unas',
+            'duracion_min' => 30,
+            'duracion_max' => 30,
+            'es_adicional' => false,
+            'precio' => 3500,
+        ];
     }
 }
