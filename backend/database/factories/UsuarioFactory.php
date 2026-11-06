@@ -43,4 +43,14 @@ class UsuarioFactory extends Factory
             'rol' => Rol::Administradora,
         ]);
     }
+
+    /**
+     * Indicate that the user is a profesional (manicurista/lashista).
+     */
+    public function profesional(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'rol' => Rol::Profesional,
+        ]);
+    }
 }

@@ -19,9 +19,18 @@ class ServicioController extends Controller
     public function index(): Response
     {
         return Inertia::render('Servicios/Catalogo', [
+            // 'duracion_minutos' expone duracion_max: el contrato con el
+            // frontend sigue siendo un único número por ahora (ver nota en
+            // reglasValidacion()).
             'servicios' => Servicio::where('activo', true)
                 ->orderBy('nombre')
-                ->get(['id', 'nombre', 'duracion_minutos', 'precio']),
+                ->get(['id', 'nombre', 'duracion_max', 'precio'])
+                ->map(fn (Servicio $servicio) => [
+                    'id' => $servicio->id,
+                    'nombre' => $servicio->nombre,
+                    'duracion_minutos' => $servicio->duracion_max,
+                    'precio' => $servicio->precio,
+                ]),
         ]);
     }
 
@@ -44,7 +53,10 @@ class ServicioController extends Controller
             $this->asegurarNombreUnicoEntreActivos($validated['nombre']);
 
             Servicio::create([
-                ...$validated,
+                'nombre' => $validated['nombre'],
+                'duracion_min' => $validated['duracion_minutos'],
+                'duracion_max' => $validated['duracion_minutos'],
+                'precio' => $validated['precio'],
                 'activo' => true,
             ]);
         });
@@ -60,7 +72,10 @@ class ServicioController extends Controller
         abort_unless($servicio->activo, 404);
 
         return Inertia::render('Servicios/Editar', [
-            'servicio' => $servicio,
+            'servicio' => [
+                ...$servicio->toArray(),
+                'duracion_minutos' => $servicio->duracion_max,
+            ],
         ]);
     }
 
@@ -79,7 +94,12 @@ class ServicioController extends Controller
         DB::transaction(function () use ($validated, $servicio) {
             $this->asegurarNombreUnicoEntreActivos($validated['nombre'], $servicio);
 
-            $servicio->update($validated);
+            $servicio->update([
+                'nombre' => $validated['nombre'],
+                'duracion_min' => $validated['duracion_minutos'],
+                'duracion_max' => $validated['duracion_minutos'],
+                'precio' => $validated['precio'],
+            ]);
         });
 
         return redirect()->route('servicios.edit', $servicio);
@@ -99,6 +119,11 @@ class ServicioController extends Controller
 
     /**
      * Reglas de validación de nombre, duración y precio compartidas entre alta y edición (RF-04/RF-05).
+     *
+     * El campo sigue llamándose 'duracion_minutos' en la request (no se tocan
+     * los formularios todavía): se persiste como `duracion_min = duracion_max`
+     * = ese valor. El ABM de la ampliación multi-profesional es el que va a
+     * exponer un rango real y la categoría del servicio.
      *
      * @return array<string, array<int, mixed>>
      */

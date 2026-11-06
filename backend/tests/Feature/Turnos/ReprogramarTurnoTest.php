@@ -36,7 +36,7 @@ class ReprogramarTurnoTest extends TestCase
     public function test_la_clienta_reprograma_su_turno_a_un_horario_libre(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '09:00', '10:00');
 
@@ -58,7 +58,7 @@ class ReprogramarTurnoTest extends TestCase
     public function test_el_turno_no_se_bloquea_a_si_mismo_al_reprogramarse(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00');
 
@@ -78,7 +78,7 @@ class ReprogramarTurnoTest extends TestCase
     public function test_no_reprograma_con_menos_de_2_horas_de_anticipacion(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-05', '11:00', '12:00');
 
@@ -98,7 +98,7 @@ class ReprogramarTurnoTest extends TestCase
     public function test_reprograma_con_exactamente_2_horas_de_anticipacion(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-05', '12:00', '13:00');
 
@@ -117,7 +117,7 @@ class ReprogramarTurnoTest extends TestCase
     {
         $clienta = Usuario::factory()->create();
         $otra = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '09:00', '10:00');
         $this->turnoPropio($otra, $servicio, '2026-10-12', '11:00', '12:00');
@@ -136,7 +136,7 @@ class ReprogramarTurnoTest extends TestCase
     public function test_no_reprograma_un_turno_cancelado(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '09:00', '10:00', EstadoTurno::Cancelado);
 
@@ -155,7 +155,7 @@ class ReprogramarTurnoTest extends TestCase
     {
         $duena = Usuario::factory()->create();
         $intrusa = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($duena, $servicio, '2026-10-12', '09:00', '10:00');
 
@@ -170,7 +170,7 @@ class ReprogramarTurnoTest extends TestCase
     private function franjaLunes(string $horaInicio, string $horaFin): void
     {
         Disponibilidad::create([
-            'administradora_id' => Usuario::factory()->administradora()->create()->id,
+            'profesional_id' => Usuario::factory()->administradora()->create()->id,
             'dia_semana' => 'lunes',
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,

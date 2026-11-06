@@ -37,7 +37,7 @@ class HistorialTurnosTest extends TestCase
     {
         $clienta = Usuario::factory()->create();
         $otra = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->turnoDe($clienta, $servicio, '2026-10-12', '10:00');
         $this->turnoDe($clienta, $servicio, '2026-10-05', '09:00');
         $this->turnoDe($clienta, $servicio, '2026-10-19', '09:00');
@@ -59,7 +59,7 @@ class HistorialTurnosTest extends TestCase
     public function test_marca_puede_cancelar_solo_en_turnos_pendientes_o_confirmados_con_2_horas(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->turnoDe($clienta, $servicio, '2026-10-19', '09:00', EstadoTurno::Pendiente);
         $this->turnoDe($clienta, $servicio, '2026-10-12', '10:00', EstadoTurno::Cancelado);
         $this->turnoDe($clienta, $servicio, '2026-10-05', '11:00', EstadoTurno::Pendiente);

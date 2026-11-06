@@ -563,3 +563,86 @@ Dispositivo, hoja de ruta). Se encontraron y aplicaron tres hallazgos sobre
 `vendor/bin/pint --dirty` sin hallazgos y `php artisan test` en verde (105
 passed, 430 assertions, +2 respecto de antes de esta revisión: los dos casos
 de regresión del hallazgo 3).
+
+## Ampliación multi-profesional — modelo de datos (rama `sprint-ampliacion`)
+
+**Fecha:** 06/11/2026
+**Rama / PR:** `feature/profesionales-modelo-datos` (base `sprint-ampliacion`, creada desde `master`)
+
+### Contexto
+
+La usuaria preparó un documento de requerimientos ("TurnoFácil – Requerimientos
+de la ampliación multi-profesional") para que el negocio pase de una única
+profesional (la administradora) a varias (manicuristas y/o lashistas: Cynthia
+Miranda, Doris Miranda, Lelia Paz), con categorías de servicio, catálogo real,
+adicionales, combos y un panel propio por profesional. Es una revisión y
+mejora propia, todavía sin pedido formal del docente como Product Owner — por
+eso no se cargó como cambio de alcance en `docs/requerimientos.md` (sección 3
+de ese documento, reservada a pedidos del docente) hasta que corresponda. La
+usuaria pidió implementarlo ya, dentro del Sprint 6, asumiendo el riesgo de
+tiempo (el sprint cierra el 16/11 con alcance oficial de CI/despliegue, no
+funcionalidad nueva), organizado en una rama de sprint propia
+(`sprint-ampliacion`, desde `master`) y una rama de feature por tarea, cada
+una mergeada a `sprint-ampliacion` antes de empezar la siguiente.
+
+### Decisiones y ajustes respecto del documento original
+
+1. **No se crea una tabla `profesionales` separada.** El documento pide una
+   tabla nueva (`id`, `nombre`, `activa`, `usuario_id`). Se decidió en cambio
+   generalizar la tabla `usuarios` ya existente — mismo patrón que el
+   proyecto ya usa para administradora/clienta (un enum `rol`, sin tablas
+   paralelas por rol, justificado en `docs/03_modelo_de_datos.md` sección 1):
+   nuevo caso `Profesional` en el enum `Rol` y columna `activo` (boolean) en
+   `usuarios`. Motivo: menos tablas, sin duplicar `nombre` entre dos tablas
+   que describen a la misma persona, y coherente con la convención ya
+   establecida.
+2. **Corrección de `manicurista_id` → `profesional_id`.** El RF-T03 del
+   documento pide un índice sobre "manicurista_id", pero el resto del
+   documento (sección 4, RF-T02) usa `profesional_id` de forma consistente.
+   Se corrigió para que coincida con el resto del modelo.
+3. **El índice de `turnos` sigue sin ser `UNIQUE`.** Aunque RF-T03 dice
+   "índice único", un `UNIQUE` real sobre `(profesional_id, fecha,
+   hora_inicio)` rompería el comportamiento ya probado de que un turno
+   cancelado no impide volver a reservar el mismo horario (los turnos
+   cancelados no se eliminan, solo cambian de estado). Se mantiene como
+   índice de soporte de consulta — misma filosofía que ya documentaba
+   `turnos` antes de esta ampliación — y la exclusividad real sigue
+   validándose en la transacción de la capa de servicios.
+4. **`turnos.profesional_id` queda nullable a nivel de esquema.** Cuando
+   corre la migración de esta tarea todavía no existe ninguna fila con rol
+   Profesional (se siembran en la tarea siguiente), así que no hay a quién
+   asignarle los turnos que ya existan en una base de desarrollo. RNF-01 pide
+   asignarlos a una profesional por defecto una vez que exista una — ese
+   backfill queda para el seeder de profesionales, no para esta migración
+   (ver detalle en `docs/03_modelo_de_datos.md`, sección 9.3).
+5. **`servicios.duracion_min`/`duracion_max` sin `NOT NULL` estricto.** El
+   proyecto no tiene instalado `doctrine/dbal` (necesario para `change()` en
+   migraciones de Laravel) y agregarlo es un cambio de dependencias que no
+   corresponde a esta tarea (`backend/CLAUDE.md`: "Do not change the
+   application's dependencies without approval"). Se optó por columnas
+   nullable con backfill de los datos existentes (`duracion_min =
+   duracion_max = duracion_minutos`) en la misma migración, en vez de un
+   `change()` a NOT NULL.
+6. **Contrato externo de "duración" sin cambios por ahora.** Los formularios
+   y la respuesta de `ServicioController`, `TurnoController`,
+   `HorarioDisponibleController` y `AdminTurnoController` siguen hablando de
+   `duracion_minutos` como un único número (ahora mapeado a `duracion_max`
+   internamente): exponer el rango real y la categoría al ABM de servicios es
+   tarea de la siguiente rama de la ampliación (`feature/profesionales-abm-admin`),
+   para no mezclar el cambio de esquema con el de UI en la misma rama.
+7. **`Turno::horariosLibres()`/`bloquearAgenda()` aceptan un `profesional`
+   opcional, retrocompatible.** Mientras el flujo de reserva no pida elegir
+   profesional (tarea `feature/profesionales-reserva`), estos métodos del
+   modelo siguen funcionando exactamente igual que antes de la ampliación si
+   no se les pasa profesional — evita romper `TurnoController`,
+   `HorarioDisponibleController` y `AdminTurnoController` a mitad de camino
+   entre esta rama y la de reserva.
+
+### Verificación
+
+Las 9 migraciones nuevas corrieron sin errores contra la base de desarrollo
+ya poblada (no se usó `migrate:fresh`), confirmando que el backfill de
+`duracion_min`/`duracion_max` y el default de `categoria` funcionan sobre
+datos reales. `php artisan test` en verde (126 passed, 612 assertions, sin
+cambios respecto de antes de esta rama) y `vendor/bin/pint --dirty` sin
+hallazgos.

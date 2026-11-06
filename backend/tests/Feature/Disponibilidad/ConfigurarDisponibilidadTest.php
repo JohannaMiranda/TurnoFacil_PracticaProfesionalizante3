@@ -27,7 +27,7 @@ class ConfigurarDisponibilidadTest extends TestCase
 
         $response->assertRedirect(route('disponibilidad.index'));
         $this->assertDatabaseHas('disponibilidades', [
-            'administradora_id' => $administradora->id,
+            'profesional_id' => $administradora->id,
             'dia_semana' => 'lunes',
             'hora_inicio' => '09:00',
             'hora_fin' => '18:00',
@@ -67,7 +67,7 @@ class ConfigurarDisponibilidadTest extends TestCase
     {
         $administradora = Usuario::factory()->administradora()->create();
         Disponibilidad::factory()->create([
-            'administradora_id' => $administradora->id,
+            'profesional_id' => $administradora->id,
             'dia_semana' => 'lunes',
             'hora_inicio' => '09:00',
             'hora_fin' => '13:00',
@@ -90,7 +90,7 @@ class ConfigurarDisponibilidadTest extends TestCase
     {
         $administradora = Usuario::factory()->administradora()->create();
         Disponibilidad::factory()->create([
-            'administradora_id' => $administradora->id,
+            'profesional_id' => $administradora->id,
             'dia_semana' => 'lunes',
             'hora_inicio' => '09:00',
             'hora_fin' => '12:00',
@@ -113,7 +113,7 @@ class ConfigurarDisponibilidadTest extends TestCase
     {
         $administradora = Usuario::factory()->administradora()->create();
         Disponibilidad::factory()->create([
-            'administradora_id' => $administradora->id,
+            'profesional_id' => $administradora->id,
             'dia_semana' => 'lunes',
             'hora_inicio' => '09:00',
             'hora_fin' => '18:00',
@@ -179,8 +179,8 @@ class ConfigurarDisponibilidadTest extends TestCase
     {
         $administradora = Usuario::factory()->administradora()->create();
         $otraAdministradora = Usuario::factory()->administradora()->create();
-        Disponibilidad::factory()->create(['administradora_id' => $administradora->id, 'dia_semana' => 'lunes']);
-        Disponibilidad::factory()->create(['administradora_id' => $otraAdministradora->id, 'dia_semana' => 'martes']);
+        Disponibilidad::factory()->create(['profesional_id' => $administradora->id, 'dia_semana' => 'lunes']);
+        Disponibilidad::factory()->create(['profesional_id' => $otraAdministradora->id, 'dia_semana' => 'martes']);
 
         $response = $this->actingAs($administradora)->get('/disponibilidad');
 
@@ -197,7 +197,7 @@ class ConfigurarDisponibilidadTest extends TestCase
     public function test_una_administradora_elimina_una_franja_propia(): void
     {
         $administradora = Usuario::factory()->administradora()->create();
-        $franja = Disponibilidad::factory()->create(['administradora_id' => $administradora->id]);
+        $franja = Disponibilidad::factory()->create(['profesional_id' => $administradora->id]);
 
         $response = $this->actingAs($administradora)->delete("/disponibilidad/{$franja->id}");
 
@@ -212,7 +212,7 @@ class ConfigurarDisponibilidadTest extends TestCase
     {
         $administradora = Usuario::factory()->administradora()->create();
         $otraAdministradora = Usuario::factory()->administradora()->create();
-        $franja = Disponibilidad::factory()->create(['administradora_id' => $otraAdministradora->id]);
+        $franja = Disponibilidad::factory()->create(['profesional_id' => $otraAdministradora->id]);
 
         $response = $this->actingAs($administradora)->delete("/disponibilidad/{$franja->id}");
 

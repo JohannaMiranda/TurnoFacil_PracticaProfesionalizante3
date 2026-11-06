@@ -25,7 +25,13 @@ class HorarioDisponibleController extends Controller
         $fecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
 
         return Inertia::render('Reserva/Horarios', [
-            'servicio' => $servicio->only(['id', 'nombre', 'duracion_minutos', 'precio']),
+            // 'duracion_minutos' expone duracion_max, ver nota en TurnoController.
+            'servicio' => [
+                'id' => $servicio->id,
+                'nombre' => $servicio->nombre,
+                'duracion_minutos' => $servicio->duracion_max,
+                'precio' => $servicio->precio,
+            ],
             'fecha' => $validated['fecha'],
             'horarios' => Turno::horariosLibres($servicio, $fecha),
         ]);

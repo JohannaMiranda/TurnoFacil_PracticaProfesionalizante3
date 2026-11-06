@@ -26,9 +26,12 @@ class DisponibilidadSeeder extends Seeder
 
         $dias = [DiaSemana::Lunes, DiaSemana::Martes, DiaSemana::Miercoles, DiaSemana::Jueves, DiaSemana::Viernes];
 
+        // TODO(ampliación multi-profesional): esta disponibilidad de ejemplo
+        // (una sola profesional) se reemplaza por la de las 3 profesionales
+        // reales en la tarea de seeders de esa ampliación.
         foreach ($dias as $dia) {
             Disponibilidad::updateOrCreate(
-                ['administradora_id' => $administradora->id, 'dia_semana' => $dia],
+                ['profesional_id' => $administradora->id, 'dia_semana' => $dia],
                 ['hora_inicio' => '09:00', 'hora_fin' => '18:00']
             );
         }

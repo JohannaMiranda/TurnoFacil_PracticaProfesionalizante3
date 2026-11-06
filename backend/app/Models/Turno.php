@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,11 +16,19 @@ use Illuminate\Validation\ValidationException;
 
 #[Fillable([
     'clienta_id',
+    'profesional_id',
     'servicio_id',
+    'combo_id',
     'fecha',
     'hora_inicio',
     'hora_fin',
     'precio_servicio',
+    'a_domicilio',
+    'direccion',
+    'servicio_ajeno',
+    'recargo_servicio_ajeno',
+    'precio_total',
+    'duracion_total',
     'estado',
     'motivo_cancelacion',
 ])]
@@ -44,6 +53,11 @@ class Turno extends Model
             // directa `where('fecha', ...)` no matchea contra un string sin hora.
             'fecha' => 'date:Y-m-d',
             'precio_servicio' => 'decimal:2',
+            'a_domicilio' => 'boolean',
+            'servicio_ajeno' => 'boolean',
+            'recargo_servicio_ajeno' => 'decimal:2',
+            'precio_total' => 'decimal:2',
+            'duracion_total' => 'integer',
             'estado' => EstadoTurno::class,
         ];
     }
@@ -51,21 +65,36 @@ class Turno extends Model
     /**
      * Inicios de turno libres para reservar un servicio en una fecha (RF-09):
      * el bloque completo cabe en una franja de atención del día y no se
-     * superpone con un turno vigente (pendiente o confirmado). El turno
-     * $excluido, si se indica, no bloquea horarios (se usa al reprogramarlo).
+     * superpone con un turno vigente (pendiente o confirmado) de la misma
+     * profesional (dos profesionales distintas sí pueden compartir horario,
+     * RF-T01). El turno $excluido, si se indica, no bloquea horarios (se usa
+     * al reprogramarlo).
+     *
+     * $profesional es opcional por ahora: hasta que el flujo de reserva
+     * ofrezca elegir profesional (ver plan de la ampliación multi-profesional,
+     * tarea "reserva"), se sigue calculando sobre todas las franjas/turnos sin
+     * filtrar por profesional, igual que antes de esta ampliación.
      *
      * @return list<string>
      */
-    public static function horariosLibres(Servicio $servicio, Carbon $fecha, ?Turno $excluido = null): array
-    {
+    public static function horariosLibres(
+        Servicio $servicio,
+        Carbon $fecha,
+        ?Turno $excluido = null,
+        ?Usuario $profesional = null,
+    ): array {
         $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
-        $duracion = $servicio->duracion_minutos;
+        $duracion = $servicio->duracion_max;
 
-        $franjas = Disponibilidad::where('dia_semana', $dia)->get(['hora_inicio', 'hora_fin']);
+        $franjas = Disponibilidad::where('dia_semana', $dia)
+            ->where('categoria', $servicio->categoria)
+            ->when($profesional, fn ($consulta) => $consulta->where('profesional_id', $profesional->id))
+            ->get(['hora_inicio', 'hora_fin']);
 
         $turnosVigentes = self::where('fecha', $fecha->toDateString())
             ->whereIn('estado', [EstadoTurno::Pendiente, EstadoTurno::Confirmado])
             ->when($excluido, fn ($consulta) => $consulta->whereKeyNot($excluido->id))
+            ->when($profesional, fn ($consulta) => $consulta->where('profesional_id', $profesional->id))
             ->get(['id', 'hora_inicio', 'hora_fin']);
 
         $minutoActual = $fecha->isToday() ? now()->hour * 60 + now()->minute : -1;
@@ -117,13 +146,19 @@ class Turno extends Model
      * Bloquea, dentro de una transacción, las franjas de disponibilidad del día de
      * semana de $fecha, para serializar entre sí las reservas, reprogramaciones y
      * cancelaciones concurrentes de esa fecha sin serializar las de otras fechas
-     * (RF-10, RF-11, RF-12).
+     * (RF-10, RF-11, RF-12). $profesional es opcional por el mismo motivo que en
+     * horariosLibres(): mientras el flujo de reserva no pida elegir profesional,
+     * bloquea las franjas de todas (comportamiento sin cambios respecto de antes
+     * de esta ampliación).
      */
-    public static function bloquearAgenda(Carbon $fecha): void
+    public static function bloquearAgenda(Carbon $fecha, ?Usuario $profesional = null): void
     {
         $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
 
-        Disponibilidad::where('dia_semana', $dia)->lockForUpdate()->get(['id']);
+        Disponibilidad::where('dia_semana', $dia)
+            ->when($profesional, fn ($consulta) => $consulta->where('profesional_id', $profesional->id))
+            ->lockForUpdate()
+            ->get(['id']);
     }
 
     /**
@@ -222,7 +257,7 @@ class Turno extends Model
             $this->update([
                 'fecha' => $nuevaFecha->toDateString(),
                 'hora_inicio' => $inicio->format('H:i'),
-                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_minutos)->format('H:i'),
+                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_max)->format('H:i'),
             ]);
         });
     }
@@ -241,5 +276,37 @@ class Turno extends Model
     public function servicio(): BelongsTo
     {
         return $this->belongsTo(Servicio::class);
+    }
+
+    /**
+     * Profesional que atiende este turno.
+     *
+     * @return BelongsTo<Usuario, $this>
+     */
+    public function profesional(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'profesional_id');
+    }
+
+    /**
+     * Combo reservado en este turno, si corresponde (RF-C04).
+     *
+     * @return BelongsTo<Combo, $this>
+     */
+    public function combo(): BelongsTo
+    {
+        return $this->belongsTo(Combo::class);
+    }
+
+    /**
+     * Servicios adicionales sumados a este turno (nail art, piedrería,
+     * retirado, a domicilio, etc. — RF-S03, RF-S06), con su precio al momento
+     * de la reserva.
+     *
+     * @return HasMany<TurnoServicio, $this>
+     */
+    public function adicionales(): HasMany
+    {
+        return $this->hasMany(TurnoServicio::class);
     }
 }
