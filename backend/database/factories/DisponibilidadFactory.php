@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\CategoriaServicio;
 use App\Enums\DiaSemana;
 use App\Models\Disponibilidad;
 use App\Models\Usuario;
@@ -20,8 +21,9 @@ class DisponibilidadFactory extends Factory
     public function definition(): array
     {
         return [
-            'administradora_id' => Usuario::factory()->administradora(),
+            'profesional_id' => Usuario::factory()->administradora(),
             'dia_semana' => fake()->randomElement(DiaSemana::cases()),
+            'categoria' => CategoriaServicio::Unas,
             'hora_inicio' => '09:00',
             'hora_fin' => '18:00',
         ];

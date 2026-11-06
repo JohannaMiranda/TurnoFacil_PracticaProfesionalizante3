@@ -74,7 +74,7 @@ class TurnoController extends Controller
                 'servicio_id' => $servicio->id,
                 'fecha' => $fecha->toDateString(),
                 'hora_inicio' => $inicio->format('H:i'),
-                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_minutos)->format('H:i'),
+                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_max)->format('H:i'),
                 'precio_servicio' => $servicio->precio,
                 'estado' => EstadoTurno::Pendiente,
             ]);
@@ -105,7 +105,11 @@ class TurnoController extends Controller
                 'fecha' => $turno->fecha->toDateString(),
                 'hora_inicio' => substr($turno->hora_inicio, 0, 5),
             ],
-            'servicio' => $servicio->only(['id', 'nombre', 'duracion_minutos']),
+            // 'duracion_minutos' expone duracion_max: por ahora el contrato con el
+            // frontend sigue siendo un único número (igual que antes de la
+            // ampliación multi-profesional); exponer el rango real queda para
+            // cuando el ABM de servicios lo necesite.
+            'servicio' => ['id' => $servicio->id, 'nombre' => $servicio->nombre, 'duracion_minutos' => $servicio->duracion_max],
             'fecha' => $fecha->toDateString(),
             'horarios' => Turno::horariosLibres($servicio, $fecha, $turno),
         ]);

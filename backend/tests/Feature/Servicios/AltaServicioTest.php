@@ -28,7 +28,8 @@ class AltaServicioTest extends TestCase
 
         $this->assertDatabaseHas('servicios', [
             'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
+            'duracion_min' => 30,
+            'duracion_max' => 30,
             'activo' => true,
         ]);
     }

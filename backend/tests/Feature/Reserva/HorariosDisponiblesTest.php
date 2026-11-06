@@ -22,7 +22,7 @@ class HorariosDisponiblesTest extends TestCase
     public function test_ofrece_los_horarios_que_caben_completos_en_la_franja(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next monday')->toDateString();
         $this->franjaLunes('09:00', '12:00');
 
@@ -39,7 +39,7 @@ class HorariosDisponiblesTest extends TestCase
     public function test_excluye_los_horarios_que_se_superponen_con_un_turno_vigente(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next monday')->toDateString();
         $this->franjaLunes('09:00', '12:00');
         Turno::factory()->create([
@@ -63,7 +63,7 @@ class HorariosDisponiblesTest extends TestCase
     public function test_un_turno_cancelado_no_bloquea_el_horario(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next monday')->toDateString();
         $this->franjaLunes('09:00', '12:00');
         Turno::factory()->create([
@@ -87,7 +87,7 @@ class HorariosDisponiblesTest extends TestCase
     public function test_un_dia_sin_franja_de_atencion_no_ofrece_horarios(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next tuesday')->toDateString();
         $this->franjaLunes('09:00', '12:00');
 
@@ -129,7 +129,7 @@ class HorariosDisponiblesTest extends TestCase
     private function franjaLunes(string $horaInicio, string $horaFin): void
     {
         Disponibilidad::create([
-            'administradora_id' => Usuario::factory()->administradora()->create()->id,
+            'profesional_id' => Usuario::factory()->administradora()->create()->id,
             'dia_semana' => 'lunes',
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,

@@ -102,7 +102,8 @@ class AdminTurnoController extends Controller
                 'fecha' => $turno->fecha->toDateString(),
                 'hora_inicio' => substr($turno->hora_inicio, 0, 5),
             ],
-            'servicio' => $servicio->only(['id', 'nombre', 'duracion_minutos']),
+            // 'duracion_minutos' expone duracion_max, ver nota en TurnoController.
+            'servicio' => ['id' => $servicio->id, 'nombre' => $servicio->nombre, 'duracion_minutos' => $servicio->duracion_max],
             'fecha' => $fecha->toDateString(),
             'horarios' => Turno::horariosLibres($servicio, $fecha, $turno),
         ]);

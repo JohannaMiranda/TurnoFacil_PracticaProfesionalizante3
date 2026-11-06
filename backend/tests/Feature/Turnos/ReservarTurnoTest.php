@@ -36,7 +36,7 @@ class ReservarTurnoTest extends TestCase
     public function test_la_clienta_reserva_un_horario_libre_como_turno_pendiente(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60, 'precio' => 2500]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60, 'precio' => 2500]);
         $this->franjaLunes('09:00', '12:00');
 
         $response = $this->actingAs($clienta)->post('/turnos', [
@@ -65,7 +65,7 @@ class ReservarTurnoTest extends TestCase
     {
         $primera = Usuario::factory()->create();
         $segunda = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $datos = ['servicio_id' => $servicio->id, 'fecha' => '2026-10-12', 'hora_inicio' => '10:00'];
 
@@ -81,7 +81,7 @@ class ReservarTurnoTest extends TestCase
     public function test_no_reserva_un_horario_que_se_superpone_con_un_turno_vigente(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $this->turnoVigente($servicio, '10:00', '10:30', EstadoTurno::Pendiente);
 
@@ -100,7 +100,7 @@ class ReservarTurnoTest extends TestCase
     public function test_un_turno_cancelado_no_impide_reservar_el_horario(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $this->turnoVigente($servicio, '10:00', '11:00', EstadoTurno::Cancelado);
 
@@ -119,7 +119,7 @@ class ReservarTurnoTest extends TestCase
     public function test_no_reserva_un_horario_ya_pasado(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
 
         $this->actingAs($clienta)->post('/turnos', [
@@ -137,7 +137,7 @@ class ReservarTurnoTest extends TestCase
     public function test_no_reserva_un_servicio_inactivo(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->inactivo()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->inactivo()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
 
         $this->actingAs($clienta)->post('/turnos', [
@@ -152,7 +152,7 @@ class ReservarTurnoTest extends TestCase
     private function franjaLunes(string $horaInicio, string $horaFin): void
     {
         Disponibilidad::create([
-            'administradora_id' => Usuario::factory()->administradora()->create()->id,
+            'profesional_id' => Usuario::factory()->administradora()->create()->id,
             'dia_semana' => 'lunes',
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,

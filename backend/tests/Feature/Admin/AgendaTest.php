@@ -110,7 +110,7 @@ class AgendaTest extends TestCase
     ): Turno {
         return Turno::factory()->create([
             'clienta_id' => Usuario::factory(),
-            'servicio_id' => Servicio::factory()->create(['duracion_minutos' => 60]),
+            'servicio_id' => Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]),
             'fecha' => $fecha,
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,

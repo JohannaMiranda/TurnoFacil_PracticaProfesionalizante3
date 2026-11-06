@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\CategoriaServicio;
 use App\Models\Servicio;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -17,9 +18,14 @@ class ServicioFactory extends Factory
      */
     public function definition(): array
     {
+        $duracion = fake()->randomElement([30, 45, 60, 90]);
+
         return [
             'nombre' => fake()->unique()->words(2, true),
-            'duracion_minutos' => fake()->randomElement([30, 45, 60, 90]),
+            'categoria' => CategoriaServicio::Unas,
+            'duracion_min' => $duracion,
+            'duracion_max' => $duracion,
+            'es_adicional' => false,
             'precio' => fake()->randomFloat(2, 1000, 15000),
             'activo' => true,
         ];

@@ -19,7 +19,8 @@ class EditarServicioTest extends TestCase
     {
         $servicio = Servicio::factory()->create([
             'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
+            'duracion_min' => 30,
+            'duracion_max' => 30,
             'precio' => 3500,
         ]);
         $administradora = Usuario::factory()->administradora()->create();
@@ -35,7 +36,8 @@ class EditarServicioTest extends TestCase
         $this->assertDatabaseHas('servicios', [
             'id' => $servicio->id,
             'nombre' => 'Esmaltado tradicional premium',
-            'duracion_minutos' => 45,
+            'duracion_min' => 45,
+            'duracion_max' => 45,
             'precio' => 4200,
         ]);
     }
@@ -47,7 +49,8 @@ class EditarServicioTest extends TestCase
     public function test_editar_un_servicio_no_afecta_los_turnos_ya_reservados(): void
     {
         $servicio = Servicio::factory()->create([
-            'duracion_minutos' => 30,
+            'duracion_min' => 30,
+            'duracion_max' => 30,
             'precio' => 3500,
         ]);
         $turno = Turno::factory()->create([
@@ -127,7 +130,7 @@ class EditarServicioTest extends TestCase
      */
     public function test_no_edita_un_servicio_con_duracion_invalida(): void
     {
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 30]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 30, 'duracion_max' => 30]);
         $administradora = Usuario::factory()->administradora()->create();
 
         $response = $this->actingAs($administradora)->put("/servicios/{$servicio->id}", [
@@ -137,7 +140,7 @@ class EditarServicioTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('duracion_minutos');
-        $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'duracion_minutos' => 30]);
+        $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'duracion_min' => 30, 'duracion_max' => 30]);
     }
 
     /**

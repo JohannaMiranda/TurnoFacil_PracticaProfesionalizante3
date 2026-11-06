@@ -19,7 +19,8 @@ class CatalogoServiciosTest extends TestCase
     {
         Servicio::factory()->create([
             'nombre' => 'Esmaltado tradicional',
-            'duracion_minutos' => 30,
+            'duracion_min' => 30,
+            'duracion_max' => 30,
             'precio' => 3500,
         ]);
         $clienta = Usuario::factory()->create();

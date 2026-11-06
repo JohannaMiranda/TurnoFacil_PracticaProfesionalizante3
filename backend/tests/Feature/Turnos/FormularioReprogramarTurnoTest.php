@@ -37,7 +37,7 @@ class FormularioReprogramarTurnoTest extends TestCase
     public function test_muestra_los_horarios_libres_de_la_fecha_actual_del_turno(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00');
 
@@ -56,7 +56,7 @@ class FormularioReprogramarTurnoTest extends TestCase
     public function test_permite_consultar_otra_fecha_por_query_string(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00');
 
@@ -76,7 +76,7 @@ class FormularioReprogramarTurnoTest extends TestCase
     public function test_usa_hoy_si_la_fecha_del_turno_ya_paso(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $this->franjaLunes('09:00', '12:00');
         $turno = $this->turnoPropio($clienta, $servicio, '2026-09-28', '09:00', '10:00');
 
@@ -91,7 +91,7 @@ class FormularioReprogramarTurnoTest extends TestCase
     public function test_no_acepta_una_fecha_pasada_por_query_string(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00');
 
         $this->actingAs($clienta)
@@ -106,7 +106,7 @@ class FormularioReprogramarTurnoTest extends TestCase
     {
         $duena = Usuario::factory()->create();
         $intrusa = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $turno = $this->turnoPropio($duena, $servicio, '2026-10-12', '10:00', '11:00');
 
         $this->actingAs($intrusa)
@@ -128,7 +128,7 @@ class FormularioReprogramarTurnoTest extends TestCase
     private function franjaLunes(string $horaInicio, string $horaFin): void
     {
         Disponibilidad::create([
-            'administradora_id' => Usuario::factory()->administradora()->create()->id,
+            'profesional_id' => Usuario::factory()->administradora()->create()->id,
             'dia_semana' => 'lunes',
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
