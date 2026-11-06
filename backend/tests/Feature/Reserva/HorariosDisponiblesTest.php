@@ -24,7 +24,7 @@ class HorariosDisponiblesTest extends TestCase
         $clienta = Usuario::factory()->create();
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next monday')->toDateString();
-        $this->franjaLunes('09:00', '12:00');
+        $this->franjaLunes('09:00', '12:00', $servicio);
 
         $this->actingAs($clienta)
             ->get("/reservar/{$servicio->id}/horarios?fecha={$fecha}")
@@ -41,9 +41,10 @@ class HorariosDisponiblesTest extends TestCase
         $clienta = Usuario::factory()->create();
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next monday')->toDateString();
-        $this->franjaLunes('09:00', '12:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
         Turno::factory()->create([
             'servicio_id' => $servicio->id,
+            'profesional_id' => $profesional->id,
             'fecha' => $fecha,
             'hora_inicio' => '10:00',
             'hora_fin' => '10:30',
@@ -65,9 +66,10 @@ class HorariosDisponiblesTest extends TestCase
         $clienta = Usuario::factory()->create();
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next monday')->toDateString();
-        $this->franjaLunes('09:00', '12:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
         Turno::factory()->create([
             'servicio_id' => $servicio->id,
+            'profesional_id' => $profesional->id,
             'fecha' => $fecha,
             'hora_inicio' => '10:00',
             'hora_fin' => '10:30',
@@ -89,7 +91,7 @@ class HorariosDisponiblesTest extends TestCase
         $clienta = Usuario::factory()->create();
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next tuesday')->toDateString();
-        $this->franjaLunes('09:00', '12:00');
+        $this->franjaLunes('09:00', '12:00', $servicio);
 
         $this->actingAs($clienta)
             ->get("/reservar/{$servicio->id}/horarios?fecha={$fecha}")
@@ -126,13 +128,19 @@ class HorariosDisponiblesTest extends TestCase
             ->assertNotFound();
     }
 
-    private function franjaLunes(string $horaInicio, string $horaFin): void
+    private function franjaLunes(string $horaInicio, string $horaFin, Servicio $servicio): Usuario
     {
+        $profesional = Usuario::factory()->profesional()->create();
+        $profesional->serviciosOfrecidos()->attach($servicio);
+
         Disponibilidad::create([
-            'profesional_id' => Usuario::factory()->administradora()->create()->id,
+            'profesional_id' => $profesional->id,
             'dia_semana' => 'lunes',
+            'categoria' => $servicio->categoria,
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
         ]);
+
+        return $profesional;
     }
 }

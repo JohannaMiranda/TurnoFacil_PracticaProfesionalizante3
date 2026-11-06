@@ -105,7 +105,7 @@ class AdminTurnoController extends Controller
             // 'duracion_minutos' expone duracion_max, ver nota en TurnoController.
             'servicio' => ['id' => $servicio->id, 'nombre' => $servicio->nombre, 'duracion_minutos' => $servicio->duracion_max],
             'fecha' => $fecha->toDateString(),
-            'horarios' => Turno::horariosLibres($servicio, $fecha, $turno),
+            'horarios' => Turno::horariosLibres($servicio, $fecha, $turno, $turno->profesional, $turno->duracion_total),
         ]);
     }
 

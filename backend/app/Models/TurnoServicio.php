@@ -13,6 +13,13 @@ class TurnoServicio extends Model
     use HasFactory;
 
     /**
+     * Nombre de tabla explícito: la pluralización automática de Eloquent
+     * daría "turno_servicios", pero la tabla se creó en singular
+     * (`turno_servicio`), igual que `profesional_servicio`.
+     */
+    protected $table = 'turno_servicio';
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

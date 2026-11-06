@@ -761,3 +761,79 @@ de especialidades/email, edición, baja lógica, listado, autorización por
 rol). Suite completa en verde (136 passed, 653 assertions, +10 respecto de
 la tarea anterior). `npm run build` sin errores y `vendor/bin/pint --dirty`
 sin hallazgos.
+
+## Ampliación multi-profesional — reserva: elegir profesional, adicionales, a domicilio, servicio ajeno (rama `feature/profesionales-reserva`)
+
+**Fecha:** 06/11/2026
+
+### Contenido de la tarea
+
+- `HorarioDisponibleController@index` ahora acepta `profesional_id` opcional;
+  sin él, es "cualquiera disponible" (RF-R02): se calcula la **unión** de los
+  horarios libres de todas las profesionales que ofrecen el servicio. También
+  expone `adicionalesDisponibles` (servicios `es_adicional = true` de la
+  misma categoría) para que la clienta los marque antes de reservar.
+- `TurnoController@store` recibe `profesional_id` (opcional), `adicionales[]`,
+  `a_domicilio`/`direccion` y `servicio_ajeno`/`recargo_servicio_ajeno`;
+  calcula `precio_total` y `duracion_total` (principal + adicionales +
+  recargo) y crea una fila en `turno_servicio` por cada adicional. Con
+  "cualquiera disponible", prueba cada profesional candidata en orden y
+  asigna la primera libre en ese horario exacto, dentro de la misma
+  transacción con lock (RF-T01 a RF-T03).
+- `Turno::horariosLibres()`/`bloquearAgenda()` y `reprogramarA()` ahora usan
+  siempre la profesional y la duración real (`duracion_total`) del turno al
+  reprogramar, en vez de ignorarlas como hacían con el parámetro opcional de
+  la tarea 1.
+- `Reserva/Horarios.vue`: selector de profesional ("cualquiera disponible" +
+  cada una elegible), checkboxes de adicionales, a domicilio y servicio
+  ajeno, con un resumen de precio/duración estimados calculado en el cliente
+  (no valida disponibilidad por sí solo — eso lo hace el servidor).
+
+### Bug encontrado: `Rule::exists()->where('columna', false)` no filtra nada
+
+`Rule::exists('servicios', 'id')->where('es_adicional', false)` dejaba pasar
+**cualquier** `servicio_id`, incluidos los que no existían. Causa: la regla
+`exists` de Laravel se serializa como string (`exists:tabla,columna,col,"valor"`),
+y `(string) false` es `""`, no `"0"` — la comparación generada terminaba
+siendo `WHERE es_adicional = ''`, que nunca matchea una columna boolean
+(guardada como `0`/`1`). Se corrigió pasando `0` en vez de `false`. Con
+`true` no pasa (`(string) true` es `"1"`), por eso no se había notado antes
+en el resto del código. Lección para el resto de la ampliación: nunca pasar
+un booleano literal a `Rule::exists()->where()`; usar `0`/`1`.
+
+### Bug encontrado: `TurnoServicio` apuntaba a una tabla que no existe
+
+El modelo `TurnoServicio` (de la tarea 1) no declaraba `$table`, así que
+Eloquent asumía la pluralización automática (`turno_servicios`), pero la
+migración creó la tabla en singular (`turno_servicio`, mismo criterio que
+`profesional_servicio`/`profesional_especialidad`). Cualquier reserva con
+adicionales fallaba silenciosamente (la transacción completa se revertía,
+incluido el `Turno::create()` ya hecho) con "no such table: turno_servicios".
+Se corrigió agregando `protected $table = 'turno_servicio';` al modelo.
+
+### Decisión: la grilla de horarios no se recalcula al tocar los adicionales
+
+`Turno::horariosLibres()` para mostrar la grilla sigue usando solo la
+duración del servicio principal (no la de los adicionales, que la clienta
+puede tocar después de ver la grilla); la duración real (principal +
+adicionales) solo se valida en el servidor al confirmar la reserva, dentro
+de la transacción. Es una limitación de UX conocida y deliberada por tiempo:
+un horario que se muestra como libre podría, en un caso límite, no serlo ya
+una vez sumados los adicionales (la reserva se rechaza igual, con el mensaje
+de "horario ya no disponible", nunca se crea un turno inconsistente — solo
+hay que volver a intentar con otro horario). Una versión futura podría
+recalcular la grilla por AJAX cada vez que cambian los adicionales elegidos.
+
+### Verificación
+
+Tests nuevos/actualizados en `tests/Feature/Turnos/ReservarTurnoTest.php`
+(dos profesionales distintas a la misma hora, "cualquiera disponible",
+precio/duración con adicionales, rechazo por profesional que no ofrece el
+servicio) y en los tests de reprogramar/cancelar/horarios que dependían del
+supuesto de una sola profesional implícita (`ReprogramarTurnoTest`,
+`FormularioReprogramarTurnoTest`, `CancelarTurnoTest`,
+`Admin/GestionTurnosTest`, `Reserva/HorariosDisponiblesTest`), adaptados para
+crear una profesional real con `profesional_servicio` en vez de una
+administradora suelta. Suite completa en verde (140 passed, 673 assertions).
+`npm run build` sin errores y `vendor/bin/pint --dirty` sin hallazgos (con un
+auto-fix de orden de imports en `HorarioDisponibleController`).
