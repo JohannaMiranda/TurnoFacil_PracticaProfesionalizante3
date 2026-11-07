@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CategoriaServicio;
+use App\Models\Combo;
 use App\Models\Servicio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,10 @@ class ServicioController extends Controller
             'servicios' => Servicio::where('activo', true)
                 ->orderBy('nombre')
                 ->get(['id', 'nombre', 'categoria', 'duracion_min', 'duracion_max', 'es_adicional', 'precio']),
+            // RF-C04: la clienta puede elegir un combo en vez de servicios sueltos.
+            'combos' => Combo::where('activo', true)
+                ->orderBy('nombre')
+                ->get(['id', 'nombre', 'precio', 'duracion_minutos']),
         ]);
     }
 

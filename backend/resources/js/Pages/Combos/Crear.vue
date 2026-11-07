@@ -1,0 +1,75 @@
+<script setup>
+import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+
+const props = defineProps({
+    servicios: Array,
+});
+
+const categorias = [
+    { value: 'unas', label: 'Uñas' },
+    { value: 'pestanas_cejas', label: 'Pestañas y cejas' },
+];
+
+const form = useForm({
+    nombre: '',
+    servicios: [],
+});
+
+function serviciosDeCategoria(categoria) {
+    return props.servicios.filter((servicio) => servicio.categoria === categoria);
+}
+
+// Vista previa informativa (RF-C02): el precio real lo calcula el servidor.
+const precioEstimado = computed(() => {
+    const elegidos = props.servicios.filter((servicio) => form.servicios.includes(servicio.id));
+
+    return Math.round(elegidos.reduce((total, servicio) => total + Number(servicio.precio), 0) * 0.8);
+});
+
+function submit() {
+    form.post('/combos');
+}
+</script>
+
+<template>
+    <AuthenticatedLayout>
+        <div class="flex flex-col items-center justify-center gap-6 p-6">
+            <h1 class="text-2xl font-semibold">Nuevo combo — TurnoFácil</h1>
+
+            <form class="flex w-full max-w-sm flex-col gap-4" @submit.prevent="submit">
+                <div>
+                    <label for="nombre" class="mb-1 block text-sm text-gray-700">Nombre</label>
+                    <input id="nombre" v-model="form.nombre" type="text" class="w-full rounded border border-gray-300 px-3 py-2" />
+                    <p v-if="form.errors.nombre" class="mt-1 text-sm text-red-600">{{ form.errors.nombre }}</p>
+                </div>
+
+                <fieldset v-for="categoria in categorias" :key="categoria.value">
+                    <legend class="mb-1 block text-sm text-gray-700">{{ categoria.label }}</legend>
+                    <label
+                        v-for="servicio in serviciosDeCategoria(categoria.value)"
+                        :key="servicio.id"
+                        class="flex items-center gap-2"
+                    >
+                        <input v-model="form.servicios" type="checkbox" :value="servicio.id" />
+                        {{ servicio.nombre }} (${{ servicio.precio }})
+                    </label>
+                </fieldset>
+                <p v-if="form.errors.servicios" class="text-sm text-red-600">{{ form.errors.servicios }}</p>
+
+                <p class="text-gray-700">
+                    Precio estimado (suma menos 20 %): ${{ precioEstimado }} · Duración fija: 120 min
+                </p>
+
+                <button
+                    type="submit"
+                    :disabled="form.processing"
+                    class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
+                >
+                    Guardar combo
+                </button>
+            </form>
+        </div>
+    </AuthenticatedLayout>
+</template>

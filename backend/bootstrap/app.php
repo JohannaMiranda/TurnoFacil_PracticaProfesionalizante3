@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsAdministradora;
+use App\Http\Middleware\EnsureUserManagesCombos;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'administradora' => EnsureUserIsAdministradora::class,
+            'gestiona_combos' => EnsureUserManagesCombos::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

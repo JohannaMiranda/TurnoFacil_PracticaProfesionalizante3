@@ -303,6 +303,28 @@ profesional dada de baja (`activo = false`) se sigue listando (atenuada, sin
 botón de baja) para no perder su historial, pero no aparece al elegir
 profesional en la reserva (RF-M04).
 
+### 3.7. Combos (`Combos/Index`, `Crear`, `Editar` — Sprint 6)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Profesionales][Combos][Agenda][...]   |
++--------------------------------------------------+
+| Combos                              [Nuevo combo] |
+|                                                    |
+|  Manos y pestañas - Soft gel + Lifting            |
+|  120 min · $44.000                 [Editar][Baja] |
++--------------------------------------------------+
+```
+RF-C01, RF-C02. El formulario pide nombre y los servicios (checkboxes
+agrupados por categoría, mínimo 2); el precio (suma menos 20 %) y la
+duración (120 min fija) los calcula el servidor, se muestran como vista
+previa informativa. Accesible también para las profesionales (RF-C01), no
+solo para la administradora. La clienta ve los combos activos en el mismo
+catálogo que los servicios sueltos (`Servicios/Catalogo`), con su propio
+flujo de horarios (`Reserva/HorariosCombo`, análogo a `Reserva/Horarios`
+pero sin adicionales/a domicilio/servicio ajeno, que no están previstos
+para combos).
+
 ## 4. Componentes reutilizables entre vistas
 
 Conforme a la estructura de carpetas de `04_arquitectura.md` (sección 4,
@@ -332,6 +354,7 @@ implementan como componentes Vue reutilizables, sin lógica de datos propia
 | Clientas e historial | RF-15 |
 | Resumen de actividad | RF-17 |
 | Profesionales (Sprint 6) | RF-M01 a RF-M05 |
+| Combos (Sprint 6) | RF-C01 a RF-C06 |
 
 ## 6. Próximos pasos
 
