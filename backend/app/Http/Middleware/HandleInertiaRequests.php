@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Rol;
+use App\Models\Mensaje;
+use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -43,6 +46,25 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'exito' => fn () => $request->session()->get('exito'),
             ],
+            'chat' => [
+                'noLeidos' => fn () => $this->mensajesNoLeidos($request->user()),
+            ],
         ];
+    }
+
+    /**
+     * Mensajes del chat interno posteriores a la última vez que esta
+     * usuaria lo vio, sin contar los suyos propios (RF-CH02). Siempre 0 para
+     * una clienta, que no tiene acceso al chat.
+     */
+    private function mensajesNoLeidos(?Usuario $usuario): int
+    {
+        if (! $usuario || ! in_array($usuario->rol, [Rol::Administradora, Rol::Profesional], true)) {
+            return 0;
+        }
+
+        return Mensaje::where('usuario_id', '!=', $usuario->id)
+            ->when($usuario->chat_visto_en, fn ($consulta) => $consulta->where('created_at', '>', $usuario->chat_visto_en))
+            ->count();
     }
 }

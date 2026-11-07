@@ -7,6 +7,13 @@ funcionales definidos en [`requerimientos.md`](./requerimientos.md). El modelo
 sostiene los dos roles descriptos en [`roles-y-permisos.md`](./roles-y-permisos.md)
 y el alcance fijado en [`02_anteproyecto.md`](./02_anteproyecto.md).
 
+**Nota (Sprint 6, ampliación multi-profesional)**: las secciones 1 a 8 son el
+diseño original del Sprint 2, con una única profesional (la administradora). La
+sección 9 documenta los cambios reales introducidos para soportar varias
+profesionales — es la que vale para el estado actual del modelo, igual que
+`diseno-api.md` separa su diseño preliminar de su "estado real de
+implementación".
+
 ## 1. Entidades del modelo
 
 El sistema se modela con cuatro entidades propias, más las tablas de
@@ -226,3 +233,186 @@ pendiente) y de las migraciones de Laravel que se implementarán a partir del
 Sprint 3. Cualquier cambio de alcance que afecte a estas entidades se registrará,
 como el resto de los requerimientos, en la sección "Historial de cambios de
 alcance" de [`requerimientos.md`](./requerimientos.md).
+
+## 9. Ampliación multi-profesional (Sprint 6)
+
+El negocio pasa de una única profesional (la administradora) a varias
+profesionales (manicuristas y/o lashistas), cada una con su propia
+disponibilidad, sus propios servicios ofrecidos y su propia agenda. Detalle
+completo de la motivación y de los requerimientos en el documento de la
+usuaria y en `docs/decisiones.md` ("Ampliación multi-profesional").
+
+### 9.1. Cambios en entidades existentes
+
+- **`usuarios`**: nuevo caso `profesional` en el enum `rol` (junto a
+  `administradora` y `clienta`); nueva columna `activo` (boolean, default
+  `true`) para la baja lógica de una profesional (conserva su historial de
+  turnos). **Se usa la misma tabla única, no una tabla `profesionales`
+  separada** — ver la decisión y su justificación en `docs/decisiones.md`.
+- **`servicios`**: nueva columna `categoria` (enum `unas` | `pestanas_cejas`,
+  default `unas`); nueva columna `es_adicional` (boolean, default `false`);
+  `duracion_minutos` se reemplaza por `duracion_min` y `duracion_max` (la
+  duración real es un rango, p. ej. "45 a 60 minutos"; la agenda bloquea el
+  máximo del rango).
+- **`disponibilidades`**: `administradora_id` se renombra a `profesional_id`
+  (mismo FK a `usuarios`, generalizado a cualquier rol `profesional`); nueva
+  columna `categoria` (enum, default `unas`) — cada franja es de una sola
+  categoría, no mixta; nueva columna `permite_combo_mixto` (boolean, default
+  `false`) para los días que admiten un combo que mezcla ambas categorías;
+  nueva columna `solo_combos` (boolean, default `false`) para los días que no
+  ofrecen servicios sueltos, solo combos (lunes y miércoles en el horario
+  real de las profesionales — ver `docs/decisiones.md`).
+- **`turnos`**: nuevas columnas `profesional_id` (FK a `usuarios`, nullable a
+  nivel de esquema — ver nota de migración abajo), `combo_id` (FK a `combos`,
+  nullable), `a_domicilio` (boolean), `direccion` (string, nullable),
+  `servicio_ajeno` (boolean), `recargo_servicio_ajeno` (decimal, nullable),
+  `precio_total` (decimal, nullable) y `duracion_total` (int, nullable). El
+  índice `(fecha, hora_inicio)` se reemplaza por `(profesional_id, fecha,
+  hora_inicio)` — sigue siendo un índice de soporte de consulta, no un
+  `UNIQUE`: un turno cancelado no debe impedir reservar el mismo horario de
+  nuevo, así que la exclusividad real sigue validándose en la transacción de
+  la capa de servicios (igual que antes de esta ampliación).
+
+### 9.2. Entidades nuevas
+
+- **`profesional_especialidad`**: qué categorías atiende cada profesional
+  (`usuario_id`, `categoria`). Una profesional puede tener una o las dos
+  (caso real: Doris Miranda, manicurista y lashista).
+- **`profesional_servicio`**: qué servicios del catálogo ofrece cada
+  profesional (no todas ofrecen lo mismo).
+- **`combos`**: agrupa varios servicios en un turno con duración fija (120
+  minutos) y precio propio (suma de sus servicios menos 20 %, calculado y
+  guardado, no derivado en cada consulta — mismo principio que
+  `turnos.precio_servicio`). Columnas: `id`, `nombre`, `precio`,
+  `duracion_minutos`, `activo`, `creado_por` (FK a `usuarios`).
+- **`combo_servicio`**: qué servicios incluye cada combo.
+- **`turno_servicio`**: adicionales de un turno (nail art, piedrería,
+  retirado, a domicilio, etc.), con el precio de cada uno al momento de la
+  reserva. El servicio principal sigue en `turnos.servicio_id`/
+  `precio_servicio`, no se duplica aquí. Nueva columna `profesional_id` (FK a
+  `usuarios`, nullable): qué profesional hizo ese servicio puntual —
+  necesario para un combo mixto (ver sección 9.1), donde dos profesionales
+  atienden categorías distintas de un mismo turno y no entran en la única FK
+  `turnos.profesional_id`; para un adicional de un servicio suelto o un combo
+  de una sola categoría, coincide con `turnos.profesional_id`.
+
+### 9.3. Nota de migración: `turnos.profesional_id` nullable
+
+A diferencia de las demás columnas nuevas obligatorias en la práctica,
+`turnos.profesional_id` queda **nullable a nivel de esquema**: cuando corre la
+migración todavía no existe ninguna fila con rol `profesional` a la cual
+asignarle los turnos que ya existan en una base de desarrollo (se siembran en
+la tarea siguiente del plan de la ampliación). Es el mismo patrón que
+`docs/requerimientos.md` ya documenta para "una única administradora por
+instalación" (sección 4.1 de este documento): una regla de negocio que no se
+garantiza con una restricción de base de datos sino con la aplicación (todo
+turno nuevo lo exige en la validación del controlador) y, en este caso
+puntual, con el seeder de profesionales que completa los turnos viejos.
+
+### 9.4. Diagrama entidad-relación actualizado
+
+```mermaid
+erDiagram
+    USUARIOS ||--o{ DISPONIBILIDADES : "define (rol profesional)"
+    USUARIOS ||--o{ TURNOS : "reserva (rol clienta)"
+    USUARIOS ||--o{ TURNOS : "atiende (rol profesional)"
+    USUARIOS ||--o{ PROFESIONAL_ESPECIALIDAD : "tiene"
+    USUARIOS }o--o{ SERVICIOS : "ofrece (profesional_servicio)"
+    SERVICIOS ||--o{ TURNOS : "se presta en (principal)"
+    SERVICIOS }o--o{ TURNOS : "se suma a (turno_servicio, adicional)"
+    COMBOS }o--o{ SERVICIOS : "incluye (combo_servicio)"
+    COMBOS ||--o{ TURNOS : "se reserva en"
+
+    USUARIOS {
+        bigint id PK
+        string nombre
+        string apellido
+        string email UK
+        string telefono
+        string password
+        enum rol
+        boolean activo
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PROFESIONAL_ESPECIALIDAD {
+        bigint id PK
+        bigint usuario_id FK
+        enum categoria
+    }
+
+    DISPONIBILIDADES {
+        bigint id PK
+        bigint profesional_id FK
+        enum dia_semana
+        enum categoria
+        boolean permite_combo_mixto
+        boolean solo_combos
+        time hora_inicio
+        time hora_fin
+    }
+
+    SERVICIOS {
+        bigint id PK
+        string nombre UK
+        enum categoria
+        int duracion_min
+        int duracion_max
+        boolean es_adicional
+        decimal precio
+        boolean activo
+    }
+
+    COMBOS {
+        bigint id PK
+        string nombre UK
+        decimal precio
+        int duracion_minutos
+        boolean activo
+        bigint creado_por FK
+    }
+
+    TURNOS {
+        bigint id PK
+        bigint clienta_id FK
+        bigint profesional_id FK
+        bigint servicio_id FK
+        bigint combo_id FK
+        date fecha
+        time hora_inicio
+        time hora_fin
+        decimal precio_servicio
+        boolean a_domicilio
+        string direccion
+        boolean servicio_ajeno
+        decimal recargo_servicio_ajeno
+        decimal precio_total
+        int duracion_total
+        enum estado
+        string motivo_cancelacion
+    }
+
+    USUARIOS ||--o{ MENSAJES : "escribe"
+
+    MENSAJES {
+        bigint id PK
+        bigint usuario_id FK
+        text texto
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+### 9.5. Chat interno (Sprint 6)
+
+Chat entre administradora y profesionales para acordar combos y precios
+antes de cargarlos — un único grupo, sin conversaciones privadas entre dos
+personas; una clienta no tiene acceso (RF-CH01).
+
+- **`mensajes`** (nueva): `usuario_id` (FK a `usuarios`, quien escribe),
+  `texto`, timestamps. El chat no modifica precios ni combos directamente —
+  son datos de referencia que la administradora lee y carga a mano después.
+- **`usuarios`**: nueva columna `chat_visto_en` (timestamp, nullable) —
+  cuándo vio esta usuaria el chat por última vez, para el indicador de
+  mensajes no leídos (RF-CH02). `null` significa que nunca lo visitó.

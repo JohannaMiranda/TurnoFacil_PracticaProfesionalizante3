@@ -22,9 +22,9 @@ class HorariosDisponiblesTest extends TestCase
     public function test_ofrece_los_horarios_que_caben_completos_en_la_franja(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next monday')->toDateString();
-        $this->franjaLunes('09:00', '12:00');
+        $this->franjaLunes('09:00', '12:00', $servicio);
 
         $this->actingAs($clienta)
             ->get("/reservar/{$servicio->id}/horarios?fecha={$fecha}")
@@ -39,11 +39,12 @@ class HorariosDisponiblesTest extends TestCase
     public function test_excluye_los_horarios_que_se_superponen_con_un_turno_vigente(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next monday')->toDateString();
-        $this->franjaLunes('09:00', '12:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
         Turno::factory()->create([
             'servicio_id' => $servicio->id,
+            'profesional_id' => $profesional->id,
             'fecha' => $fecha,
             'hora_inicio' => '10:00',
             'hora_fin' => '10:30',
@@ -63,11 +64,12 @@ class HorariosDisponiblesTest extends TestCase
     public function test_un_turno_cancelado_no_bloquea_el_horario(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next monday')->toDateString();
-        $this->franjaLunes('09:00', '12:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
         Turno::factory()->create([
             'servicio_id' => $servicio->id,
+            'profesional_id' => $profesional->id,
             'fecha' => $fecha,
             'hora_inicio' => '10:00',
             'hora_fin' => '10:30',
@@ -87,9 +89,9 @@ class HorariosDisponiblesTest extends TestCase
     public function test_un_dia_sin_franja_de_atencion_no_ofrece_horarios(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
         $fecha = Carbon::parse('next tuesday')->toDateString();
-        $this->franjaLunes('09:00', '12:00');
+        $this->franjaLunes('09:00', '12:00', $servicio);
 
         $this->actingAs($clienta)
             ->get("/reservar/{$servicio->id}/horarios?fecha={$fecha}")
@@ -126,13 +128,38 @@ class HorariosDisponiblesTest extends TestCase
             ->assertNotFound();
     }
 
-    private function franjaLunes(string $horaInicio, string $horaFin): void
+    /**
+     * Ampliación: un día marcado "solo combos" no ofrece horarios para
+     * servicios sueltos, aunque la franja de atención exista.
+     */
+    public function test_un_dia_solo_combos_no_ofrece_horarios_para_servicios_sueltos(): void
     {
+        $clienta = Usuario::factory()->create();
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
+        $fecha = Carbon::parse('next monday')->toDateString();
+        $this->franjaLunes('09:00', '12:00', $servicio, soloCombos: true);
+
+        $this->actingAs($clienta)
+            ->get("/reservar/{$servicio->id}/horarios?fecha={$fecha}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Reserva/Horarios')
+                ->where('horarios', []));
+    }
+
+    private function franjaLunes(string $horaInicio, string $horaFin, Servicio $servicio, bool $soloCombos = false): Usuario
+    {
+        $profesional = Usuario::factory()->profesional()->create();
+        $profesional->serviciosOfrecidos()->attach($servicio);
+
         Disponibilidad::create([
-            'administradora_id' => Usuario::factory()->administradora()->create()->id,
+            'profesional_id' => $profesional->id,
             'dia_semana' => 'lunes',
+            'categoria' => $servicio->categoria,
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
+            'solo_combos' => $soloCombos,
         ]);
+
+        return $profesional;
     }
 }

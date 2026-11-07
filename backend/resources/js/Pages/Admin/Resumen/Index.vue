@@ -8,6 +8,7 @@ const props = defineProps({
     turnosPorEstado: Object,
     serviciosMasSolicitados: Array,
     ingresoEstimado: String,
+    resumenPorProfesional: Array,
 });
 
 const etiquetasEstado = {
@@ -68,6 +69,18 @@ function cambiarRango(event) {
                         Ingreso estimado del período: <span class="font-semibold">${{ ingresoEstimado }}</span>
                     </h2>
                     <p class="text-sm text-gray-600">Suma del precio de los turnos atendidos en el rango seleccionado.</p>
+                </section>
+
+                <section>
+                    <h2 class="mb-2 font-medium">Por profesional</h2>
+                    <p v-if="resumenPorProfesional.length === 0" class="text-sm text-gray-600">
+                        No hay profesionales activas.
+                    </p>
+                    <ul v-else class="flex flex-col gap-1 text-sm">
+                        <li v-for="item in resumenPorProfesional" :key="item.profesional_id">
+                            {{ item.profesional }}: {{ item.cantidad }} turnos · ${{ item.ingresoEstimado }}
+                        </li>
+                    </ul>
                 </section>
             </div>
         </div>

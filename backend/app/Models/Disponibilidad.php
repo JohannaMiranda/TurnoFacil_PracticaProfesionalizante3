@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\CategoriaServicio;
 use App\Enums\DiaSemana;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['administradora_id', 'dia_semana', 'hora_inicio', 'hora_fin'])]
+#[Fillable(['profesional_id', 'dia_semana', 'hora_inicio', 'hora_fin', 'categoria', 'permite_combo_mixto', 'solo_combos'])]
 class Disponibilidad extends Model
 {
     use HasFactory;
@@ -26,14 +27,17 @@ class Disponibilidad extends Model
     {
         return [
             'dia_semana' => DiaSemana::class,
+            'categoria' => CategoriaServicio::class,
+            'permite_combo_mixto' => 'boolean',
+            'solo_combos' => 'boolean',
         ];
     }
 
     /**
      * @return BelongsTo<Usuario, $this>
      */
-    public function administradora(): BelongsTo
+    public function profesional(): BelongsTo
     {
-        return $this->belongsTo(Usuario::class, 'administradora_id');
+        return $this->belongsTo(Usuario::class, 'profesional_id');
     }
 }

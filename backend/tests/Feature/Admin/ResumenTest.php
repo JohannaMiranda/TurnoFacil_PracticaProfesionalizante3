@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\EstadoTurno;
+use App\Models\Combo;
 use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\Usuario;
@@ -115,6 +116,73 @@ class ResumenTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('ingresoEstimado', '13000.00'));
     }
 
+    /**
+     * RF-A02: el resumen desglosa cantidad e ingreso estimado por profesional activa.
+     */
+    public function test_desglosa_cantidad_e_ingreso_por_profesional(): void
+    {
+        $profesionalA = Usuario::factory()->profesional()->create(['nombre' => 'Cynthia', 'apellido' => 'Miranda']);
+        $profesionalB = Usuario::factory()->profesional()->create(['nombre' => 'Doris', 'apellido' => 'Miranda']);
+        $servicio = Servicio::factory()->create();
+
+        $this->turno($servicio, '2026-10-05', EstadoTurno::Atendido, 10000, $profesionalA);
+        $this->turno($servicio, '2026-10-06', EstadoTurno::Pendiente, 10000, $profesionalA);
+        $this->turno($servicio, '2026-10-07', EstadoTurno::Atendido, 5000, $profesionalB);
+
+        $this->actingAs($this->administradora())
+            ->get('/admin/resumen?desde=2026-10-01&hasta=2026-10-16')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('resumenPorProfesional.0.profesional', 'Cynthia Miranda')
+                ->where('resumenPorProfesional.0.cantidad', 2)
+                ->where('resumenPorProfesional.0.ingresoEstimado', '10000.00')
+                ->where('resumenPorProfesional.1.profesional', 'Doris Miranda')
+                ->where('resumenPorProfesional.1.cantidad', 1)
+                ->where('resumenPorProfesional.1.ingresoEstimado', '5000.00'));
+    }
+
+    /**
+     * RF-A02/RF-C06: en un combo mixto, el desglose cuenta el turno para las
+     * dos profesionales, no solo para la que quedó como `profesional_id`.
+     */
+    public function test_el_desglose_por_profesional_incluye_combos_mixtos_para_las_dos(): void
+    {
+        $administradora = $this->administradora();
+        $servicioUnas = Servicio::factory()->create(['categoria' => 'unas']);
+        $servicioPestanas = Servicio::factory()->create(['categoria' => 'pestanas_cejas']);
+        $combo = Combo::create([
+            'nombre' => 'Combo mixto', 'precio' => 24000, 'duracion_minutos' => 120,
+            'activo' => true, 'creado_por' => $administradora->id,
+        ]);
+        $combo->servicios()->sync([$servicioUnas->id, $servicioPestanas->id]);
+
+        $profUnas = Usuario::factory()->profesional()->create();
+        $profPestanas = Usuario::factory()->profesional()->create();
+
+        $turno = Turno::factory()->create([
+            'clienta_id' => Usuario::factory(),
+            'profesional_id' => $profUnas->id,
+            'servicio_id' => $servicioUnas->id,
+            'combo_id' => $combo->id,
+            'fecha' => '2026-10-05',
+            'hora_inicio' => '08:00',
+            'hora_fin' => '10:00',
+            'duracion_total' => 120,
+            'precio_total' => 24000,
+            'estado' => EstadoTurno::Atendido,
+        ]);
+        $turno->adicionales()->create(['servicio_id' => $servicioUnas->id, 'profesional_id' => $profUnas->id, 'precio' => 10000]);
+        $turno->adicionales()->create(['servicio_id' => $servicioPestanas->id, 'profesional_id' => $profPestanas->id, 'precio' => 14000]);
+
+        $respuesta = $this->actingAs($administradora)
+            ->get('/admin/resumen?desde=2026-10-01&hasta=2026-10-16');
+
+        $respuesta->assertInertia(fn (Assert $page) => $page
+            ->where('resumenPorProfesional.0.cantidad', 1)
+            ->where('resumenPorProfesional.0.ingresoEstimado', '24000.00')
+            ->where('resumenPorProfesional.1.cantidad', 1)
+            ->where('resumenPorProfesional.1.ingresoEstimado', '24000.00'));
+    }
+
     public function test_una_clienta_no_puede_ver_el_resumen(): void
     {
         $this->actingAs(Usuario::factory()->create())
@@ -132,14 +200,18 @@ class ResumenTest extends TestCase
         return Usuario::factory()->administradora()->create();
     }
 
-    private function turno(Servicio $servicio, string $fecha, EstadoTurno $estado, float $precio): Turno
+    private function turno(Servicio $servicio, string $fecha, EstadoTurno $estado, float $precio, ?Usuario $profesional = null): Turno
     {
         return Turno::factory()->create([
             'clienta_id' => Usuario::factory(),
+            'profesional_id' => $profesional?->id,
             'servicio_id' => $servicio->id,
             'fecha' => $fecha,
             'estado' => $estado,
             'precio_servicio' => $precio,
+            // El resumen suma precio_total (no precio_servicio): es el que
+            // incluye adicionales, a domicilio o el precio fijo de un combo.
+            'precio_total' => $precio,
         ]);
     }
 }

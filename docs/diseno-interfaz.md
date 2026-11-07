@@ -10,6 +10,11 @@ provienen de las entidades definidas en
 (estructura y contenido, no estilo visual final): el estilo se resuelve con
 Tailwind CSS al implementar (ver [`stack.md`](./stack.md)).
 
+**Nota (Sprint 6, ampliación multi-profesional)**: se agrega un tercer rol,
+Profesional, que atiende turnos con su propia agenda (antes lo hacía la
+administradora). El mapa de navegación y la sección 3 se actualizan a
+continuación (sección 3.6) sin rehacer el diagrama original completo.
+
 ## 1. Mapa de navegación por rol
 
 ```mermaid
@@ -20,9 +25,10 @@ flowchart TD
     Registro -->|cuenta creada, sesión iniciada| Catalogo
     Login -->|rol = clienta| Catalogo[Catálogo de servicios<br/>RF-07]
     Login -->|rol = administradora| Agenda[Agenda<br/>RF-14]
+    Login -->|rol = profesional| AgendaPropia[Agenda propia<br/>RF-P01]
 
     subgraph Clienta [Navegación — Clienta]
-        Catalogo -->|elige servicio| Horarios[Horarios disponibles<br/>RF-09]
+        Catalogo -->|elige servicio y profesional| Horarios[Horarios disponibles<br/>RF-09, RF-R01 a RF-R03]
         Horarios -->|elige horario y confirma| Reserva{Reserva creada<br/>RF-10}
         Reserva --> MisTurnos[Mis turnos<br/>RF-16]
         Catalogo --> MisTurnos
@@ -34,15 +40,21 @@ flowchart TD
 
     subgraph Administradora [Navegación — Administradora]
         Agenda -->|confirmar / atender / cancelar turno| Agenda
-        Agenda --> Servicios[Gestión de servicios<br/>RF-04 a RF-06]
+        Agenda --> Profesionales[Gestión de profesionales<br/>RF-M01 a RF-M05]
+        Agenda --> Servicios[Gestión de servicios<br/>RF-04 a RF-06, RF-S01]
         Agenda --> Disponibilidad[Disponibilidad horaria<br/>RF-08]
         Agenda --> Clientas[Listado de clientas<br/>RF-15]
         Clientas -->|ver historial| HistorialClienta[Historial de la clienta<br/>RF-15]
-        Agenda --> Resumen[Resumen de actividad<br/>RF-17]
+        Agenda --> Resumen[Resumen de actividad<br/>RF-17, RF-A02]
+    end
+
+    subgraph Profesional [Navegación — Profesional]
+        AgendaPropia -->|confirmar / atender / cancelar / reprogramar turno propio| AgendaPropia
     end
 
     MisTurnos -.->|Cerrar sesión, RF-03| Login
     Agenda -.->|Cerrar sesión, RF-03| Login
+    AgendaPropia -.->|Cerrar sesión, RF-03| Login
 ```
 
 El menú de navegación (layout compartido, ver `resources/js/Layouts/` en
@@ -160,22 +172,25 @@ mensaje explicativo) si ya no queda la anticipación mínima de 2 horas.
 | TurnoFácil [Agenda][Servicios][Disponibilidad]    |
 |            [Clientas][Resumen]         [Salir]    |  <- menú administradora
 +--------------------------------------------------+
+| Profesional: [ Todas ▾ ]                          |  <- filtro, Sprint 6
 | Agenda — semana del 14/09 al 20/09                |
 |                                                    |
 |  Lunes 14/09                                      |
-|   09:00  María Gómez · Manicura clásica ·Confirmado|
+|   09:00  María Gómez · Manicura clásica · Cynthia ·Confirmado|
 |              ( Atender )        ( Cancelar )      |
-|   10:00  Ana Ruiz · Esmaltado semiperm. · Pendiente|
+|   10:00  Ana Ruiz · Esmaltado semiperm. · Doris · Pendiente|
 |              ( Confirmar )      ( Cancelar )      |
 |                                                    |
 |  Martes 15/09                                     |
-|   14:30  Lucía Paz · Manicura clásica · Cancelado |
+|   14:30  Lucía Paz · Manicura clásica · Cynthia · Cancelado |
 |   (turno cancelado: se muestra tachado, no oculto)|
 +--------------------------------------------------+
 ```
-RF-13, RF-14. Los botones de acción cambian según el estado del turno
-(`pendiente → confirmado → atendido`, o `→ cancelado`), respetando la máquina de
-estados de `03_modelo_de_datos.md` (sección 5).
+RF-13, RF-14, RF-A01, RF-A03. Los botones de acción cambian según el estado
+del turno (`pendiente → confirmado → atendido`, o `→ cancelado`),
+respetando la máquina de estados de `03_modelo_de_datos.md` (sección 5). El
+filtro "Profesional" (Sprint 6) acota la lista a los turnos de una sola —
+incluidos los de un combo mixto donde atiende la otra categoría (RF-C06).
 
 ### 3.2. Gestión de servicios (`Admin/Servicios/Index`)
 
@@ -259,13 +274,138 @@ antiguo.
 |    2. Manicura clásica (9)                        |
 |                                                    |
 |  Ingreso estimado del período: $164.000           |
-|  (suma de precio_servicio de turnos "atendido")   |
+|  (suma de precio_total de turnos "atendido")      |
+|                                                    |
+|  Por profesional (Sprint 6):                      |
+|    Cynthia Miranda: 12 turnos · $96.000           |
+|    Doris Miranda: 10 turnos · $68.000             |
 +--------------------------------------------------+
 ```
-RF-17. El ingreso estimado solo suma turnos en estado `atendido`, como se
-define en `03_modelo_de_datos.md` y `diseno-api.md`.
+RF-17, RF-A02. El ingreso estimado solo suma turnos en estado `atendido`,
+como se define en `03_modelo_de_datos.md` y `diseno-api.md`. El desglose
+por profesional cuenta un combo mixto para las dos (RF-C06), no solo para
+la que quedó como `turnos.profesional_id`.
 
-## 4. Componentes reutilizables entre vistas
+### 3.6. Profesionales (`Admin/Profesionales/Index`, `Crear`, `Editar` — Sprint 6)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Profesionales][Agenda][Clientas]      |
+|                              [Resumen]  [Salir]   |
++--------------------------------------------------+
+| Profesionales                    [Nueva profesional] |
+|                                                    |
+|  Cynthia Miranda — cynthia@turnofacil.test        |
+|  Uñas                           [Editar][Dar de baja] |
+|                                                    |
+|  Doris Miranda — doris@turnofacil.test            |
+|  Uñas · Pestañas y cejas        [Editar][Dar de baja] |
+|                                                    |
+|  Lelia Paz (dada de baja) — lelia@turnofacil.test |
+|  Uñas                                    [Editar] |
++--------------------------------------------------+
+```
+RF-M01 a RF-M05. El formulario de alta/edición pide nombre, apellido, email,
+contraseña inicial (solo en el alta), especialidades (uñas / pestañas y
+cejas) y los servicios del catálogo que ofrece, agrupados por categoría. Una
+profesional dada de baja (`activo = false`) se sigue listando (atenuada, sin
+botón de baja) para no perder su historial, pero no aparece al elegir
+profesional en la reserva (RF-M04).
+
+### 3.7. Combos (`Combos/Index`, `Crear`, `Editar` — Sprint 6)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Profesionales][Combos][Agenda][...]   |
++--------------------------------------------------+
+| Combos                              [Nuevo combo] |
+|                                                    |
+|  Manos y pestañas - Soft gel + Lifting            |
+|  120 min · $44.000                 [Editar][Baja] |
++--------------------------------------------------+
+```
+RF-C01, RF-C02. El formulario pide nombre y los servicios (checkboxes
+agrupados por categoría, mínimo 2); el precio (suma menos 20 %) y la
+duración (120 min fija) los calcula el servidor, se muestran como vista
+previa informativa. Accesible también para las profesionales (RF-C01), no
+solo para la administradora. La clienta ve los combos activos en el mismo
+catálogo que los servicios sueltos (`Servicios/Catalogo`), con su propio
+flujo de horarios (`Reserva/HorariosCombo`, análogo a `Reserva/Horarios`
+pero sin adicionales/a domicilio/servicio ajeno, que no están previstos
+para combos).
+
+## 4. Wireframes — Profesional (Sprint 6)
+
+### 4.1. Agenda propia (`Profesional/Agenda/Index`)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Mi agenda][Combos][Chat (2)]  [Salir] |  <- menú profesional
++--------------------------------------------------+
+| Mi agenda — semana del 14/09 al 20/09             |
+|                                                    |
+|  Lunes 14/09                                      |
+|   08:00  Ana Ruiz · Combo mixto · Confirmado      |
+|          Adicionales: (ninguno, es un combo)      |
+|              ( Atender )        ( Cancelar )      |
+|   10:00  Lucía Paz · Semipermanente · Pendiente   |
+|          Adicionales: Nail art · A domicilio: Sí  |
+|              ( Confirmar )      ( Cancelar )      |
++--------------------------------------------------+
+```
+RF-P01, RF-P03. Mismo contrato que la Agenda de la administradora
+(sección 3.1), acotada a los turnos propios — incluidos los de un combo
+mixto donde esta profesional atiende la otra categoría (RF-C06), aunque
+`turnos.profesional_id` guarde a la compañera. El detalle de cada turno
+(combo o servicio, adicionales, a domicilio, precio) está siempre visible,
+sin una pantalla aparte.
+
+### 4.2. Reprogramar turno propio (`Profesional/Turnos/Reprogramar`)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Mi agenda][Combos][Chat]      [Salir] |
++--------------------------------------------------+
+| Reprogramar turno — Lucía Paz · Semipermanente    |
+| actualmente 14/09 a las 10:00 hs                  |
+|                                                    |
+| Nueva fecha: [ 21/09 ▾ ]                          |
+|                                                    |
+|  ( 09:00 )  ( 09:30 )  ( 10:00 )                  |
+|  ( 10:30 )  ( 11:00 )                             |
+|                                                    |
+|      [ Confirmar nuevo horario de las 10:30 hs ]  |
++--------------------------------------------------+
+```
+RF-P02. Mismo contrato que `Admin/Turnos/Reprogramar` (sin la anticipación
+mínima de 2 horas que sí exige RF-11 a la propia clienta); respeta la
+lógica de combo mixto si el turno lo es (horario libre en las dos agendas
+a la vez).
+
+### 4.3. Chat interno (`Chat/Index` — compartido con la administradora)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Mi agenda][Combos][Chat (2)]  [Salir] |
++--------------------------------------------------+
+| Chat interno                                      |
+|                                                    |
+|  Johanna Miranda (administradora) · 09:15         |
+|  ¿Cargamos el combo de lifting + laminado?        |
+|                                                    |
+|  Cynthia Miranda (profesional) · 09:20            |
+|  Sí, dale                                         |
+|                                                    |
+| [ Escribir un mensaje...                       ]  |
+|                            [ Enviar ]             |
++--------------------------------------------------+
+```
+RF-CH01, RF-CH02. Un único grupo, visible para administradora y
+profesionales (nunca para una clienta); la insignia junto a "Chat" en el
+menú muestra los mensajes de otras personas posteriores a la última
+visita, y se reinicia al entrar a esta pantalla.
+
+## 5. Componentes reutilizables entre vistas
 
 Conforme a la estructura de carpetas de `04_arquitectura.md` (sección 4,
 `resources/js/Components/`), estos elementos se repiten entre wireframes y se
@@ -280,7 +420,7 @@ implementan como componentes Vue reutilizables, sin lógica de datos propia
 | Insignia de estado (`pendiente`/`confirmado`/`atendido`/`cancelado`) | Mis turnos, Agenda, Historial de clienta |
 | Menú de navegación por rol (Layout) | Todas las vistas autenticadas |
 
-## 5. Trazabilidad a los requerimientos
+## 6. Trazabilidad a los requerimientos
 
 | Vista | RF que cubre |
 |---|---|
@@ -293,8 +433,12 @@ implementan como componentes Vue reutilizables, sin lógica de datos propia
 | Disponibilidad horaria | RF-08 |
 | Clientas e historial | RF-15 |
 | Resumen de actividad | RF-17 |
+| Profesionales (Sprint 6) | RF-M01 a RF-M05 |
+| Combos (Sprint 6) | RF-C01 a RF-C06 |
+| Agenda propia / reprogramar (profesional, Sprint 6) | RF-P01 a RF-P04 |
+| Chat interno (Sprint 6) | RF-CH01, RF-CH02 |
 
-## 6. Próximos pasos
+## 7. Próximos pasos
 
 Estos wireframes son la base de los componentes `.vue` de `resources/js/Pages/`
 que se implementarán a partir del Sprint 3, y del maquetado visual con Tailwind

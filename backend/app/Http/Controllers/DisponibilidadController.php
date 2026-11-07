@@ -43,9 +43,9 @@ class DisponibilidadController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $validated) {
-            $administradora = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
+            $profesional = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
 
-            $seSuperpone = $administradora->disponibilidades()
+            $seSuperpone = $profesional->disponibilidades()
                 ->where('dia_semana', $validated['dia_semana'])
                 ->where('hora_inicio', '<', $validated['hora_fin'])
                 ->where('hora_fin', '>', $validated['hora_inicio'])
@@ -57,7 +57,7 @@ class DisponibilidadController extends Controller
                 ]);
             }
 
-            $administradora->disponibilidades()->create($validated);
+            $profesional->disponibilidades()->create($validated);
         });
 
         return redirect()->route('disponibilidad.index');
@@ -68,7 +68,7 @@ class DisponibilidadController extends Controller
      */
     public function destroy(Request $request, Disponibilidad $disponibilidad): RedirectResponse
     {
-        abort_unless($disponibilidad->administradora_id === $request->user()->id, 403);
+        abort_unless($disponibilidad->profesional_id === $request->user()->id, 403);
 
         $disponibilidad->delete();
 

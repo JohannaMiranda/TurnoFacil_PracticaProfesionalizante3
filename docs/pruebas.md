@@ -21,13 +21,17 @@ proyecto).
   usuaria autenticada como administradora / como clienta / no autenticada) y **valores
   límite** (ej. `duracion_minutos = 0` como límite inválido, `precio = -1` como límite
   inválido, `hora_inicio = hora_fin` como límite inválido de una franja horaria).
-- **Alcance actual**: los módulos implementados a la fecha (Sprints 3 a 5): autenticación
+- **Alcance actual**: los módulos implementados a la fecha (Sprints 3 a 6): autenticación
   (RF-01 a RF-03), gestión de servicios (RF-04 a RF-07), disponibilidad horaria (RF-08), el
   flujo de reserva de la clienta — consulta de horarios, reserva, reprogramación, cancelación e
   historial propio (RF-09 a RF-12, RF-16) — y el panel de administración completo: gestión de
   turnos (RF-13: confirmar, marcar como atendido, cancelar y reprogramar cualquier turno),
   agenda agrupada por fecha (RF-14), listado de clientas e historial (RF-15) y resumen de
-  actividad del negocio (RF-17).
+  actividad del negocio (RF-17). Se agrega, dentro del Sprint 6, la ampliación
+  multi-profesional (sección 2.9): varias profesionales, catálogo con categorías y
+  adicionales, combos (incluidos los mixtos atendidos por dos profesionales a la vez), chat
+  interno y paneles propios por rol — ver el módulo nuevo en
+  [`requerimientos.md`](./requerimientos.md).
 
 ## 2. Casos de prueba por módulo
 
@@ -213,6 +217,62 @@ puede eliminar la franja de otra (403).
 | Clienta sin permiso | Autorización | 403 |
 | Usuario no autenticado | Clase de equivalencia inválida | Redirige a login |
 
+### 2.9. Ampliación multi-profesional (Sprint 6)
+
+**`tests/Feature/Admin/ProfesionalesTest.php`** (RF-M01, RF-M02, RF-M04, RF-M05) — 9 casos:
+alta con especialidades y servicios; alta sin especialidades rechazada (valor límite); email
+duplicado rechazado; edición reemplaza por completo especialidades/servicios; baja lógica; una
+profesional dada de baja no aparece como elegible al reservar; listado completo (activas e
+inactivas); clienta sin permiso; usuario no autenticado.
+
+**`tests/Feature/Reserva/HorariosDisponiblesTest.php`** (RF-09, RF-D04) — 7 casos (+1 sobre la
+base de Sprint 4): se agrega el rechazo de horarios en un día marcado `solo_combos`.
+
+**`tests/Feature/Turnos/ReservarTurnoTest.php`** (RF-10, RF-R01 a RF-R05, RF-S03, RF-T01) — 10
+casos (+4): elegir profesional explícita; "cualquiera disponible" asigna la primera libre;
+rechazo si la profesional elegida no ofrece el servicio; precio/duración suman adicionales y
+recargo de servicio ajeno; dos profesionales distintas pueden compartir el mismo horario
+(RF-T01); a domicilio sin dirección rechazado.
+
+**`tests/Feature/Combos/GestionCombosTest.php`** (RF-C01, RF-C02, RF-C05) — 7 casos: alta por
+administradora y por profesional; mínimo 2 servicios; clienta sin permiso; edición recalcula
+precio; baja lógica no afecta turnos ya reservados.
+
+**`tests/Feature/Combos/ReservarComboTest.php`** (RF-C04) — 3 casos: solo se ofrecen horarios
+de profesionales que ofrecen todos los servicios del combo; precio y duración fija (120 min);
+combo dado de baja no admite reservas.
+
+**`tests/Feature/Combos/ReservarComboMixtoTest.php`** (RF-C06, RF-D02, RF-D04) — 6 casos:
+reserva con el par de profesionales libre (incluida la fila de `turno_servicio` por
+profesional); segundo combo mixto superpuesto rechazado sin par libre; combo mixto en paralelo
+con otra pareja distinta aceptado; día sin franja `permite_combo_mixto` rechazado; tres combos
+de una sola categoría simultáneos con profesionales distintas; dos combos superpuestos con la
+misma profesional rechazados.
+
+**`tests/Feature/Chat/ChatTest.php`** (RF-CH01, RF-CH02) — 10 casos: historial visible para
+administradora y profesional; envío de mensaje por cada rol; mensaje vacío rechazado; `403` a
+una clienta (ver y escribir); invitado redirigido al login; indicador de no leídos cuenta los
+mensajes de otras personas y se reinicia al visitar el chat; mensaje propio nunca cuenta como
+no leído; el indicador es siempre 0 para una clienta.
+
+**`tests/Feature/Profesional/AgendaTest.php`** (RF-P01, RF-P03, RF-P04) — 7 casos: agenda
+semanal propia; no incluye turnos de otra profesional; incluye un turno de combo mixto donde
+atiende la otra categoría; detalle con adicionales/a domicilio/precio; `403` a clienta y a
+administradora; invitado redirigido al login.
+
+**`tests/Feature/Profesional/GestionTurnosTest.php`** (RF-P02, RF-P04) — 16 casos: confirmar,
+atender, cancelar y reprogramar turnos propios; `403` sobre cada acción cuando el turno es de
+otra profesional; `403` a clienta y a administradora; sin anticipación mínima (a diferencia de
+la clienta); la otra profesional de un combo mixto también puede gestionarlo.
+
+**`tests/Feature/Admin/AgendaTest.php`** (RF-14, RF-A01, RF-A03) — 8 casos (+2): filtro por
+profesional; filtro por la otra profesional de un combo mixto (visible aunque
+`turnos.profesional_id` sea la compañera del par).
+
+**`tests/Feature/Admin/ResumenTest.php`** (RF-17, RF-A02) — 9 casos (+2): desglose de cantidad
+e ingreso estimado por profesional; un combo mixto se cuenta para las dos profesionales del
+par.
+
 ## 3. Cobertura de la suite
 
 | Módulo | Archivo | Casos |
@@ -220,27 +280,33 @@ puede eliminar la franja de otra (403).
 | Registro (RF-01) | `Auth/RegistroTest.php` | 3 |
 | Login (RF-02) | `Auth/LoginTest.php` | 3 |
 | Logout (RF-03) | `Auth/LogoutTest.php` | 2 |
-| Alta de servicio (RF-04) | `Servicios/AltaServicioTest.php` | 8 |
+| Alta de servicio (RF-04, RF-S01, RF-S02, RF-S05) | `Servicios/AltaServicioTest.php` | 9 |
 | Edición de servicio (RF-05) | `Servicios/EditarServicioTest.php` | 13 |
 | Baja de servicio (RF-06) | `Servicios/BajaServicioTest.php` | 6 |
 | Catálogo de servicios (RF-07) | `Servicios/CatalogoServiciosTest.php` | 5 |
 | Integración alta/edición → catálogo (RF-04/05/07) | `Servicios/CatalogoServicioIntegracionTest.php` | 2 |
 | Disponibilidad horaria (RF-08) | `Disponibilidad/ConfigurarDisponibilidadTest.php` | 11 |
-| Horarios disponibles para reservar (RF-09) | `Reserva/HorariosDisponiblesTest.php` | 6 |
-| Reserva de turno (RF-10) | `Turnos/ReservarTurnoTest.php` | 6 |
+| Horarios disponibles para reservar (RF-09, RF-D04) | `Reserva/HorariosDisponiblesTest.php` | 7 |
+| Reserva de turno (RF-10, RF-R01 a RF-R05, RF-S03, RF-T01) | `Turnos/ReservarTurnoTest.php` | 10 |
 | Formulario de reprogramación de turno (RF-11) | `Turnos/FormularioReprogramarTurnoTest.php` | 6 |
-| Reprogramación de turno (RF-11) | `Turnos/ReprogramarTurnoTest.php` | 7 |
+| Reprogramación de turno (RF-11, RF-C03) | `Turnos/ReprogramarTurnoTest.php` | 8 |
 | Cancelación de turno (RF-12) | `Turnos/CancelarTurnoTest.php` | 5 |
 | Historial propio de turnos (RF-16) | `Turnos/HistorialTurnosTest.php` | 3 |
 | Gestión de turnos por la administradora (RF-13) | `Admin/GestionTurnosTest.php` | 17 |
-| Agenda agrupada por fecha (RF-14) | `Admin/AgendaTest.php` | 6 |
+| Agenda agrupada por fecha (RF-14, RF-A01, RF-A03) | `Admin/AgendaTest.php` | 8 |
 | Listado de clientas e historial (RF-15) | `Admin/ClientasTest.php` | 8 |
-| Resumen de actividad del negocio (RF-17) | `Admin/ResumenTest.php` | 7 |
-| **Total** | 19 archivos | **124 casos** |
+| Resumen de actividad del negocio (RF-17, RF-A02) | `Admin/ResumenTest.php` | 9 |
+| Profesionales — ABM (RF-M01, RF-M02, RF-M04, RF-M05) | `Admin/ProfesionalesTest.php` | 9 |
+| Combos — ABM (RF-C01, RF-C02, RF-C05) | `Combos/GestionCombosTest.php` | 7 |
+| Combos — reserva de una sola categoría (RF-C04) | `Combos/ReservarComboTest.php` | 3 |
+| Combos — reserva de un combo mixto (RF-C06, RF-D02, RF-D04) | `Combos/ReservarComboMixtoTest.php` | 6 |
+| Chat interno (RF-CH01, RF-CH02) | `Chat/ChatTest.php` | 10 |
+| Agenda propia de la profesional (RF-P01, RF-P03, RF-P04) | `Profesional/AgendaTest.php` | 7 |
+| Gestión de turnos propios por la profesional (RF-P02, RF-P04) | `Profesional/GestionTurnosTest.php` | 16 |
+| **Total** | 27 archivos | **194 casos** |
 
-Además se mantienen, sin modificar, los `ExampleTest` por defecto de Laravel en
-`tests/Feature/` y `tests/Unit/` (smoke tests de arranque de la aplicación), lo que da
-**126 tests** en total.
+Además se mantiene, sin modificar, el `ExampleTest` por defecto de Laravel en
+`tests/Feature/` (smoke test de arranque de la aplicación), lo que da **195 tests** en total.
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -257,21 +323,24 @@ php artisan test
 
 ### 4.2. Resultado de la última ejecución
 
-Corrida del 26/10/2026, en local, con `php artisan test`, sobre `sprint5` ya actualizada con
-las correcciones post-revisión (lock de fila entre clienta y administradora, agrupación de
-"servicios más solicitados" por `servicio_id`, cálculo de "hoy" con componentes locales en
-los 5 lugares donde se usaba, clave `:key` duplicada en el `v-for` del resumen):
+Corrida del 07/11/2026, en local, con `php artisan test`, sobre `sprint-ampliacion` con las
+ocho tareas de la ampliación multi-profesional ya mergeadas (modelo de datos, seeders, ABM de
+profesionales y servicios, reserva con profesional/adicionales/domicilio/servicio ajeno,
+combos, horario real con días "solo combos", combos mixtos, chat interno, panel propio de la
+profesional, agenda/resumen filtrados por profesional):
 
 ```
-Tests:      126 passed (612 assertions)
-Duration:   217.97s
+Tests:      195 passed (1008 assertions)
+Duration:   115.79s
 ```
 
-Los 126 tests incluyen los 124 casos de negocio descriptos en la sección 2 más los 2
-`ExampleTest` por defecto de Laravel (smoke tests de arranque). Suite en verde, sin fallos ni
-regresiones respecto de la corrida anterior (20/10/2026, 125 passed).
+Los 195 tests incluyen los 194 casos de negocio descriptos en la sección 2 (124 de los
+Sprints 3 a 5, más 70 nuevos de la ampliación — sección 2.9, y algunos ajustes a casos ya
+existentes como RF-09/RF-10/RF-11 para contemplar varias profesionales) más el `ExampleTest`
+por defecto de Laravel. Suite en verde, sin fallos ni regresiones respecto de la corrida
+previa a esta ampliación (126 passed, 612 assertions).
 
-El único caso nuevo desde la corrida anterior es
+El caso más antiguo sin cambios desde la corrida del 26/10/2026 es
 `test_no_mezcla_servicios_distintos_que_comparten_nombre` (RF-17, sección 2.8), agregado como
 regresión del fix de agrupación por `servicio_id`.
 
@@ -296,7 +365,14 @@ si la suite falla.
 
 | # | Descripción | Detectado en | Estado |
 |---|---|---|---|
-| — | Sin defectos registrados hasta el momento. | — | — |
+| 1 | `Rule::exists()->where('columna', false)` no filtraba nada: Laravel serializa la regla como string y `(string) false` es `""`, no `"0"` — la comparación generada nunca matchea una columna boolean. | Rama `feature/profesionales-reserva`, al validar `servicio_id`/`adicionales` contra `es_adicional`. | Corregido (se pasa `0`/`1` en vez de `false`/`true`). |
+| 2 | El modelo `TurnoServicio` no declaraba `$table`; Eloquent asumía `turno_servicios` (plural automático) pero la migración creó `turno_servicio` (singular). Cualquier reserva con adicionales fallaba silenciosamente, revirtiendo toda la transacción. | Rama `feature/profesionales-reserva`. | Corregido (`protected $table = 'turno_servicio';`). |
+| 3 | Las pantallas de "elegir nuevo horario al reprogramar" (clienta y administradora) calculaban los horarios con la lógica de servicio suelto para cualquier turno, incluido uno de combo — nunca usaban la duración fija del combo ni respetaban un combo mixto. | Rama `feature/profesionales-combos` (rework de combos mixtos). | Corregido (`Turno::horariosLibresParaReprogramar()`, compartido por ambos controladores). |
+| 4 | El ingreso estimado del Resumen de actividad sumaba `precio_servicio`, que desde la ampliación ya no es el precio real de un turno con adicionales, a domicilio o un combo (ese monto vive en `precio_total`). | Rama `feature/profesionales-agenda-resumen-admin`. | Corregido (suma `precio_total`). |
+
+Los cuatro se detectaron durante el desarrollo de la ampliación multi-profesional (Sprint 6,
+noviembre 2026), antes de llegar a producción — ver el detalle de cada uno en
+[`decisiones.md`](./decisiones.md).
 
 Los defectos que se detecten a partir de ahora se registran acá y, si ameritan seguimiento
 propio, también como issue de GitHub con su ciclo de vida.

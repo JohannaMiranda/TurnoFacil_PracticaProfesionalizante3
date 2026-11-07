@@ -5,9 +5,12 @@ namespace App\Models;
 use App\Enums\DiaSemana;
 use App\Enums\EstadoTurno;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,11 +18,19 @@ use Illuminate\Validation\ValidationException;
 
 #[Fillable([
     'clienta_id',
+    'profesional_id',
     'servicio_id',
+    'combo_id',
     'fecha',
     'hora_inicio',
     'hora_fin',
     'precio_servicio',
+    'a_domicilio',
+    'direccion',
+    'servicio_ajeno',
+    'recargo_servicio_ajeno',
+    'precio_total',
+    'duracion_total',
     'estado',
     'motivo_cancelacion',
 ])]
@@ -44,30 +55,185 @@ class Turno extends Model
             // directa `where('fecha', ...)` no matchea contra un string sin hora.
             'fecha' => 'date:Y-m-d',
             'precio_servicio' => 'decimal:2',
+            'a_domicilio' => 'boolean',
+            'servicio_ajeno' => 'boolean',
+            'recargo_servicio_ajeno' => 'decimal:2',
+            'precio_total' => 'decimal:2',
+            'duracion_total' => 'integer',
             'estado' => EstadoTurno::class,
         ];
     }
 
     /**
+     * Turnos que atiende esta profesional (RF-P01): los que tienen su
+     * `profesional_id`, o los de un combo mixto donde atiende la otra
+     * categoría (registrado en `turno_servicio.profesional_id`, no en la
+     * única FK de `turnos` — ver RF-C06). Sin el segundo caso, a una de las
+     * dos profesionales de un combo mixto le faltaría ese turno en su propia
+     * agenda.
+     */
+    #[Scope]
+    protected function deProfesional(Builder $query, Usuario $profesional): Builder
+    {
+        return $query->where(fn ($consulta) => $consulta
+            ->where('profesional_id', $profesional->id)
+            ->orWhereHas('adicionales', fn ($sub) => $sub->where('profesional_id', $profesional->id))
+        );
+    }
+
+    /**
      * Inicios de turno libres para reservar un servicio en una fecha (RF-09):
      * el bloque completo cabe en una franja de atención del día y no se
-     * superpone con un turno vigente (pendiente o confirmado). El turno
-     * $excluido, si se indica, no bloquea horarios (se usa al reprogramarlo).
+     * superpone con un turno vigente (pendiente o confirmado) de la misma
+     * profesional (dos profesionales distintas sí pueden compartir horario,
+     * RF-T01). El turno $excluido, si se indica, no bloquea horarios (se usa
+     * al reprogramarlo).
+     *
+     * $profesional es opcional por retrocompatibilidad con llamadas previas a
+     * la ampliación multi-profesional (sin filtrar por profesional). $duracionMinutos,
+     * si se indica, remplaza la duración del servicio principal — la reserva
+     * la usa para validar el bloque completo (principal + adicionales, RF-S03)
+     * en vez de solo el principal, que es lo que se muestra en la grilla de
+     * horarios antes de elegir adicionales (ver docs/decisiones.md).
      *
      * @return list<string>
      */
-    public static function horariosLibres(Servicio $servicio, Carbon $fecha, ?Turno $excluido = null): array
-    {
+    public static function horariosLibres(
+        Servicio $servicio,
+        Carbon $fecha,
+        ?Turno $excluido = null,
+        ?Usuario $profesional = null,
+        ?int $duracionMinutos = null,
+    ): array {
         $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
-        $duracion = $servicio->duracion_minutos;
+        $duracion = $duracionMinutos ?? $servicio->duracion_max;
 
-        $franjas = Disponibilidad::where('dia_semana', $dia)->get(['hora_inicio', 'hora_fin']);
+        // 'solo_combos': lunes y miércoles no admiten servicios sueltos, solo
+        // combos (se reservan vía horariosLibresParaCombo()/
+        // horariosLibresParaComboMixto(), que no aplican este filtro).
+        $franjas = Disponibilidad::where('dia_semana', $dia)
+            ->where('categoria', $servicio->categoria)
+            ->where('solo_combos', false)
+            ->when($profesional, fn ($consulta) => $consulta->where('profesional_id', $profesional->id))
+            ->get(['hora_inicio', 'hora_fin']);
 
-        $turnosVigentes = self::where('fecha', $fecha->toDateString())
+        $turnosVigentes = $profesional
+            ? self::turnosVigentesDe($profesional, $fecha, $excluido)
+            : self::where('fecha', $fecha->toDateString())
+                ->whereIn('estado', [EstadoTurno::Pendiente, EstadoTurno::Confirmado])
+                ->when($excluido, fn ($consulta) => $consulta->whereKeyNot($excluido->id))
+                ->get(['id', 'hora_inicio', 'hora_fin']);
+
+        return self::calcularHorariosLibres($franjas, $turnosVigentes, $duracion, $fecha);
+    }
+
+    /**
+     * Inicios de turno libres para reservar un combo de una sola categoría
+     * (RF-C03, RF-C04): usa la duración fija del combo (no se suma la de
+     * cada servicio por separado). Excluye los días "solo combo mixto"
+     * (`permite_combo_mixto = true`, p. ej. el lunes de Cynthia/Lelia): esas
+     * franjas solo se ofrecen para un combo mixto, nunca para uno de una
+     * sola categoría (ver horariosLibresParaComboMixto()). Para un combo que
+     * mezcla categorías, usar ese otro método en su lugar.
+     *
+     * @return list<string>
+     */
+    public static function horariosLibresParaCombo(
+        Combo $combo,
+        Carbon $fecha,
+        Usuario $profesional,
+        ?Turno $excluido = null,
+    ): array {
+        $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
+        $categoria = $combo->servicios->pluck('categoria')->unique()->sole();
+
+        $franjas = Disponibilidad::where('profesional_id', $profesional->id)
+            ->where('dia_semana', $dia)
+            ->where('categoria', $categoria)
+            ->where('permite_combo_mixto', false)
+            ->get(['hora_inicio', 'hora_fin']);
+
+        $turnosVigentes = self::turnosVigentesDe($profesional, $fecha, $excluido);
+
+        return self::calcularHorariosLibres($franjas, $turnosVigentes, $combo->duracion_minutos, $fecha);
+    }
+
+    /**
+     * Inicios de turno libres para reservar un combo mixto (uñas + pestañas
+     * y cejas a la vez, RF-C06): lo atienden dos profesionales distintas al
+     * mismo tiempo sobre un único turno, una por categoría — solo se ofrece
+     * un horario si ambas lo tienen libre. Intersección de los horarios
+     * libres de cada una, calculados con sus propias franjas
+     * `permite_combo_mixto = true` del día.
+     *
+     * @return list<string>
+     */
+    public static function horariosLibresParaComboMixto(
+        Combo $combo,
+        Carbon $fecha,
+        Usuario $profesionalA,
+        Usuario $profesionalB,
+        ?Turno $excluido = null,
+    ): array {
+        $horariosA = self::horariosLibresParaComboMixtoDeUna($combo, $fecha, $profesionalA, $excluido);
+        $horariosB = self::horariosLibresParaComboMixtoDeUna($combo, $fecha, $profesionalB, $excluido);
+
+        return array_values(array_intersect($horariosA, $horariosB));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function horariosLibresParaComboMixtoDeUna(
+        Combo $combo,
+        Carbon $fecha,
+        Usuario $profesional,
+        ?Turno $excluido,
+    ): array {
+        $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
+
+        $franjas = Disponibilidad::where('profesional_id', $profesional->id)
+            ->where('dia_semana', $dia)
+            ->where('permite_combo_mixto', true)
+            ->get(['hora_inicio', 'hora_fin']);
+
+        $turnosVigentes = self::turnosVigentesDe($profesional, $fecha, $excluido);
+
+        return self::calcularHorariosLibres($franjas, $turnosVigentes, $combo->duracion_minutos, $fecha);
+    }
+
+    /**
+     * Turnos vigentes (pendientes o confirmados) que ocupan la agenda de una
+     * profesional en una fecha: los que atiende como `profesional_id` del
+     * turno, o los de un combo mixto donde atiende la otra categoría
+     * (registrado en `turno_servicio.profesional_id`, no en la única FK de
+     * `turnos` — ver RF-C06 y docs/decisiones.md).
+     *
+     * @return Collection<int, Turno>
+     */
+    private static function turnosVigentesDe(Usuario $profesional, Carbon $fecha, ?Turno $excluido = null): Collection
+    {
+        return self::where('fecha', $fecha->toDateString())
             ->whereIn('estado', [EstadoTurno::Pendiente, EstadoTurno::Confirmado])
             ->when($excluido, fn ($consulta) => $consulta->whereKeyNot($excluido->id))
+            ->where(fn ($consulta) => $consulta
+                ->where('profesional_id', $profesional->id)
+                ->orWhereHas('adicionales', fn ($sub) => $sub->where('profesional_id', $profesional->id))
+            )
             ->get(['id', 'hora_inicio', 'hora_fin']);
+    }
 
+    /**
+     * Lógica común de cálculo de horarios libres: un bloque de $duracion
+     * minutos cabe en alguna franja y no se superpone con ningún turno
+     * vigente.
+     *
+     * @param  Collection<int, Disponibilidad>  $franjas
+     * @param  Collection<int, Turno>  $turnosVigentes
+     * @return list<string>
+     */
+    private static function calcularHorariosLibres(Collection $franjas, Collection $turnosVigentes, int $duracion, Carbon $fecha): array
+    {
         $minutoActual = $fecha->isToday() ? now()->hour * 60 + now()->minute : -1;
 
         $horarios = [];
@@ -117,13 +283,19 @@ class Turno extends Model
      * Bloquea, dentro de una transacción, las franjas de disponibilidad del día de
      * semana de $fecha, para serializar entre sí las reservas, reprogramaciones y
      * cancelaciones concurrentes de esa fecha sin serializar las de otras fechas
-     * (RF-10, RF-11, RF-12).
+     * (RF-10, RF-11, RF-12). $profesional es opcional por el mismo motivo que en
+     * horariosLibres(): mientras el flujo de reserva no pida elegir profesional,
+     * bloquea las franjas de todas (comportamiento sin cambios respecto de antes
+     * de esta ampliación).
      */
-    public static function bloquearAgenda(Carbon $fecha): void
+    public static function bloquearAgenda(Carbon $fecha, ?Usuario $profesional = null): void
     {
         $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
 
-        Disponibilidad::where('dia_semana', $dia)->lockForUpdate()->get(['id']);
+        Disponibilidad::where('dia_semana', $dia)
+            ->when($profesional, fn ($consulta) => $consulta->where('profesional_id', $profesional->id))
+            ->lockForUpdate()
+            ->get(['id']);
     }
 
     /**
@@ -180,6 +352,26 @@ class Turno extends Model
     }
 
     /**
+     * Horarios libres para reprogramar este turno a una nueva fecha,
+     * respetando qué tipo de turno es: combo mixto (intersección con la
+     * otra profesional, RF-C06), combo de una sola categoría, o servicio
+     * suelto. Usado tanto al reprogramar de verdad (reprogramarA()) como en
+     * la pantalla previa que solo muestra los horarios disponibles.
+     *
+     * @return list<string>
+     */
+    public function horariosLibresParaReprogramar(Carbon $nuevaFecha): array
+    {
+        $otraProfesional = $this->otraProfesionalDeComboMixto();
+
+        return match (true) {
+            $otraProfesional !== null => self::horariosLibresParaComboMixto($this->combo, $nuevaFecha, $this->profesional, $otraProfesional, $this),
+            $this->combo_id !== null => self::horariosLibresParaCombo($this->combo, $nuevaFecha, $this->profesional, $this),
+            default => self::horariosLibres($this->servicio, $nuevaFecha, $this, $this->profesional, $this->duracion_total ?? $this->servicio->duracion_max),
+        };
+    }
+
+    /**
      * Reprograma el turno a un nuevo horario libre: bloquea la agenda de la
      * fecha destino, vuelve a comprobar que el turno siga activo y que el
      * horario siga libre, y recién entonces actualiza fecha/hora_inicio/hora_fin.
@@ -195,7 +387,16 @@ class Turno extends Model
     public function reprogramarA(Carbon $nuevaFecha, string $horaInicio, ?callable $validarAdicional = null): void
     {
         DB::transaction(function () use ($nuevaFecha, $horaInicio, $validarAdicional) {
-            self::bloquearAgenda($nuevaFecha);
+            // Un turno de combo mixto lo atienden dos profesionales a la vez
+            // (RF-C06): hay que bloquear y comprobar la disponibilidad de
+            // las dos, siempre en el mismo orden (por id) para no generar un
+            // deadlock cruzado con otra reprogramación/reserva concurrente.
+            $otraProfesional = $this->otraProfesionalDeComboMixto();
+
+            collect([$this->profesional, $otraProfesional])
+                ->filter()
+                ->sortBy('id')
+                ->each(fn (Usuario $profesional) => self::bloquearAgenda($nuevaFecha, $profesional));
 
             $this->bloquearFila();
 
@@ -209,9 +410,12 @@ class Turno extends Model
                 $validarAdicional($this);
             }
 
-            $servicio = $this->servicio;
+            // $this->duracion_total ya incluye los adicionales elegidos al
+            // reservar (RF-S03), o la duración fija del combo (RF-C03); se
+            // mantiene al reprogramar, no se recalcula.
+            $duracion = $this->duracion_total ?? $this->servicio->duracion_max;
 
-            if (! in_array($horaInicio, self::horariosLibres($servicio, $nuevaFecha, $this), true)) {
+            if (! in_array($horaInicio, $this->horariosLibresParaReprogramar($nuevaFecha), true)) {
                 throw ValidationException::withMessages([
                     'hora_inicio' => 'El horario seleccionado ya no está disponible.',
                 ]);
@@ -222,7 +426,7 @@ class Turno extends Model
             $this->update([
                 'fecha' => $nuevaFecha->toDateString(),
                 'hora_inicio' => $inicio->format('H:i'),
-                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_minutos)->format('H:i'),
+                'hora_fin' => $inicio->copy()->addMinutes($duracion)->format('H:i'),
             ]);
         });
     }
@@ -241,5 +445,75 @@ class Turno extends Model
     public function servicio(): BelongsTo
     {
         return $this->belongsTo(Servicio::class);
+    }
+
+    /**
+     * Profesional que atiende este turno.
+     *
+     * @return BelongsTo<Usuario, $this>
+     */
+    public function profesional(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'profesional_id');
+    }
+
+    /**
+     * Combo reservado en este turno, si corresponde (RF-C04).
+     *
+     * @return BelongsTo<Combo, $this>
+     */
+    public function combo(): BelongsTo
+    {
+        return $this->belongsTo(Combo::class);
+    }
+
+    /**
+     * Servicios adicionales sumados a este turno (nail art, piedrería,
+     * retirado, a domicilio, etc. — RF-S03, RF-S06), con su precio al momento
+     * de la reserva.
+     *
+     * @return HasMany<TurnoServicio, $this>
+     */
+    public function adicionales(): HasMany
+    {
+        return $this->hasMany(TurnoServicio::class);
+    }
+
+    /**
+     * La otra profesional de un combo mixto (RF-C06), si este turno es uno:
+     * `turnos.profesional_id` guarda una sola (la de menor id, por
+     * convención — ver TurnoController::reservarComboMixto()), la otra
+     * queda registrada en `turno_servicio.profesional_id`. Devuelve `null`
+     * si el turno no es de un combo mixto.
+     */
+    public function otraProfesionalDeComboMixto(): ?Usuario
+    {
+        if (! $this->combo_id) {
+            return null;
+        }
+
+        $this->loadMissing(['combo.servicios', 'adicionales.profesional']);
+
+        if (! $this->combo->esMixto()) {
+            return null;
+        }
+
+        return $this->adicionales
+            ->pluck('profesional')
+            ->filter()
+            ->first(fn (Usuario $profesional) => $profesional->id !== $this->profesional_id);
+    }
+
+    /**
+     * Si esta profesional atiende este turno (RF-P01, RF-P04): como
+     * `profesional_id` del turno, o como la otra profesional de un combo
+     * mixto (ver otraProfesionalDeComboMixto()). Base del chequeo de
+     * autorización del panel propio — ver abort_unless() en
+     * ProfesionalTurnoController.
+     */
+    public function perteneceA(Usuario $profesional): bool
+    {
+        return $this->profesional_id === $profesional->id
+            || $this->otraProfesionalDeComboMixto()?->id === $profesional->id;
     }
 }
