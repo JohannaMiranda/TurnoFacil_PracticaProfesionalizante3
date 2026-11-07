@@ -325,7 +325,78 @@ flujo de horarios (`Reserva/HorariosCombo`, análogo a `Reserva/Horarios`
 pero sin adicionales/a domicilio/servicio ajeno, que no están previstos
 para combos).
 
-## 4. Componentes reutilizables entre vistas
+## 4. Wireframes — Profesional (Sprint 6)
+
+### 4.1. Agenda propia (`Profesional/Agenda/Index`)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Mi agenda][Combos][Chat (2)]  [Salir] |  <- menú profesional
++--------------------------------------------------+
+| Mi agenda — semana del 14/09 al 20/09             |
+|                                                    |
+|  Lunes 14/09                                      |
+|   08:00  Ana Ruiz · Combo mixto · Confirmado      |
+|          Adicionales: (ninguno, es un combo)      |
+|              ( Atender )        ( Cancelar )      |
+|   10:00  Lucía Paz · Semipermanente · Pendiente   |
+|          Adicionales: Nail art · A domicilio: Sí  |
+|              ( Confirmar )      ( Cancelar )      |
++--------------------------------------------------+
+```
+RF-P01, RF-P03. Mismo contrato que la Agenda de la administradora
+(sección 3.1), acotada a los turnos propios — incluidos los de un combo
+mixto donde esta profesional atiende la otra categoría (RF-C06), aunque
+`turnos.profesional_id` guarde a la compañera. El detalle de cada turno
+(combo o servicio, adicionales, a domicilio, precio) está siempre visible,
+sin una pantalla aparte.
+
+### 4.2. Reprogramar turno propio (`Profesional/Turnos/Reprogramar`)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Mi agenda][Combos][Chat]      [Salir] |
++--------------------------------------------------+
+| Reprogramar turno — Lucía Paz · Semipermanente    |
+| actualmente 14/09 a las 10:00 hs                  |
+|                                                    |
+| Nueva fecha: [ 21/09 ▾ ]                          |
+|                                                    |
+|  ( 09:00 )  ( 09:30 )  ( 10:00 )                  |
+|  ( 10:30 )  ( 11:00 )                             |
+|                                                    |
+|      [ Confirmar nuevo horario de las 10:30 hs ]  |
++--------------------------------------------------+
+```
+RF-P02. Mismo contrato que `Admin/Turnos/Reprogramar` (sin la anticipación
+mínima de 2 horas que sí exige RF-11 a la propia clienta); respeta la
+lógica de combo mixto si el turno lo es (horario libre en las dos agendas
+a la vez).
+
+### 4.3. Chat interno (`Chat/Index` — compartido con la administradora)
+
+```
++--------------------------------------------------+
+| TurnoFácil [Mi agenda][Combos][Chat (2)]  [Salir] |
++--------------------------------------------------+
+| Chat interno                                      |
+|                                                    |
+|  Johanna Miranda (administradora) · 09:15         |
+|  ¿Cargamos el combo de lifting + laminado?        |
+|                                                    |
+|  Cynthia Miranda (profesional) · 09:20            |
+|  Sí, dale                                         |
+|                                                    |
+| [ Escribir un mensaje...                       ]  |
+|                            [ Enviar ]             |
++--------------------------------------------------+
+```
+RF-CH01, RF-CH02. Un único grupo, visible para administradora y
+profesionales (nunca para una clienta); la insignia junto a "Chat" en el
+menú muestra los mensajes de otras personas posteriores a la última
+visita, y se reinicia al entrar a esta pantalla.
+
+## 5. Componentes reutilizables entre vistas
 
 Conforme a la estructura de carpetas de `04_arquitectura.md` (sección 4,
 `resources/js/Components/`), estos elementos se repiten entre wireframes y se
@@ -340,7 +411,7 @@ implementan como componentes Vue reutilizables, sin lógica de datos propia
 | Insignia de estado (`pendiente`/`confirmado`/`atendido`/`cancelado`) | Mis turnos, Agenda, Historial de clienta |
 | Menú de navegación por rol (Layout) | Todas las vistas autenticadas |
 
-## 5. Trazabilidad a los requerimientos
+## 6. Trazabilidad a los requerimientos
 
 | Vista | RF que cubre |
 |---|---|
@@ -355,8 +426,10 @@ implementan como componentes Vue reutilizables, sin lógica de datos propia
 | Resumen de actividad | RF-17 |
 | Profesionales (Sprint 6) | RF-M01 a RF-M05 |
 | Combos (Sprint 6) | RF-C01 a RF-C06 |
+| Agenda propia / reprogramar (profesional, Sprint 6) | RF-P01 a RF-P04 |
+| Chat interno (Sprint 6) | RF-CH01, RF-CH02 |
 
-## 6. Próximos pasos
+## 7. Próximos pasos
 
 Estos wireframes son la base de los componentes `.vue` de `resources/js/Pages/`
 que se implementarán a partir del Sprint 3, y del maquetado visual con Tailwind

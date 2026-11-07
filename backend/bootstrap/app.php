@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUserEsPersonal;
 use App\Http\Middleware\EnsureUserIsAdministradora;
+use App\Http\Middleware\EnsureUserIsProfesional;
 use App\Http\Middleware\EnsureUserManagesCombos;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'administradora' => EnsureUserIsAdministradora::class,
+            'profesional' => EnsureUserIsProfesional::class,
             'personal' => EnsureUserEsPersonal::class,
             'gestiona_combos' => EnsureUserManagesCombos::class,
         ]);

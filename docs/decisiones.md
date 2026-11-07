@@ -1084,3 +1084,62 @@ mensaje vacío, `403` a una clienta (ver y escribir), redirección a login sin
 sesión, y el indicador de no leídos (cuenta los mensajes de otras personas,
 no los propios, y se reinicia al visitar `/chat`). Suite completa en verde
 (150 passed, 757 assertions).
+
+## Ampliación multi-profesional — panel propio de la profesional (rama `feature/profesionales-panel-propio`)
+
+### Contexto
+
+Última pieza funcional pendiente del plan original de la ampliación (tarea
+6): cada profesional necesita ver y gestionar su propia agenda, sin ver ni
+tocar los turnos de las demás. Hasta ahora el rol `profesional` solo tenía
+acceso al chat y a la gestión de combos — ninguna pantalla propia de
+turnos.
+
+### Decisiones y contenido de la tarea
+
+- **Middleware nuevo `EnsureUserIsProfesional`** (alias `profesional`),
+  mismo patrón que `EnsureUserIsAdministradora`: rechaza con `403` a
+  cualquier rol que no sea `profesional` (una clienta o, a diferencia del
+  resto del panel de gestión, también la administradora — ella no atiende
+  turnos, así que no tiene sentido que vea "su" agenda).
+- **`Turno::deProfesional()`** (scope nuevo): los turnos que atiende una
+  profesional — los que tienen su `profesional_id`, o los de un combo mixto
+  donde atiende la otra categoría (`turno_servicio.profesional_id`, ver la
+  tarea de combos mixtos). Sin el segundo caso, a una de las dos
+  profesionales de un combo mixto le faltaría ese turno en su propia
+  agenda — es el mismo ajuste que ya se le hizo a `turnosVigentesDe()`,
+  generalizado para listar (no solo para calcular disponibilidad).
+- **`Turno::perteneceA(Usuario $profesional)`** (helper nuevo): si esa
+  profesional atiende el turno (mismo criterio que `deProfesional()`, pero
+  para un turno puntual) — es la base del chequeo de autorización de
+  `ProfesionalTurnoController`, igual que `abort_unless($turno->clienta_id
+  === ..., 403)` ya hace para la clienta en `TurnoController`.
+- **`ProfesionalAgendaController`**: agenda semanal (mismo contrato que
+  `AgendaController` de la administradora), pero acotada a `deProfesional()`
+  y con más detalle por turno (nombre del combo si corresponde, adicionales,
+  a domicilio/dirección, precio total) — el permiso RF-P01/RF-P03 pide
+  explícitamente ver ese detalle, no solo el nombre del servicio. Las filas
+  de `turno_servicio` de un combo (asignación de profesional por servicio,
+  no adicionales reales) se excluyen de la lista de "adicionales" que se
+  muestra — mostrarlas ahí confundiría una cosa con la otra.
+- **`ProfesionalTurnoController`**: confirmar/atender/cancelar/reprogramar,
+  mismo criterio que `AdminTurnoController` (sin la anticipación mínima de
+  2 horas que sí aplica a la clienta), con el chequeo `perteneceA()` antes
+  de cualquier acción.
+- Rutas nuevas bajo `/mi-agenda` y `/profesional/turnos/*`, con el
+  middleware `profesional` (no reutiliza el prefijo `/admin/*`, que es
+  exclusivo de la administradora). Vistas `Profesional/Agenda/Index.vue` y
+  `Profesional/Turnos/Reprogramar.vue`, calcadas de las de `Admin/` con los
+  campos adicionales. `AuthenticatedLayout.vue` agrega "Mi agenda" y
+  "Combos" a la navegación de la profesional (el chat ya estaba).
+
+### Verificación
+
+Tests nuevos en `tests/Feature/Profesional/` (`AgendaTest`: agenda propia,
+exclusión de turnos de otra profesional, inclusión de un turno de combo
+mixto donde atiende la otra categoría, detalle con adicionales/domicilio/
+precio, `403` a clienta y a administradora; `GestionTurnosTest`: confirmar/
+atender/cancelar/reprogramar turnos propios, `403` sobre turnos de otra
+profesional, y que la otra profesional de un combo mixto también puede
+gestionarlo). Suite completa en verde (191 passed, 954 assertions).
+`npm run build` sin errores y `vendor/bin/pint --dirty` sin hallazgos.

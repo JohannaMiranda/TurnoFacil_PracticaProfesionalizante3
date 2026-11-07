@@ -615,3 +615,33 @@ posteriores a `chat_visto_en` (o todos, si nunca visitó el chat). Siempre
 `0` para una clienta. Se interpreta como un badge en la navegación, no como
 una notificación por email/SMS/WhatsApp (el proyecto las excluye salvo la
 excepción puntual de RF-18 — ver `docs/fundamentacion.md`).
+
+### 7.12. Panel propio de la profesional (ampliación multi-profesional, Sprint 6)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/mi-agenda` | `auth`, `profesional` | `ProfesionalAgendaController@index` | RF-P01 |
+| PUT | `/profesional/turnos/{turno}/confirmar` | `auth`, `profesional` | `ProfesionalTurnoController@confirmar` | RF-P02 |
+| PUT | `/profesional/turnos/{turno}/atender` | `auth`, `profesional` | `ProfesionalTurnoController@atender` | RF-P02 |
+| PUT | `/profesional/turnos/{turno}/cancelar` | `auth`, `profesional` | `ProfesionalTurnoController@cancelar` | RF-P02 |
+| GET | `/profesional/turnos/{turno}/reprogramar` | `auth`, `profesional` | `ProfesionalTurnoController@formularioReprogramar` | RF-P02 |
+| PUT | `/profesional/turnos/{turno}/reprogramar` | `auth`, `profesional` | `ProfesionalTurnoController@reprogramar` | RF-P02 |
+
+`profesional` (`App\Http\Middleware\EnsureUserIsProfesional`) solo deja
+pasar al rol `profesional` — a diferencia del resto del panel de gestión,
+ni siquiera la administradora entra aquí (no atiende turnos ella misma).
+Cada acción además comprueba `$turno->perteneceA($request->user())`: una
+profesional solo gestiona sus propios turnos (o los de un combo mixto donde
+atiende la otra categoría, RF-C06); si no, `403`.
+
+**GET /mi-agenda** — mismo contrato que `GET /admin/agenda` (sección 7.6),
+acotado a los turnos propios (`Turno::deProfesional()`), con el detalle que
+pide RF-P01/RF-P03: `servicio` (nombre del combo si corresponde, `esCombo`
+lo indica), `adicionales` (lista de nombres; vacío en un turno de combo —
+ahí esas filas son la asignación de profesional por servicio, no
+adicionales reales), `a_domicilio`/`direccion` y `precio_total`.
+
+**PUT /profesional/turnos/{turno}/reprogramar**, **.../cancelar**,
+**.../confirmar**, **.../atender** — mismo contrato que sus equivalentes de
+`/admin/turnos/*` (sección 7.5); no exigen la anticipación mínima de 2
+horas que sí aplica a la clienta (RF-11/RF-12).

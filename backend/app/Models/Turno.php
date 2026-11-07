@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\DiaSemana;
 use App\Enums\EstadoTurno;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,6 +62,23 @@ class Turno extends Model
             'duracion_total' => 'integer',
             'estado' => EstadoTurno::class,
         ];
+    }
+
+    /**
+     * Turnos que atiende esta profesional (RF-P01): los que tienen su
+     * `profesional_id`, o los de un combo mixto donde atiende la otra
+     * categoría (registrado en `turno_servicio.profesional_id`, no en la
+     * única FK de `turnos` — ver RF-C06). Sin el segundo caso, a una de las
+     * dos profesionales de un combo mixto le faltaría ese turno en su propia
+     * agenda.
+     */
+    #[Scope]
+    protected function deProfesional(Builder $query, Usuario $profesional): Builder
+    {
+        return $query->where(fn ($consulta) => $consulta
+            ->where('profesional_id', $profesional->id)
+            ->orWhereHas('adicionales', fn ($sub) => $sub->where('profesional_id', $profesional->id))
+        );
     }
 
     /**
@@ -483,5 +502,18 @@ class Turno extends Model
             ->pluck('profesional')
             ->filter()
             ->first(fn (Usuario $profesional) => $profesional->id !== $this->profesional_id);
+    }
+
+    /**
+     * Si esta profesional atiende este turno (RF-P01, RF-P04): como
+     * `profesional_id` del turno, o como la otra profesional de un combo
+     * mixto (ver otraProfesionalDeComboMixto()). Base del chequeo de
+     * autorización del panel propio — ver abort_unless() en
+     * ProfesionalTurnoController.
+     */
+    public function perteneceA(Usuario $profesional): bool
+    {
+        return $this->profesional_id === $profesional->id
+            || $this->otraProfesionalDeComboMixto()?->id === $profesional->id;
     }
 }
