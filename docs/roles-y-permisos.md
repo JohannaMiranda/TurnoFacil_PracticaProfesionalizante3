@@ -32,6 +32,7 @@ un valor de ejemplo fijo en el código del seeder.
 | Marcar un turno como atendido | Sí |
 | Ver el listado de clientas y el historial de turnos de cada una | Sí |
 | Ver el resumen de actividad (turnos por estado, por servicio, por profesional, por período) | Sí |
+| Ver y escribir en el chat interno con las profesionales | Sí |
 | Atender turnos / tener disponibilidad horaria propia | No aplica (lo hace el rol Profesional, no la administradora) |
 | Reservar un turno para sí misma como clienta | No aplica (fuera de alcance) |
 | Editar los datos de otra administradora | No aplica (rol único) |
@@ -55,6 +56,7 @@ sistema con sus datos de contacto.
 | Ver o modificar turnos de otras clientas | No |
 | Gestionar el catálogo de servicios o la disponibilidad horaria | No |
 | Ver el resumen de actividad del negocio | No |
+| Ver o escribir en el chat interno | No (devuelve `403`) |
 
 ## 3. Profesional (manicurista y/o lashista)
 
@@ -77,6 +79,7 @@ en `backend/.env`) para que RF-18 sea funcional también para este rol.
 | Confirmar, reprogramar, cancelar o marcar como atendido un turno **propio** | Sí |
 | Crear o editar combos | Sí |
 | Ver el detalle de **sus** turnos (clienta, servicios, adicionales, domicilio, precio) | Sí |
+| Ver y escribir en el chat interno con la administradora y las demás profesionales | Sí |
 | Ver o modificar turnos de otra profesional | No |
 | Ver el resumen de actividad general del negocio | No |
 | Gestionar el catálogo de servicios, precios o el alta de otras profesionales | No |

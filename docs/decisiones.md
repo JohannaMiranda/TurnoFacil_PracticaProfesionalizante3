@@ -1020,3 +1020,67 @@ superpuestos con la misma profesional. Se reemplazó el test viejo de
 `ReservarComboTest` que modelaba un combo mixto con una sola profesional
 (escenario que ya no es válido). Test nuevo en `ReprogramarTurnoTest` para
 el bug de reprogramar un turno de combo. Suite completa en verde.
+
+## Ampliación multi-profesional — chat interno (rama `feature/chat-interno`)
+
+### Contexto
+
+El segundo documento de requerimientos de la usuaria pide un chat interno
+entre la administradora y las profesionales, para acordar combos y precios
+antes de cargarlos en el sistema — un único grupo (no conversaciones
+privadas entre dos personas), sin acceso para las clientas, con una
+"notificación por mensaje nuevo" que se interpreta como un indicador de no
+leídos en la navegación, no como email/SMS/WhatsApp (el proyecto ya excluye
+esos canales salvo la excepción puntual de RF-18 — ver
+`docs/fundamentacion.md`).
+
+Esta tarea es independiente de las dos anteriores de la ampliación
+(horario real y combos mixtos, ramas `feature/disponibilidad-horarios-reales`
+y `feature/profesionales-combos`): no necesitó ninguno de esos cambios, así
+que partió directamente de `sprint-ampliacion` sin esperar a que esos dos PR
+se mergearan — de hecho, se mergeó esta rama después de las otras dos, y
+esta misma sección se reordenó al resolver el conflicto de merge contra
+`sprint-ampliacion`.
+
+### Decisiones y contenido de la tarea
+
+- **Tabla nueva `mensajes`**: `usuario_id` (FK a `usuarios`, quien escribe,
+  `restrictOnDelete` para no perder historial si se da de baja a esa
+  profesional), `texto`, timestamps.
+- **Columna nueva `usuarios.chat_visto_en`** (timestamp, nullable): cuándo
+  vio esta usuaria el chat por última vez, para el indicador de no leídos.
+- **Middleware nuevo `EnsureUserEsPersonal`** (alias `personal`): acepta
+  `administradora` o `profesional`, rechaza con `403` a cualquier otro rol
+  (en los hechos, solo puede ser una clienta). No se reutilizó el
+  `EnsureUserManagesCombos`/`gestiona_combos` de la rama de combos (mismo
+  criterio de acceso, administradora + profesional) porque, al momento de
+  escribir esta tarea, esa rama todavía no estaba mergeada a
+  `sprint-ampliacion`. Queda como una pequeña duplicación a consolidar en
+  una tarea de limpieza posterior (unificar en un solo middleware/alias más
+  genérico, como ya anticipaba el plan de esta ampliación) — ambos alias
+  conviven hoy en `bootstrap/app.php` sin conflicto.
+- **`MensajeController`**: `index()` devuelve el historial completo (del
+  más antiguo al más reciente, con autor/fecha/hora de cada mensaje) y
+  marca `chat_visto_en = now()`; `store()` crea el mensaje y también marca
+  `chat_visto_en` de quien lo envía. No valida ni modifica combos o
+  precios — son datos de referencia que la administradora carga a mano
+  después de acordarlos por este chat.
+- **Indicador de no leídos**: se expone como prop compartida de Inertia
+  (`chat.noLeidos`) en **todas** las páginas, no solo `/chat`, vía
+  `HandleInertiaRequests::share()` — cuenta los mensajes de **otras**
+  personas posteriores a `chat_visto_en` (o todos, si nunca visitó el chat);
+  siempre `0` para una clienta. `AuthenticatedLayout.vue` lo muestra como
+  badge junto al link "Chat". De paso, se agregó la primera entrada de
+  navegación para el rol `profesional` en ese layout (hasta ahora no tenía
+  ninguna, porque el panel propio de la profesional — tarea 6 del plan
+  original — todavía no se implementó): por ahora solo el link al chat: la
+  tarea 6 la va a completar con el resto de su panel.
+
+### Verificación
+
+Tests nuevos en `tests/Feature/Chat/ChatTest.php`: historial visible para
+administradora y profesional, envío de mensaje por cada una, rechazo de un
+mensaje vacío, `403` a una clienta (ver y escribir), redirección a login sin
+sesión, y el indicador de no leídos (cuenta los mensajes de otras personas,
+no los propios, y se reinicia al visitar `/chat`). Suite completa en verde
+(150 passed, 757 assertions).

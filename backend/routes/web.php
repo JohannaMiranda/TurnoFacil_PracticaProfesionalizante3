@@ -8,6 +8,7 @@ use App\Http\Controllers\ClientaController;
 use App\Http\Controllers\ComboController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\HorarioDisponibleController;
+use App\Http\Controllers\MensajeController;
 use App\Http\Controllers\ProfesionalController;
 use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\ServicioController;
@@ -41,6 +42,11 @@ Route::middleware('auth')->group(function () {
     Route::put('/turnos/{turno}/reprogramar', [TurnoController::class, 'reprogramar'])->name('turnos.reprogramar');
     Route::put('/turnos/{turno}/cancelar', [TurnoController::class, 'cancelar'])->name('turnos.cancelar');
     Route::get('/mis-turnos', [TurnoController::class, 'misTurnos'])->name('turnos.historial');
+});
+
+Route::middleware(['auth', 'personal'])->group(function () {
+    Route::get('/chat', [MensajeController::class, 'index'])->name('chat.index');
+    Route::post('/chat', [MensajeController::class, 'store'])->name('chat.store');
 });
 
 Route::middleware(['auth', 'administradora'])->group(function () {

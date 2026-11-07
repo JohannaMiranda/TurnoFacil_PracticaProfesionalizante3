@@ -578,3 +578,40 @@ servicio del combo como referencia histórica, y `profesional_id` a la
 profesional de menor `id` del par — la otra profesional del combo mixto
 queda registrada en `turno_servicio.profesional_id` de cada servicio que
 atiende (ver `docs/decisiones.md`).
+
+### 7.11. Chat interno (ampliación multi-profesional, Sprint 6)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/chat` | `auth`, `personal` | `MensajeController@index` | RF-CH01 |
+| POST | `/chat` | `auth`, `personal` | `MensajeController@store` | RF-CH01 |
+
+`personal` (`App\Http\Middleware\EnsureUserEsPersonal`) acepta
+`administradora` o `profesional`; una clienta recibe `403`.
+
+**GET /chat** — historial completo, del más antiguo al más reciente, con
+autor (nombre, apellido, rol), texto y fecha/hora de cada mensaje. Marca
+`usuarios.chat_visto_en = now()` para la usuaria autenticada, lo que
+reinicia su indicador de no leídos (RF-CH02).
+
+```json
+{ "mensajes": [{ "id": 1, "autor": { "nombre": "Johanna", "apellido": "Miranda", "rol": "administradora" }, "texto": "...", "fecha": "2026-10-20", "hora": "09:15" }] }
+```
+
+**POST /chat** — ejemplo de request:
+```json
+{ "texto": "¿Cargamos el combo de lifting + laminado?" }
+```
+Crea un mensaje con `usuario_id` de quien lo envía y también marca
+`chat_visto_en` para ella. No valida ni modifica combos o precios — son
+datos de referencia que la administradora carga a mano por los endpoints de
+combos/servicios después de acordarlos por este chat. Response: `302 Found`
+→ `Location: /chat`. Si `texto` viene vacío: `422`.
+
+**Indicador de no leídos** — se expone como prop compartida de Inertia en
+**todas** las páginas (no solo `/chat`), vía `HandleInertiaRequests`:
+`chat.noLeidos` (entero), la cantidad de mensajes de **otras** personas
+posteriores a `chat_visto_en` (o todos, si nunca visitó el chat). Siempre
+`0` para una clienta. Se interpreta como un badge en la navegación, no como
+una notificación por email/SMS/WhatsApp (el proyecto las excluye salvo la
+excepción puntual de RF-18 — ver `docs/fundamentacion.md`).
