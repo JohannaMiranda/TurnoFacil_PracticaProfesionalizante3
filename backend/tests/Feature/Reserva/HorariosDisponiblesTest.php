@@ -128,7 +128,25 @@ class HorariosDisponiblesTest extends TestCase
             ->assertNotFound();
     }
 
-    private function franjaLunes(string $horaInicio, string $horaFin, Servicio $servicio): Usuario
+    /**
+     * Ampliación: un día marcado "solo combos" no ofrece horarios para
+     * servicios sueltos, aunque la franja de atención exista.
+     */
+    public function test_un_dia_solo_combos_no_ofrece_horarios_para_servicios_sueltos(): void
+    {
+        $clienta = Usuario::factory()->create();
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
+        $fecha = Carbon::parse('next monday')->toDateString();
+        $this->franjaLunes('09:00', '12:00', $servicio, soloCombos: true);
+
+        $this->actingAs($clienta)
+            ->get("/reservar/{$servicio->id}/horarios?fecha={$fecha}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Reserva/Horarios')
+                ->where('horarios', []));
+    }
+
+    private function franjaLunes(string $horaInicio, string $horaFin, Servicio $servicio, bool $soloCombos = false): Usuario
     {
         $profesional = Usuario::factory()->profesional()->create();
         $profesional->serviciosOfrecidos()->attach($servicio);
@@ -139,6 +157,7 @@ class HorariosDisponiblesTest extends TestCase
             'categoria' => $servicio->categoria,
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
+            'solo_combos' => $soloCombos,
         ]);
 
         return $profesional;
