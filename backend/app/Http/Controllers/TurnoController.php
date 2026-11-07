@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoTurno;
+use App\Models\Combo;
 use App\Models\Servicio;
 use App\Models\Turno;
+use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -43,25 +45,167 @@ class TurnoController extends Controller
     }
 
     /**
-     * Reserva un turno pendiente para la clienta autenticada (RF-10).
+     * Reserva un turno pendiente para la clienta autenticada (RF-10), con la
+     * profesional elegida (o "cualquiera disponible", RF-R02). Acepta un
+     * servicio suelto (con adicionales, a domicilio y servicio ajeno —
+     * RF-S03, RF-S06, RF-R04, RF-R05) o, en su lugar, un combo (RF-C04).
      */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'servicio_id' => ['required', Rule::exists('servicios', 'id')->where('activo', true)],
+            // ->where('es_adicional', 0): no se puede pasar `false` acá — Laravel
+            // castea el valor a string para el DSL de la regla "exists", y
+            // (string) false es "" (no "0"), lo que rompe la comparación.
+            'servicio_id' => ['required_without:combo_id', 'nullable', Rule::exists('servicios', 'id')->where('activo', true)->where('es_adicional', 0)],
+            'combo_id' => ['required_without:servicio_id', 'nullable', Rule::exists('combos', 'id')->where('activo', true)],
+            'profesional_id' => ['nullable', Rule::exists('usuarios', 'id')],
             'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'hora_inicio' => ['required', 'date_format:H:i'],
+            'adicionales' => ['array'],
+            'adicionales.*' => [Rule::exists('servicios', 'id')->where('activo', true)->where('es_adicional', true)],
+            'a_domicilio' => ['boolean'],
+            'direccion' => ['required_if:a_domicilio,true', 'nullable', 'string', 'max:255'],
+            'servicio_ajeno' => ['boolean'],
+            'recargo_servicio_ajeno' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $servicio = Servicio::findOrFail($validated['servicio_id']);
         $fecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
 
-        DB::transaction(function () use ($request, $servicio, $fecha, $validated) {
-            // Bloqueo de la agenda de esa fecha: serializa las reservas concurrentes
-            // de ese día, de modo que la verificación y el alta se hagan de a una.
-            Turno::bloquearAgenda($fecha);
+        if (! empty($validated['combo_id'])) {
+            $this->reservarCombo($request, $validated, $fecha);
 
-            if (! in_array($validated['hora_inicio'], Turno::horariosLibres($servicio, $fecha), true)) {
+            return redirect()
+                ->route('reserva.combo.horarios', ['combo' => $validated['combo_id'], 'fecha' => $fecha->toDateString()])
+                ->with('exito', "Turno reservado a las {$validated['hora_inicio']} hs. Queda pendiente de confirmación.");
+        }
+
+        $servicio = $this->reservarServicio($request, $validated, $fecha);
+
+        return redirect()
+            ->route('reserva.horarios', ['servicio' => $servicio->id, 'fecha' => $fecha->toDateString()])
+            ->with('exito', "Turno reservado a las {$validated['hora_inicio']} hs. Queda pendiente de confirmación.");
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function reservarServicio(Request $request, array $validated, Carbon $fecha): Servicio
+    {
+        $servicio = Servicio::findOrFail($validated['servicio_id']);
+        $adicionales = Servicio::whereIn('id', $validated['adicionales'] ?? [])->get();
+        $duracionTotal = $servicio->duracion_max + $adicionales->sum('duracion_max');
+
+        // Profesionales candidatas: la elegida, o todas las que ofrecen el
+        // servicio si la clienta pidió "cualquiera disponible" (RF-R02).
+        $candidatas = $servicio->profesionales()->where('activo', true)->orderBy('id')->get();
+
+        if (! empty($validated['profesional_id'])) {
+            $candidatas = $candidatas->where('id', $validated['profesional_id'])->values();
+        }
+
+        if ($candidatas->isEmpty()) {
+            throw ValidationException::withMessages([
+                'profesional_id' => 'La profesional elegida no ofrece este servicio.',
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $servicio, $fecha, $validated, $adicionales, $duracionTotal, $candidatas) {
+            // Bloqueo de la agenda de esa fecha, para cada profesional candidata:
+            // serializa las reservas concurrentes de ese día, de modo que la
+            // verificación y el alta se hagan de a una.
+            $candidatas->each(fn ($candidata) => Turno::bloquearAgenda($fecha, $candidata));
+
+            $profesionalAsignada = $candidatas->first(
+                fn ($candidata) => in_array(
+                    $validated['hora_inicio'],
+                    Turno::horariosLibres($servicio, $fecha, profesional: $candidata, duracionMinutos: $duracionTotal),
+                    true,
+                )
+            );
+
+            if (! $profesionalAsignada) {
+                throw ValidationException::withMessages([
+                    'hora_inicio' => 'El horario seleccionado ya no está disponible.',
+                ]);
+            }
+
+            $precioTotal = $servicio->precio + $adicionales->sum('precio') + ($validated['recargo_servicio_ajeno'] ?? 0);
+            $inicio = $fecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
+
+            $turno = Turno::create([
+                'clienta_id' => $request->user()->id,
+                'profesional_id' => $profesionalAsignada->id,
+                'servicio_id' => $servicio->id,
+                'fecha' => $fecha->toDateString(),
+                'hora_inicio' => $inicio->format('H:i'),
+                'hora_fin' => $inicio->copy()->addMinutes($duracionTotal)->format('H:i'),
+                'precio_servicio' => $servicio->precio,
+                'a_domicilio' => $validated['a_domicilio'] ?? false,
+                'direccion' => $validated['direccion'] ?? null,
+                'servicio_ajeno' => $validated['servicio_ajeno'] ?? false,
+                'recargo_servicio_ajeno' => $validated['recargo_servicio_ajeno'] ?? null,
+                'precio_total' => $precioTotal,
+                'duracion_total' => $duracionTotal,
+                'estado' => EstadoTurno::Pendiente,
+            ]);
+
+            foreach ($adicionales as $adicional) {
+                $turno->adicionales()->create([
+                    'servicio_id' => $adicional->id,
+                    'profesional_id' => $turno->profesional_id,
+                    'precio' => $adicional->precio,
+                ]);
+            }
+        });
+
+        return $servicio;
+    }
+
+    /**
+     * Reserva un combo (RF-C04): duración fija del combo (sin adicionales,
+     * sin a domicilio/servicio ajeno — no previstos para combos). Si mezcla
+     * categorías (uñas + pestañas y cejas), lo atienden dos profesionales a
+     * la vez (RF-C06) y la clienta no elige profesional, el sistema asigna
+     * la pareja; si es de una sola categoría, con la profesional elegida o
+     * "cualquiera disponible" entre las que ofrecen **todos** sus servicios.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function reservarCombo(Request $request, array $validated, Carbon $fecha): void
+    {
+        $combo = Combo::with('servicios')->findOrFail($validated['combo_id']);
+
+        if ($combo->esMixto()) {
+            $this->reservarComboMixto($request, $combo, $fecha, $validated);
+
+            return;
+        }
+
+        $servicioReferencia = $combo->servicios->first();
+        $candidatas = $combo->candidatasPorCategoria()->sole();
+
+        if (! empty($validated['profesional_id'])) {
+            $candidatas = $candidatas->where('id', $validated['profesional_id'])->values();
+        }
+
+        if ($candidatas->isEmpty()) {
+            throw ValidationException::withMessages([
+                'profesional_id' => 'La profesional elegida no ofrece todos los servicios de este combo.',
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $combo, $servicioReferencia, $fecha, $validated, $candidatas) {
+            $candidatas->each(fn ($candidata) => Turno::bloquearAgenda($fecha, $candidata));
+
+            $profesionalAsignada = $candidatas->first(
+                fn ($candidata) => in_array(
+                    $validated['hora_inicio'],
+                    Turno::horariosLibresParaCombo($combo, $fecha, $candidata),
+                    true,
+                )
+            );
+
+            if (! $profesionalAsignada) {
                 throw ValidationException::withMessages([
                     'hora_inicio' => 'El horario seleccionado ya no está disponible.',
                 ]);
@@ -71,18 +215,107 @@ class TurnoController extends Controller
 
             Turno::create([
                 'clienta_id' => $request->user()->id,
-                'servicio_id' => $servicio->id,
+                'profesional_id' => $profesionalAsignada->id,
+                'servicio_id' => $servicioReferencia->id,
+                'combo_id' => $combo->id,
                 'fecha' => $fecha->toDateString(),
                 'hora_inicio' => $inicio->format('H:i'),
-                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_minutos)->format('H:i'),
-                'precio_servicio' => $servicio->precio,
+                'hora_fin' => $inicio->copy()->addMinutes($combo->duracion_minutos)->format('H:i'),
+                'precio_servicio' => $servicioReferencia->precio,
+                'precio_total' => $combo->precio,
+                'duracion_total' => $combo->duracion_minutos,
                 'estado' => EstadoTurno::Pendiente,
             ]);
         });
+    }
 
-        return redirect()
-            ->route('reserva.horarios', ['servicio' => $servicio->id, 'fecha' => $fecha->toDateString()])
-            ->with('exito', "Turno reservado a las {$validated['hora_inicio']} hs. Queda pendiente de confirmación.");
+    /**
+     * Reserva un combo mixto (RF-C06): busca, entre las candidatas de cada
+     * categoría, un par que tenga el horario pedido libre en las dos a la
+     * vez, bloqueando ambas agendas en el mismo orden (por id) dentro de la
+     * transacción para no generar un deadlock cruzado con otra reserva
+     * concurrente. No admite elegir profesional — el sistema asigna la
+     * pareja. `turnos.profesional_id` guarda la de menor id como referencia;
+     * la otra queda registrada en `turno_servicio.profesional_id` de cada
+     * servicio que atiende (ver docs/decisiones.md).
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function reservarComboMixto(Request $request, Combo $combo, Carbon $fecha, array $validated): void
+    {
+        $candidatasPorCategoria = $combo->candidatasPorCategoria();
+        [$candidatasA, $candidatasB] = $candidatasPorCategoria->values()->all();
+
+        if ($candidatasA->isEmpty() || $candidatasB->isEmpty()) {
+            throw ValidationException::withMessages([
+                'hora_inicio' => 'No hay profesionales disponibles para este combo mixto.',
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $combo, $candidatasA, $candidatasB, $fecha, $validated) {
+            $candidatasA->merge($candidatasB)
+                ->unique('id')
+                ->sortBy('id')
+                ->each(fn ($candidata) => Turno::bloquearAgenda($fecha, $candidata));
+
+            $par = null;
+
+            foreach ($candidatasA as $profesionalA) {
+                foreach ($candidatasB as $profesionalB) {
+                    if ($profesionalA->id === $profesionalB->id) {
+                        continue;
+                    }
+
+                    if (in_array($validated['hora_inicio'], Turno::horariosLibresParaComboMixto($combo, $fecha, $profesionalA, $profesionalB), true)) {
+                        $par = [$profesionalA, $profesionalB];
+                        break 2;
+                    }
+                }
+            }
+
+            if (! $par) {
+                throw ValidationException::withMessages([
+                    'hora_inicio' => 'El horario seleccionado ya no está disponible.',
+                ]);
+            }
+
+            [$profesionalA, $profesionalB] = $par;
+            $profesionalReferencia = $profesionalA->id < $profesionalB->id ? $profesionalA : $profesionalB;
+            $servicioReferencia = $combo->servicios->first();
+            $inicio = $fecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
+
+            $turno = Turno::create([
+                'clienta_id' => $request->user()->id,
+                'profesional_id' => $profesionalReferencia->id,
+                'servicio_id' => $servicioReferencia->id,
+                'combo_id' => $combo->id,
+                'fecha' => $fecha->toDateString(),
+                'hora_inicio' => $inicio->format('H:i'),
+                'hora_fin' => $inicio->copy()->addMinutes($combo->duracion_minutos)->format('H:i'),
+                'precio_servicio' => $servicioReferencia->precio,
+                'precio_total' => $combo->precio,
+                'duracion_total' => $combo->duracion_minutos,
+                'estado' => EstadoTurno::Pendiente,
+            ]);
+
+            foreach ($combo->servicios as $servicio) {
+                $turno->adicionales()->create([
+                    'servicio_id' => $servicio->id,
+                    'profesional_id' => $this->profesionalQueOfrece($servicio, $profesionalA, $profesionalB)->id,
+                    'precio' => $servicio->precio,
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Cuál de las dos profesionales de un combo mixto atiende un servicio
+     * puntual: la que lo tiene en sus servicios ofrecidos (cada una ofrece
+     * los de una sola categoría dentro del par, RF-C06).
+     */
+    private function profesionalQueOfrece(Servicio $servicio, Usuario $profesionalA, Usuario $profesionalB): Usuario
+    {
+        return $profesionalA->serviciosOfrecidos->contains('id', $servicio->id) ? $profesionalA : $profesionalB;
     }
 
     /**
@@ -105,9 +338,13 @@ class TurnoController extends Controller
                 'fecha' => $turno->fecha->toDateString(),
                 'hora_inicio' => substr($turno->hora_inicio, 0, 5),
             ],
-            'servicio' => $servicio->only(['id', 'nombre', 'duracion_minutos']),
+            // 'duracion_minutos' expone duracion_max: por ahora el contrato con el
+            // frontend sigue siendo un único número (igual que antes de la
+            // ampliación multi-profesional); exponer el rango real queda para
+            // cuando el ABM de servicios lo necesite.
+            'servicio' => ['id' => $servicio->id, 'nombre' => $servicio->nombre, 'duracion_minutos' => $servicio->duracion_max],
             'fecha' => $fecha->toDateString(),
-            'horarios' => Turno::horariosLibres($servicio, $fecha, $turno),
+            'horarios' => $turno->horariosLibresParaReprogramar($fecha),
         ]);
     }
 

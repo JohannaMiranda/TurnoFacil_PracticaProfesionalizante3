@@ -563,3 +563,629 @@ Dispositivo, hoja de ruta). Se encontraron y aplicaron tres hallazgos sobre
 `vendor/bin/pint --dirty` sin hallazgos y `php artisan test` en verde (105
 passed, 430 assertions, +2 respecto de antes de esta revisión: los dos casos
 de regresión del hallazgo 3).
+
+## Ampliación multi-profesional — modelo de datos (rama `sprint-ampliacion`)
+
+**Fecha:** 06/11/2026
+**Rama / PR:** `feature/profesionales-modelo-datos` (base `sprint-ampliacion`, creada desde `master`)
+
+### Contexto
+
+La usuaria preparó un documento de requerimientos ("TurnoFácil – Requerimientos
+de la ampliación multi-profesional") para que el negocio pase de una única
+profesional (la administradora) a varias (manicuristas y/o lashistas: Cynthia
+Miranda, Doris Miranda, Lelia Paz), con categorías de servicio, catálogo real,
+adicionales, combos y un panel propio por profesional. Es una revisión y
+mejora propia, todavía sin pedido formal del docente como Product Owner — por
+eso no se cargó como cambio de alcance en `docs/requerimientos.md` (sección 3
+de ese documento, reservada a pedidos del docente) hasta que corresponda. La
+usuaria pidió implementarlo ya, dentro del Sprint 6, asumiendo el riesgo de
+tiempo (el sprint cierra el 16/11 con alcance oficial de CI/despliegue, no
+funcionalidad nueva), organizado en una rama de sprint propia
+(`sprint-ampliacion`, desde `master`) y una rama de feature por tarea, cada
+una mergeada a `sprint-ampliacion` antes de empezar la siguiente.
+
+### Decisiones y ajustes respecto del documento original
+
+1. **No se crea una tabla `profesionales` separada.** El documento pide una
+   tabla nueva (`id`, `nombre`, `activa`, `usuario_id`). Se decidió en cambio
+   generalizar la tabla `usuarios` ya existente — mismo patrón que el
+   proyecto ya usa para administradora/clienta (un enum `rol`, sin tablas
+   paralelas por rol, justificado en `docs/03_modelo_de_datos.md` sección 1):
+   nuevo caso `Profesional` en el enum `Rol` y columna `activo` (boolean) en
+   `usuarios`. Motivo: menos tablas, sin duplicar `nombre` entre dos tablas
+   que describen a la misma persona, y coherente con la convención ya
+   establecida.
+2. **Corrección de `manicurista_id` → `profesional_id`.** El RF-T03 del
+   documento pide un índice sobre "manicurista_id", pero el resto del
+   documento (sección 4, RF-T02) usa `profesional_id` de forma consistente.
+   Se corrigió para que coincida con el resto del modelo.
+3. **El índice de `turnos` sigue sin ser `UNIQUE`.** Aunque RF-T03 dice
+   "índice único", un `UNIQUE` real sobre `(profesional_id, fecha,
+   hora_inicio)` rompería el comportamiento ya probado de que un turno
+   cancelado no impide volver a reservar el mismo horario (los turnos
+   cancelados no se eliminan, solo cambian de estado). Se mantiene como
+   índice de soporte de consulta — misma filosofía que ya documentaba
+   `turnos` antes de esta ampliación — y la exclusividad real sigue
+   validándose en la transacción de la capa de servicios.
+4. **`turnos.profesional_id` queda nullable a nivel de esquema.** Cuando
+   corre la migración de esta tarea todavía no existe ninguna fila con rol
+   Profesional (se siembran en la tarea siguiente), así que no hay a quién
+   asignarle los turnos que ya existan en una base de desarrollo. RNF-01 pide
+   asignarlos a una profesional por defecto una vez que exista una — ese
+   backfill queda para el seeder de profesionales, no para esta migración
+   (ver detalle en `docs/03_modelo_de_datos.md`, sección 9.3).
+5. **`servicios.duracion_min`/`duracion_max` sin `NOT NULL` estricto.** El
+   proyecto no tiene instalado `doctrine/dbal` (necesario para `change()` en
+   migraciones de Laravel) y agregarlo es un cambio de dependencias que no
+   corresponde a esta tarea (`backend/CLAUDE.md`: "Do not change the
+   application's dependencies without approval"). Se optó por columnas
+   nullable con backfill de los datos existentes (`duracion_min =
+   duracion_max = duracion_minutos`) en la misma migración, en vez de un
+   `change()` a NOT NULL.
+6. **Contrato externo de "duración" sin cambios por ahora.** Los formularios
+   y la respuesta de `ServicioController`, `TurnoController`,
+   `HorarioDisponibleController` y `AdminTurnoController` siguen hablando de
+   `duracion_minutos` como un único número (ahora mapeado a `duracion_max`
+   internamente): exponer el rango real y la categoría al ABM de servicios es
+   tarea de la siguiente rama de la ampliación (`feature/profesionales-abm-admin`),
+   para no mezclar el cambio de esquema con el de UI en la misma rama.
+7. **`Turno::horariosLibres()`/`bloquearAgenda()` aceptan un `profesional`
+   opcional, retrocompatible.** Mientras el flujo de reserva no pida elegir
+   profesional (tarea `feature/profesionales-reserva`), estos métodos del
+   modelo siguen funcionando exactamente igual que antes de la ampliación si
+   no se les pasa profesional — evita romper `TurnoController`,
+   `HorarioDisponibleController` y `AdminTurnoController` a mitad de camino
+   entre esta rama y la de reserva.
+
+### Verificación
+
+Las 9 migraciones nuevas corrieron sin errores contra la base de desarrollo
+ya poblada (no se usó `migrate:fresh`), confirmando que el backfill de
+`duracion_min`/`duracion_max` y el default de `categoria` funcionan sobre
+datos reales. `php artisan test` en verde (126 passed, 612 assertions, sin
+cambios respecto de antes de esta rama) y `vendor/bin/pint --dirty` sin
+hallazgos.
+
+## Ampliación multi-profesional — seeders (rama `feature/profesionales-seeders`)
+
+**Fecha:** 06/11/2026
+
+### Bug encontrado: faltaba actualizar el CHECK del enum `rol`
+
+Al intentar sembrar la primera profesional con `ProfesionalSeeder`, SQLite
+rechazó el insert: `CHECK constraint failed: rol`. La tarea anterior
+(`feature/profesionales-modelo-datos`) agregó el caso `Profesional` al enum
+de PHP `App\Enums\Rol`, pero nunca tocó la restricción `CHECK ("rol" IN
+('administradora', 'clienta'))` que Laravel genera en SQLite para la columna
+`usuarios.rol` — esa restricción vive a nivel de base de datos, no de PHP, y
+nadie la había actualizado.
+
+No se pudo usar `Schema::table(...)->enum('rol', ...)->change()` (la forma
+habitual de Laravel para alterar una columna existente) porque requiere
+`doctrine/dbal`, que el proyecto no tiene instalado (agregar una dependencia
+nueva no corresponde a esta tarea). SQLite tampoco soporta alterar un `CHECK`
+existente con `ALTER TABLE`, a diferencia de MySQL. Se resolvió con una
+migración nueva (`add_profesional_to_rol_enum_on_usuarios_table`) que:
+
+- en SQLite, reconstruye la tabla `usuarios` completa (crea `usuarios_nuevo`
+  con el `CHECK` correcto, copia los datos, borra la vieja y renombra),
+  con `PRAGMA foreign_keys = OFF` alrededor de la operación — por eso la
+  migración corre con `$withinTransaction = false`, ya que ese pragma no
+  tiene efecto dentro de una transacción activa en SQLite;
+- en MySQL (producción), usa `ALTER TABLE ... MODIFY rol ENUM(...)` por SQL
+  nativo, que no necesita `dbal`.
+
+Queda como lección para las migraciones restantes de esta ampliación: cada
+vez que se agregue un caso nuevo a un enum de PHP que ya tiene una columna
+`enum()` existente en la base de datos, hace falta una migración explícita
+para el `CHECK`/`ENUM` de esa columna — el cast de PHP solo no alcanza.
+
+### Contenido de la tarea
+
+- `ProfesionalSeeder` nuevo: siembra a Cynthia Miranda, Doris Miranda y Lelia
+  Paz (rol Profesional) con sus especialidades, usando el mismo patrón de
+  `AdministradoraSeeder` (email/contraseña reales por variable de entorno,
+  para que RF-18 funcione también para este rol). También reasigna a
+  Cynthia (por defecto) cualquier turno que haya quedado sin `profesional_id`
+  (RNF-01).
+- `ServicioSeeder`: reemplaza el catálogo de ejemplo por el real (secciones
+  3.1/3.2 del documento de requerimientos) y asigna a cada profesional todos
+  los servicios de las categorías que atiende (`profesional_servicio`).
+- `DisponibilidadSeeder`: horario real de Doris (lunes/miércoles/viernes
+  uñas, martes/jueves/sábado pestañas y cejas, combo mixto solo el lunes).
+  Cynthia y Lelia quedan con el mismo horario de uñas que Doris como
+  **placeholder** (el documento original deja sus horarios "pendientes por
+  definir"; la usuaria confirmó usar ese placeholder hasta poder cargar los
+  reales).
+- `docs/roles-y-permisos.md`: nueva sección "3. Profesional", y ajustes en
+  las secciones de Administradora y Clienta para reflejar que la
+  administradora ya no es quien atiende los turnos.
+
+### Verificación
+
+`php artisan db:seed` corrido de punta a punta sobre la base de desarrollo
+(con las 3 profesionales, 24 servicios del catálogo real, especialidades y
+disponibilidad de las 3); verificado por tinker que cada profesional tiene
+los servicios y la disponibilidad esperados, y que no quedó ningún turno sin
+`profesional_id`. `php artisan test` en verde (126 passed, 612 assertions) y
+`vendor/bin/pint --dirty` sin hallazgos.
+
+## Ampliación multi-profesional — ABM de profesionales y servicios (rama `feature/profesionales-abm-admin`)
+
+**Fecha:** 06/11/2026
+
+### Contenido de la tarea
+
+- `ProfesionalController` nuevo: alta (crea el usuario con rol Profesional,
+  sus especialidades y los servicios que ofrece en una sola operación — no
+  puede existir una profesional sin usuario, RF-M02), edición (reemplaza por
+  completo especialidades y servicios ofrecidos, no es un merge incremental)
+  y baja lógica (RF-M04). Rutas bajo `/admin/profesionales/*`, protegidas por
+  el mismo middleware `administradora` que el resto del panel — gestionar
+  profesionales es tarea de la administradora, no de las profesionales entre
+  sí.
+- `ServicioController` dejó de usar el shim de la tarea 1
+  (`duracion_minutos` mapeado a `duracion_max`): ahora el formulario y la
+  validación piden directamente `categoria`, `duracion_min`, `duracion_max`
+  y `es_adicional` (RF-S01, RF-S02). Esto rompía los tests existentes de
+  `AltaServicioTest`/`EditarServicioTest`/`CatalogoServicios*Test` (que
+  posteaban/afirmaban `duracion_minutos`); se actualizaron en esta misma
+  rama, como ya estaba previsto en la decisión de la tarea 1 ("exponer el
+  rango real... es tarea de la siguiente rama, para no mezclar el cambio de
+  esquema con el de UI en la misma rama").
+- Vistas nuevas `Admin/Profesionales/{Index,Crear,Editar}.vue`; `Servicios/
+  {Crear,Editar}.vue` y el componente `ServicioForm.vue` actualizados con los
+  campos nuevos. Link "Profesionales" agregado a la navegación de la
+  administradora en `AuthenticatedLayout.vue`.
+- `docs/diseno-api.md` (nueva sección 7.9) y `docs/diseno-interfaz.md`
+  (mapa de navegación y nueva sección 3.6) actualizados.
+
+### Decisión: sin tabla pivote por categoría en la asignación de servicios
+
+El formulario de alta/edición de una profesional lista **todos** los
+servicios activos agrupados por categoría (uñas / pestañas y cejas) para que
+la administradora marque cuáles ofrece; no hay validación de servidor que
+cruce la categoría del servicio elegido contra las especialidades de la
+profesional. Es una simplificación deliberada por tiempo: el riesgo de una
+asignación "incoherente" (una profesional sin esa especialidad con un
+servicio de esa categoría marcado) es bajo porque lo decide la misma
+administradora que también gestiona las especialidades, y corregirlo
+agregaría una regla de validación cruzada que no estaba en el documento
+original.
+
+### Verificación
+
+Tests nuevos en `tests/Feature/Admin/ProfesionalesTest.php` (alta, validación
+de especialidades/email, edición, baja lógica, listado, autorización por
+rol). Suite completa en verde (136 passed, 653 assertions, +10 respecto de
+la tarea anterior). `npm run build` sin errores y `vendor/bin/pint --dirty`
+sin hallazgos.
+
+## Ampliación multi-profesional — reserva: elegir profesional, adicionales, a domicilio, servicio ajeno (rama `feature/profesionales-reserva`)
+
+**Fecha:** 06/11/2026
+
+### Contenido de la tarea
+
+- `HorarioDisponibleController@index` ahora acepta `profesional_id` opcional;
+  sin él, es "cualquiera disponible" (RF-R02): se calcula la **unión** de los
+  horarios libres de todas las profesionales que ofrecen el servicio. También
+  expone `adicionalesDisponibles` (servicios `es_adicional = true` de la
+  misma categoría) para que la clienta los marque antes de reservar.
+- `TurnoController@store` recibe `profesional_id` (opcional), `adicionales[]`,
+  `a_domicilio`/`direccion` y `servicio_ajeno`/`recargo_servicio_ajeno`;
+  calcula `precio_total` y `duracion_total` (principal + adicionales +
+  recargo) y crea una fila en `turno_servicio` por cada adicional. Con
+  "cualquiera disponible", prueba cada profesional candidata en orden y
+  asigna la primera libre en ese horario exacto, dentro de la misma
+  transacción con lock (RF-T01 a RF-T03).
+- `Turno::horariosLibres()`/`bloquearAgenda()` y `reprogramarA()` ahora usan
+  siempre la profesional y la duración real (`duracion_total`) del turno al
+  reprogramar, en vez de ignorarlas como hacían con el parámetro opcional de
+  la tarea 1.
+- `Reserva/Horarios.vue`: selector de profesional ("cualquiera disponible" +
+  cada una elegible), checkboxes de adicionales, a domicilio y servicio
+  ajeno, con un resumen de precio/duración estimados calculado en el cliente
+  (no valida disponibilidad por sí solo — eso lo hace el servidor).
+
+### Bug encontrado: `Rule::exists()->where('columna', false)` no filtra nada
+
+`Rule::exists('servicios', 'id')->where('es_adicional', false)` dejaba pasar
+**cualquier** `servicio_id`, incluidos los que no existían. Causa: la regla
+`exists` de Laravel se serializa como string (`exists:tabla,columna,col,"valor"`),
+y `(string) false` es `""`, no `"0"` — la comparación generada terminaba
+siendo `WHERE es_adicional = ''`, que nunca matchea una columna boolean
+(guardada como `0`/`1`). Se corrigió pasando `0` en vez de `false`. Con
+`true` no pasa (`(string) true` es `"1"`), por eso no se había notado antes
+en el resto del código. Lección para el resto de la ampliación: nunca pasar
+un booleano literal a `Rule::exists()->where()`; usar `0`/`1`.
+
+### Bug encontrado: `TurnoServicio` apuntaba a una tabla que no existe
+
+El modelo `TurnoServicio` (de la tarea 1) no declaraba `$table`, así que
+Eloquent asumía la pluralización automática (`turno_servicios`), pero la
+migración creó la tabla en singular (`turno_servicio`, mismo criterio que
+`profesional_servicio`/`profesional_especialidad`). Cualquier reserva con
+adicionales fallaba silenciosamente (la transacción completa se revertía,
+incluido el `Turno::create()` ya hecho) con "no such table: turno_servicios".
+Se corrigió agregando `protected $table = 'turno_servicio';` al modelo.
+
+### Decisión: la grilla de horarios no se recalcula al tocar los adicionales
+
+`Turno::horariosLibres()` para mostrar la grilla sigue usando solo la
+duración del servicio principal (no la de los adicionales, que la clienta
+puede tocar después de ver la grilla); la duración real (principal +
+adicionales) solo se valida en el servidor al confirmar la reserva, dentro
+de la transacción. Es una limitación de UX conocida y deliberada por tiempo:
+un horario que se muestra como libre podría, en un caso límite, no serlo ya
+una vez sumados los adicionales (la reserva se rechaza igual, con el mensaje
+de "horario ya no disponible", nunca se crea un turno inconsistente — solo
+hay que volver a intentar con otro horario). Una versión futura podría
+recalcular la grilla por AJAX cada vez que cambian los adicionales elegidos.
+
+### Verificación
+
+Tests nuevos/actualizados en `tests/Feature/Turnos/ReservarTurnoTest.php`
+(dos profesionales distintas a la misma hora, "cualquiera disponible",
+precio/duración con adicionales, rechazo por profesional que no ofrece el
+servicio) y en los tests de reprogramar/cancelar/horarios que dependían del
+supuesto de una sola profesional implícita (`ReprogramarTurnoTest`,
+`FormularioReprogramarTurnoTest`, `CancelarTurnoTest`,
+`Admin/GestionTurnosTest`, `Reserva/HorariosDisponiblesTest`), adaptados para
+crear una profesional real con `profesional_servicio` en vez de una
+administradora suelta. Suite completa en verde (140 passed, 673 assertions).
+`npm run build` sin errores y `vendor/bin/pint --dirty` sin hallazgos (con un
+auto-fix de orden de imports en `HorarioDisponibleController`).
+
+## Ampliación multi-profesional — combos (rama `feature/profesionales-combos`)
+
+**Fecha:** 07/11/2026
+
+### Contenido de la tarea
+
+- `ComboController`: alta (precio = suma de servicios × 0,8, duración fija
+  120 min, RF-C02), edición (reemplaza los servicios por completo, recalcula
+  el precio) y baja lógica (RF-C01, RF-C05). Accesible a administradora **y**
+  profesional — middleware nuevo `EnsureUserManagesCombos`
+  (`gestiona_combos`), porque RF-C01 es el único caso del proyecto donde dos
+  roles de gestión comparten las mismas rutas.
+- `Turno::horariosLibresParaCombo()`: usa la duración fija del combo (no
+  suma la de cada servicio) y, si el combo mezcla categorías, solo ofrece
+  los días con `disponibilidades.permite_combo_mixto = true` (RF-C06); si es
+  de una sola categoría, alcanza con el día normal de esa categoría. Se
+  extrajo el cálculo de slots (franjas − turnos vigentes) de
+  `Turno::horariosLibres()` a un método privado compartido
+  (`calcularHorariosLibres()`) para no duplicar esa lógica entre servicios y
+  combos.
+- `TurnoController@store` acepta `combo_id` como alternativa a
+  `servicio_id` (uno de los dos, no ambos); las profesionales candidatas son
+  las que ofrecen **todos** los servicios del combo (RF-C04). No admite
+  adicionales, a domicilio ni servicio ajeno — no están previstos para
+  combos en el documento de requerimientos.
+- `Turno::reprogramarA()` distingue si el turno es de combo (usa
+  `horariosLibresParaCombo()`) o de servicio suelto (usa `horariosLibres()`
+  con la duración total ya guardada).
+- Rutas nuevas: `/combos/*` (ABM) y `GET /reservar/combo/{combo}/horarios`
+  (reserva); vistas `Combos/{Index,Crear,Editar}.vue` y
+  `Reserva/HorariosCombo.vue`; el catálogo de la clienta
+  (`Servicios/Catalogo.vue`) ahora también lista los combos activos.
+
+### Decisión: `turnos.servicio_id` en una reserva de combo guarda un servicio "de referencia"
+
+El documento original no define qué va en `turnos.servicio_id` cuando se
+reserva un combo (la columna es `NOT NULL` desde antes de esta ampliación).
+Hacerla nullable requeriría el mismo tipo de reconstrucción de tabla en
+SQLite que ya hizo falta para el enum `rol` de la tarea 2 (sin
+`doctrine/dbal`), por una columna que en la práctica casi no se usaría como
+nula. Se optó por guardar ahí el primer servicio del combo, como referencia
+histórica/de compatibilidad — el precio, la duración y el combo real están
+en `precio_total`, `duracion_total` y `combo_id`, que son las columnas que
+hay que leer para cualquier cosa relacionada con un turno de combo.
+
+### Verificación
+
+Tests nuevos en `tests/Feature/Combos/` (`GestionCombosTest`:
+alta/edición/baja lógica, autorización administradora+profesional vs.
+clienta; `ReservarComboTest`: solo profesionales que ofrecen todos los
+servicios, precio/duración fija, combo mixto solo en días que lo admiten,
+combo dado de baja no admite reservas). Suite completa en verde (151
+passed, 733 assertions). `npm run build` sin errores y `vendor/bin/pint
+--dirty` sin hallazgos (con un auto-fix de orden de imports en
+`ComboController`).
+
+## Ampliación multi-profesional — corrección del horario real y regla "solo combos" (rama `feature/disponibilidad-horarios-reales`)
+
+### Contexto
+
+La usuaria compartió un segundo documento de requerimientos, más preciso que
+el original, con el horario real de las tres profesionales. El
+`DisponibilidadSeeder` sembrado en la tarea de seeders (ver sección anterior)
+no coincidía: tenía un único bloque 09:00-18:00 por día como placeholder para
+Cynthia y Lelia, y a Doris con categoría `unas` el lunes. El horario real es
+**dos turnos por día** (8 a 12 y 14 a 20), con excepciones puntuales, y
+aparece una regla nueva, no contemplada antes: lunes y miércoles son días
+"solo combos", sin servicios sueltos.
+
+### Decisión y contenido de la tarea
+
+- **Columna nueva `disponibilidades.solo_combos`** (boolean, default
+  `false`): marca las franjas donde no se ofrecen servicios sueltos, solo
+  combos. `Turno::horariosLibres()` (el cálculo de horarios para servicios
+  sueltos) ahora filtra `->where('solo_combos', false)`; deliberadamente no
+  se agrega este filtro a `horariosLibresParaCombo()` (rama de combos,
+  PR #159, todavía sin mergear) — ahí es donde sí deben ofrecerse horarios
+  esos días.
+- **Columna nueva `turno_servicio.profesional_id`** (FK a `usuarios`,
+  nullable): un combo mixto (lunes) lo atienden dos profesionales a la vez
+  sobre un único turno, una por categoría — no entra en la única FK
+  `turnos.profesional_id`. Cada fila de `turno_servicio` pasa a guardar
+  también qué profesional hizo ese servicio puntual; para un adicional de un
+  servicio suelto o un combo de una sola categoría, todas las filas de un
+  mismo turno llevan la misma profesional que `turnos.profesional_id`. Queda
+  nullable porque las filas de adicionales ya sembradas antes de esta columna
+  no la tienen, y porque la lógica que la completa para combos mixtos todavía
+  no existe (queda para la rama de combos).
+- **`DisponibilidadSeeder` reescrito por completo** con la matriz real: lunes
+  a sábado, dos turnos por día, con las excepciones (lunes: Cynthia solo
+  tarde, Lelia solo mañana, ambas marcando `permite_combo_mixto`; miércoles:
+  Doris solo tarde) y la categoría correcta de Doris el lunes
+  (`pestanas_cejas`, exclusiva de combos mixtos — no hay pestañas sueltas ni
+  combo de pestañas solo ese día). Ya no hace falta el placeholder de
+  Cynthia/Lelia que había quedado pendiente de confirmar: el documento nuevo
+  define su horario real. El seeder limpia primero cualquier fila vieja de
+  las tres profesionales (`updateOrCreate` matchea por `hora_inicio`, que
+  cambió de franja única a dos franjas).
+
+### Verificación
+
+Datos sembrados verificados por consulta directa (agrupados por profesional/
+día/turno): coinciden con la matriz del documento. Test nuevo en
+`tests/Feature/Reserva/HorariosDisponiblesTest.php`
+(`test_un_dia_solo_combos_no_ofrece_horarios_para_servicios_sueltos`) cubre el
+rechazo de sueltos en un día `solo_combos`; los tests ya existentes del mismo
+archivo (con `solo_combos` en `false` por defecto) siguen cubriendo la
+aceptación normal. Suite completa en verde (140 passed, 673 assertions).
+
+## Ampliación multi-profesional — combos mixtos (rama `feature/profesionales-combos`, PR #159)
+
+### Contexto
+
+El segundo documento de requerimientos de la usuaria corrige cómo funciona
+un combo mixto (uñas + pestañas y cejas a la vez, el lunes): lo atienden
+**dos profesionales a la vez**, una por categoría, no una sola profesional
+que domine las dos. La implementación original de la tarea de combos (antes
+de este documento) no contemplaba esto — su filtro de "profesionales que
+ofrecen todos los servicios del combo" dejaba pasar, por accidente, a una
+profesional que conociera ambas categorías (caso real: Doris), cuando la
+regla real exige dos agendas distintas bloqueadas a la vez.
+
+### Decisiones y contenido de la tarea
+
+- **`Turno::horariosLibresParaCombo()`** (combo de una sola categoría) ahora
+  excluye `permite_combo_mixto = true`: esas franjas (p. ej. el lunes de
+  Cynthia/Lelia) solo se ofrecen para un combo mixto, nunca para uno de una
+  sola categoría — si no, el lunes se mezclaría con la lógica de combos de
+  una sola categoría.
+- **`Turno::horariosLibresParaComboMixto(Combo, Carbon, Usuario $profesionalA, Usuario $profesionalB)`**
+  (nuevo): intersección de los horarios libres de cada profesional, cada una
+  calculada con sus propias franjas `permite_combo_mixto = true` del día.
+- **`Turno::turnosVigentesDe()`** (nuevo, privado, usado por los tres
+  cálculos de horarios): los turnos vigentes que ocupan la agenda de una
+  profesional ya no son solo los que tienen su `profesional_id` en
+  `turnos` — también los de un combo mixto donde atiende la otra categoría,
+  registrados en `turno_servicio.profesional_id` (ver tarea anterior). Sin
+  este cambio, una profesional podía quedar "doble reservada" en un combo
+  mixto sin que el sistema lo detectara, porque `turnos.profesional_id` solo
+  guarda una de las dos.
+- **`TurnoController::reservarComboMixto()`** (nuevo, extraído de
+  `reservarCombo()`): busca, entre las candidatas de cada categoría, un par
+  con el horario pedido libre en las dos a la vez; bloquea las agendas de
+  **todas** las candidatas de ambas categorías (no solo las del par elegido)
+  en el mismo orden (por `id`) dentro de la transacción, para no generar un
+  deadlock cruzado con otra reserva concurrente que evalúe los mismos pares
+  en otro orden. No admite elegir profesional — la clienta no ve selector
+  (RF-C06). `turnos.profesional_id` guarda la de menor `id` del par, como
+  referencia; crea una fila de `turno_servicio` por cada servicio del combo,
+  con la `profesional_id` real que lo atiende.
+- **`Combo::esMixto()`** y **`Combo::candidatasPorCategoria()`** (nuevos):
+  centralizan en el modelo la lógica de "profesionales que ofrecen todos los
+  servicios de una categoría del combo", antes duplicada entre
+  `TurnoController` y `HorarioDisponibleController`.
+- **`HorarioDisponibleController::combo()`**: si el combo es mixto, no
+  calcula ni expone `profesionales` (queda `[]`) — expone `mixto: true` en
+  su lugar, y `horarios` es la unión de los horarios libres de todos los
+  pares posibles. `Reserva/HorariosCombo.vue` oculta el selector de
+  profesional cuando `mixto` es `true`.
+- **Bug encontrado y corregido de paso**: las pantallas de "elegir nuevo
+  horario al reprogramar" (`TurnoController::formularioReprogramar` y
+  `AdminTurnoController::formularioReprogramar`) seguían calculando los
+  horarios con la lógica de servicio suelto para **cualquier** turno,
+  incluido uno de combo — nunca usaban `horariosLibresParaCombo()`. Se
+  extrajo la lógica de `Turno::reprogramarA()` (que sí distinguía
+  correctamente) a un método público nuevo, `Turno::horariosLibresParaReprogramar()`,
+  que ambos controladores y el propio `reprogramarA()` usan ahora por igual;
+  también contempla el caso de combo mixto (bloquea y consulta la
+  disponibilidad de la otra profesional, vía `Turno::otraProfesionalDeComboMixto()`).
+
+### Verificación
+
+Test nuevo `tests/Feature/Combos/ReservarComboMixtoTest.php`: reserva de un
+combo mixto con el par libre (incluida la fila de `turno_servicio` por
+profesional), rechazo de un segundo combo mixto superpuesto sin par libre,
+aceptación de un combo mixto en paralelo con otra pareja distinta, rechazo
+en un día sin franja `permite_combo_mixto`, tres combos de una sola
+categoría simultáneos con profesionales distintas, y rechazo de dos combos
+superpuestos con la misma profesional. Se reemplazó el test viejo de
+`ReservarComboTest` que modelaba un combo mixto con una sola profesional
+(escenario que ya no es válido). Test nuevo en `ReprogramarTurnoTest` para
+el bug de reprogramar un turno de combo. Suite completa en verde.
+
+## Ampliación multi-profesional — chat interno (rama `feature/chat-interno`)
+
+### Contexto
+
+El segundo documento de requerimientos de la usuaria pide un chat interno
+entre la administradora y las profesionales, para acordar combos y precios
+antes de cargarlos en el sistema — un único grupo (no conversaciones
+privadas entre dos personas), sin acceso para las clientas, con una
+"notificación por mensaje nuevo" que se interpreta como un indicador de no
+leídos en la navegación, no como email/SMS/WhatsApp (el proyecto ya excluye
+esos canales salvo la excepción puntual de RF-18 — ver
+`docs/fundamentacion.md`).
+
+Esta tarea es independiente de las dos anteriores de la ampliación
+(horario real y combos mixtos, ramas `feature/disponibilidad-horarios-reales`
+y `feature/profesionales-combos`): no necesitó ninguno de esos cambios, así
+que partió directamente de `sprint-ampliacion` sin esperar a que esos dos PR
+se mergearan — de hecho, se mergeó esta rama después de las otras dos, y
+esta misma sección se reordenó al resolver el conflicto de merge contra
+`sprint-ampliacion`.
+
+### Decisiones y contenido de la tarea
+
+- **Tabla nueva `mensajes`**: `usuario_id` (FK a `usuarios`, quien escribe,
+  `restrictOnDelete` para no perder historial si se da de baja a esa
+  profesional), `texto`, timestamps.
+- **Columna nueva `usuarios.chat_visto_en`** (timestamp, nullable): cuándo
+  vio esta usuaria el chat por última vez, para el indicador de no leídos.
+- **Middleware nuevo `EnsureUserEsPersonal`** (alias `personal`): acepta
+  `administradora` o `profesional`, rechaza con `403` a cualquier otro rol
+  (en los hechos, solo puede ser una clienta). No se reutilizó el
+  `EnsureUserManagesCombos`/`gestiona_combos` de la rama de combos (mismo
+  criterio de acceso, administradora + profesional) porque, al momento de
+  escribir esta tarea, esa rama todavía no estaba mergeada a
+  `sprint-ampliacion`. Queda como una pequeña duplicación a consolidar en
+  una tarea de limpieza posterior (unificar en un solo middleware/alias más
+  genérico, como ya anticipaba el plan de esta ampliación) — ambos alias
+  conviven hoy en `bootstrap/app.php` sin conflicto.
+- **`MensajeController`**: `index()` devuelve el historial completo (del
+  más antiguo al más reciente, con autor/fecha/hora de cada mensaje) y
+  marca `chat_visto_en = now()`; `store()` crea el mensaje y también marca
+  `chat_visto_en` de quien lo envía. No valida ni modifica combos o
+  precios — son datos de referencia que la administradora carga a mano
+  después de acordarlos por este chat.
+- **Indicador de no leídos**: se expone como prop compartida de Inertia
+  (`chat.noLeidos`) en **todas** las páginas, no solo `/chat`, vía
+  `HandleInertiaRequests::share()` — cuenta los mensajes de **otras**
+  personas posteriores a `chat_visto_en` (o todos, si nunca visitó el chat);
+  siempre `0` para una clienta. `AuthenticatedLayout.vue` lo muestra como
+  badge junto al link "Chat". De paso, se agregó la primera entrada de
+  navegación para el rol `profesional` en ese layout (hasta ahora no tenía
+  ninguna, porque el panel propio de la profesional — tarea 6 del plan
+  original — todavía no se implementó): por ahora solo el link al chat: la
+  tarea 6 la va a completar con el resto de su panel.
+
+### Verificación
+
+Tests nuevos en `tests/Feature/Chat/ChatTest.php`: historial visible para
+administradora y profesional, envío de mensaje por cada una, rechazo de un
+mensaje vacío, `403` a una clienta (ver y escribir), redirección a login sin
+sesión, y el indicador de no leídos (cuenta los mensajes de otras personas,
+no los propios, y se reinicia al visitar `/chat`). Suite completa en verde
+(150 passed, 757 assertions).
+
+## Ampliación multi-profesional — panel propio de la profesional (rama `feature/profesionales-panel-propio`)
+
+### Contexto
+
+Última pieza funcional pendiente del plan original de la ampliación (tarea
+6): cada profesional necesita ver y gestionar su propia agenda, sin ver ni
+tocar los turnos de las demás. Hasta ahora el rol `profesional` solo tenía
+acceso al chat y a la gestión de combos — ninguna pantalla propia de
+turnos.
+
+### Decisiones y contenido de la tarea
+
+- **Middleware nuevo `EnsureUserIsProfesional`** (alias `profesional`),
+  mismo patrón que `EnsureUserIsAdministradora`: rechaza con `403` a
+  cualquier rol que no sea `profesional` (una clienta o, a diferencia del
+  resto del panel de gestión, también la administradora — ella no atiende
+  turnos, así que no tiene sentido que vea "su" agenda).
+- **`Turno::deProfesional()`** (scope nuevo): los turnos que atiende una
+  profesional — los que tienen su `profesional_id`, o los de un combo mixto
+  donde atiende la otra categoría (`turno_servicio.profesional_id`, ver la
+  tarea de combos mixtos). Sin el segundo caso, a una de las dos
+  profesionales de un combo mixto le faltaría ese turno en su propia
+  agenda — es el mismo ajuste que ya se le hizo a `turnosVigentesDe()`,
+  generalizado para listar (no solo para calcular disponibilidad).
+- **`Turno::perteneceA(Usuario $profesional)`** (helper nuevo): si esa
+  profesional atiende el turno (mismo criterio que `deProfesional()`, pero
+  para un turno puntual) — es la base del chequeo de autorización de
+  `ProfesionalTurnoController`, igual que `abort_unless($turno->clienta_id
+  === ..., 403)` ya hace para la clienta en `TurnoController`.
+- **`ProfesionalAgendaController`**: agenda semanal (mismo contrato que
+  `AgendaController` de la administradora), pero acotada a `deProfesional()`
+  y con más detalle por turno (nombre del combo si corresponde, adicionales,
+  a domicilio/dirección, precio total) — el permiso RF-P01/RF-P03 pide
+  explícitamente ver ese detalle, no solo el nombre del servicio. Las filas
+  de `turno_servicio` de un combo (asignación de profesional por servicio,
+  no adicionales reales) se excluyen de la lista de "adicionales" que se
+  muestra — mostrarlas ahí confundiría una cosa con la otra.
+- **`ProfesionalTurnoController`**: confirmar/atender/cancelar/reprogramar,
+  mismo criterio que `AdminTurnoController` (sin la anticipación mínima de
+  2 horas que sí aplica a la clienta), con el chequeo `perteneceA()` antes
+  de cualquier acción.
+- Rutas nuevas bajo `/mi-agenda` y `/profesional/turnos/*`, con el
+  middleware `profesional` (no reutiliza el prefijo `/admin/*`, que es
+  exclusivo de la administradora). Vistas `Profesional/Agenda/Index.vue` y
+  `Profesional/Turnos/Reprogramar.vue`, calcadas de las de `Admin/` con los
+  campos adicionales. `AuthenticatedLayout.vue` agrega "Mi agenda" y
+  "Combos" a la navegación de la profesional (el chat ya estaba).
+
+### Verificación
+
+Tests nuevos en `tests/Feature/Profesional/` (`AgendaTest`: agenda propia,
+exclusión de turnos de otra profesional, inclusión de un turno de combo
+mixto donde atiende la otra categoría, detalle con adicionales/domicilio/
+precio, `403` a clienta y a administradora; `GestionTurnosTest`: confirmar/
+atender/cancelar/reprogramar turnos propios, `403` sobre turnos de otra
+profesional, y que la otra profesional de un combo mixto también puede
+gestionarlo). Suite completa en verde (191 passed, 954 assertions).
+`npm run build` sin errores y `vendor/bin/pint --dirty` sin hallazgos.
+
+## Ampliación multi-profesional — agenda y resumen filtrados por profesional (rama `feature/profesionales-agenda-resumen-admin`)
+
+### Contexto
+
+Última tarea funcional del plan original (tarea 7): la administradora
+gestiona varias profesionales, pero la Agenda y el Resumen seguían
+mostrando todo mezclado, sin poder filtrar ni desglosar por profesional
+(RF-A01 a RF-A03).
+
+Esta tarea depende de la lógica que agregó la tarea 6
+(`Turno::deProfesional()`, PR #162): para que el filtro/desglose cuente
+correctamente los turnos de un combo mixto en las dos profesionales del
+par, no solo en la que quedó como `turnos.profesional_id`. Por eso se
+mergeó el PR #162 antes de empezar esta rama (a pedido de la usuaria), en
+vez de duplicar esa lógica en dos ramas independientes.
+
+### Decisiones y contenido de la tarea
+
+- **`AgendaController::index()`**: nuevo filtro opcional `profesional_id`
+  (RF-A01, RF-A03) vía `Turno::deProfesional()`; sin filtro, muestra las de
+  todas (comportamiento sin cambios). Expone `profesionales` (activas, para
+  el selector) y el nombre de la profesional en cada turno — antes no se
+  mostraba, tenía sentido cuando solo existía una.
+- **`ResumenController::index()`**: nuevo `resumenPorProfesional` (RF-A02),
+  una entrada por profesional activa con su cantidad de turnos e ingreso
+  estimado en el rango, con el mismo criterio de `deProfesional()` (un
+  combo mixto cuenta para las dos).
+- **Bug encontrado y corregido de paso**: `ingresoEstimado` sumaba
+  `precio_servicio`, que desde la ampliación ya no es el precio real de un
+  turno — con adicionales, a domicilio o un combo, el monto correcto está
+  en `precio_total` (una diferencia que no existía antes de la ampliación,
+  cuando ambas columnas coincidían siempre). Se corrigió para sumar
+  `precio_total`, y se ajustó el helper de `ResumenTest` que antes solo
+  fijaba `precio_servicio` en el turno de prueba.
+- Vistas `Admin/Agenda/Index.vue` (selector de profesional, nombre de la
+  profesional en cada fila) y `Admin/Resumen/Index.vue` (sección "Por
+  profesional") actualizadas.
+
+### Verificación
+
+Tests nuevos en `Admin/AgendaTest` (filtro por profesional, filtro por la
+otra profesional de un combo mixto) y `Admin/ResumenTest` (desglose por
+profesional, combo mixto contado para las dos). Suite completa en verde
+(195 passed, 1008 assertions). `npm run build` sin errores y
+`vendor/bin/pint --dirty` sin hallazgos.

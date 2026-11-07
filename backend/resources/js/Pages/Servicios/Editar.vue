@@ -9,7 +9,10 @@ const props = defineProps({
 
 const form = useForm({
     nombre: props.servicio.nombre,
-    duracion_minutos: props.servicio.duracion_minutos,
+    categoria: props.servicio.categoria,
+    duracion_min: props.servicio.duracion_min,
+    duracion_max: props.servicio.duracion_max,
+    es_adicional: props.servicio.es_adicional,
     precio: props.servicio.precio,
 });
 

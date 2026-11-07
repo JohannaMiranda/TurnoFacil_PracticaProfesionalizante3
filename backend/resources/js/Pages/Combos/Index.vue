@@ -1,0 +1,60 @@
+<script setup>
+import { Link, router } from '@inertiajs/vue3';
+import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+
+defineProps({
+    combos: Array,
+});
+
+function darDeBaja(combo) {
+    if (confirm(`¿Dar de baja el combo "${combo.nombre}"?`)) {
+        router.delete(`/combos/${combo.id}`);
+    }
+}
+</script>
+
+<template>
+    <AuthenticatedLayout>
+        <div class="flex flex-col items-center gap-6 p-6">
+            <h1 class="text-2xl font-semibold">Combos — TurnoFácil</h1>
+
+            <Link href="/combos/nuevo" class="rounded bg-gray-900 px-4 py-2 text-sm text-white">
+                Nuevo combo
+            </Link>
+
+            <p v-if="combos.length === 0" class="text-gray-600">Todavía no hay combos cargados.</p>
+
+            <ul v-else class="flex w-full max-w-lg flex-col gap-3">
+                <li
+                    v-for="combo in combos"
+                    :key="combo.id"
+                    class="flex items-center justify-between rounded border border-gray-300 px-4 py-3"
+                    :class="{ 'opacity-50': !combo.activo }"
+                >
+                    <div>
+                        <p class="font-medium">
+                            {{ combo.nombre }}
+                            <span v-if="!combo.activo" class="text-sm text-red-600">(dado de baja)</span>
+                        </p>
+                        <p class="text-sm text-gray-600">
+                            {{ combo.servicios.map((s) => s.nombre).join(' + ') }} · {{ combo.duracion_minutos }} min
+                        </p>
+                        <p class="text-sm text-gray-600">${{ combo.precio }}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <Link v-if="combo.activo" :href="`/combos/${combo.id}/editar`" class="text-sm underline">
+                            Editar
+                        </Link>
+                        <button
+                            v-if="combo.activo"
+                            class="text-sm text-red-600 underline"
+                            @click="darDeBaja(combo)"
+                        >
+                            Dar de baja
+                        </button>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </AuthenticatedLayout>
+</template>

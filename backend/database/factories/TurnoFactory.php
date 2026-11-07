@@ -27,11 +27,18 @@ class TurnoFactory extends Factory
 
         return [
             'clienta_id' => Usuario::factory(),
-            'servicio_id' => Servicio::factory(['duracion_minutos' => $duracionMinutos, 'precio' => $precio]),
+            'profesional_id' => Usuario::factory()->administradora(),
+            'servicio_id' => Servicio::factory([
+                'duracion_min' => $duracionMinutos,
+                'duracion_max' => $duracionMinutos,
+                'precio' => $precio,
+            ]),
             'fecha' => fake()->dateTimeBetween('now', '+1 month')->format('Y-m-d'),
             'hora_inicio' => $horaInicio,
             'hora_fin' => Carbon::createFromFormat('H:i', $horaInicio)->addMinutes($duracionMinutos)->format('H:i'),
             'precio_servicio' => $precio,
+            'precio_total' => $precio,
+            'duracion_total' => $duracionMinutos,
             'estado' => EstadoTurno::Pendiente,
         ];
     }

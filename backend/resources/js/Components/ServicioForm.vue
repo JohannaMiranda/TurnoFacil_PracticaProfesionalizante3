@@ -11,6 +11,11 @@ defineProps({
 });
 
 defineEmits(['submit']);
+
+const categorias = [
+    { value: 'unas', label: 'Uñas' },
+    { value: 'pestanas_cejas', label: 'Pestañas y cejas' },
+];
 </script>
 
 <template>
@@ -27,15 +32,42 @@ defineEmits(['submit']);
         </div>
 
         <div>
-            <label for="duracion_minutos" class="mb-1 block text-sm text-gray-700">Duración (minutos)</label>
-            <input
-                id="duracion_minutos"
-                v-model="form.duracion_minutos"
-                type="number"
-                min="1"
+            <label for="categoria" class="mb-1 block text-sm text-gray-700">Categoría</label>
+            <select
+                id="categoria"
+                v-model="form.categoria"
                 class="w-full rounded border border-gray-300 px-3 py-2"
-            />
-            <p v-if="form.errors.duracion_minutos" class="mt-1 text-sm text-red-600">{{ form.errors.duracion_minutos }}</p>
+            >
+                <option v-for="categoria in categorias" :key="categoria.value" :value="categoria.value">
+                    {{ categoria.label }}
+                </option>
+            </select>
+            <p v-if="form.errors.categoria" class="mt-1 text-sm text-red-600">{{ form.errors.categoria }}</p>
+        </div>
+
+        <div class="flex gap-4">
+            <div class="flex-1">
+                <label for="duracion_min" class="mb-1 block text-sm text-gray-700">Duración mínima (min)</label>
+                <input
+                    id="duracion_min"
+                    v-model="form.duracion_min"
+                    type="number"
+                    min="1"
+                    class="w-full rounded border border-gray-300 px-3 py-2"
+                />
+                <p v-if="form.errors.duracion_min" class="mt-1 text-sm text-red-600">{{ form.errors.duracion_min }}</p>
+            </div>
+            <div class="flex-1">
+                <label for="duracion_max" class="mb-1 block text-sm text-gray-700">Duración máxima (min)</label>
+                <input
+                    id="duracion_max"
+                    v-model="form.duracion_max"
+                    type="number"
+                    min="1"
+                    class="w-full rounded border border-gray-300 px-3 py-2"
+                />
+                <p v-if="form.errors.duracion_max" class="mt-1 text-sm text-red-600">{{ form.errors.duracion_max }}</p>
+            </div>
         </div>
 
         <div>
@@ -49,6 +81,11 @@ defineEmits(['submit']);
                 class="w-full rounded border border-gray-300 px-3 py-2"
             />
             <p v-if="form.errors.precio" class="mt-1 text-sm text-red-600">{{ form.errors.precio }}</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <input id="es_adicional" v-model="form.es_adicional" type="checkbox" />
+            <label for="es_adicional" class="text-sm text-gray-700">Es un adicional (no un servicio principal)</label>
         </div>
 
         <button

@@ -286,6 +286,529 @@ al objetivo del proyecto (ver [`fundamentacion.md`](./fundamentacion.md)).
 - **Trazabilidad**: resuelve la falta de información del negocio (fundamentación,
   punto 1).
 
+### Módulo: Ampliación multi-profesional (Sprint 6)
+
+La usuaria, en su rol de dueña del negocio (no el docente como Product Owner),
+pidió ampliar el sistema de una única profesional (la propia administradora)
+a varias profesionales independientes, con categorías de servicio, catálogo
+real, combos, un panel propio por profesional y un chat interno. Se
+implementó dentro del Sprint 6, en una rama de integración propia
+(`sprint-ampliacion`), asumiendo el riesgo de tiempo frente al alcance
+oficial del sprint (CI/despliegue). El detalle de las decisiones de diseño y
+los desvíos respecto del documento original de la usuaria está en
+[`decisiones.md`](./decisiones.md).
+
+**Nota sobre la numeración**: estos requerimientos usan un prefijo de letra
+por sub-módulo (`RF-M` profesionales, `RF-S` catálogo, `RF-R` reserva,
+`RF-T` turnos, `RF-D` disponibilidad, `RF-C` combos, `RF-CH` chat, `RF-P`
+panel propio, `RF-A` agenda y resumen) en vez de continuar la numeración
+plana RF-19 en adelante. Es la misma numeración que ya se usó, desde el
+primer día de esta ampliación, en el código (comentarios de controladores y
+modelos) y en el resto de la documentación técnica (`03_modelo_de_datos.md`,
+`diseno-api.md`, `diseno-interfaz.md`, `roles-y-permisos.md`): renumerarla
+ahora de forma plana habría significado tocar esas referencias en más de 20
+archivos sin ningún beneficio real. La numeración interna de cada
+sub-módulo no es necesariamente consecutiva: algunos números (RF-M03,
+RF-S04, RF-R06, RF-R07, RF-T04, RF-T05) quedaron reservados en el documento
+original de la usuaria para variantes que esta primera versión no llegó a
+implementar.
+
+#### RF-M01 — Alta de profesional
+- **Actor**: Administradora.
+- **Disparador / precondición**: La administradora suma una nueva
+  profesional (manicurista y/o lashista) al negocio.
+- **Resultado esperado**: Se crea, en una sola operación, un usuario con rol
+  Profesional, sus especialidades (categorías que atiende) y los servicios
+  del catálogo que ofrece.
+- **Reglas de negocio y validaciones**: no existe una profesional sin
+  usuario de acceso propio (es la misma fila de `usuarios`, con rol
+  `profesional`); el email debe ser único en el sistema, igual que para
+  RF-01.
+- **Criterio de aceptación**: al guardar con datos válidos, la profesional
+  aparece en el listado y puede iniciar sesión con las credenciales
+  cargadas; con un email ya existente se rechaza sin crear el registro.
+- **Prioridad**: Alta.
+- **Trazabilidad**: habilita que el negocio opere con más de una
+  profesional, el objetivo central de esta ampliación.
+
+#### RF-M02 — Especialidades obligatorias al alta
+- **Actor**: Administradora.
+- **Disparador / precondición**: Se está dando de alta una profesional (RF-M01).
+- **Resultado esperado**: La profesional queda asociada a al menos una
+  categoría de servicio (uñas, pestañas y cejas, o ambas).
+- **Reglas de negocio y validaciones**: el alta se rechaza si no se marca
+  ninguna especialidad.
+- **Criterio de aceptación**: un intento de alta sin especialidades
+  devuelve un error de validación y no crea el registro.
+- **Prioridad**: Alta.
+- **Trazabilidad**: la categoría de la profesional es la base para filtrar
+  qué servicios puede ofrecer y qué franjas de disponibilidad le
+  corresponden (RF-D01).
+
+#### RF-M04 — Baja lógica de profesional
+- **Actor**: Administradora.
+- **Disparador / precondición**: Una profesional deja de trabajar en el negocio.
+- **Resultado esperado**: La profesional deja de estar disponible para
+  nuevas reservas, sin perder su historial de turnos.
+- **Reglas de negocio y validaciones**: la baja es lógica (`activo =
+  false`), mismo criterio que RF-06 para servicios; nunca se borra la fila
+  ni sus especialidades o servicios ofrecidos.
+- **Criterio de aceptación**: una profesional dada de baja no aparece como
+  opción al elegir profesional en la reserva, pero sus turnos pasados
+  siguen visibles en la agenda y en el historial de la clienta.
+- **Prioridad**: Media.
+- **Trazabilidad**: integridad del historial ante la salida de una
+  profesional del negocio (mismo principio que RF-06).
+
+#### RF-M05 — Servicios que ofrece cada profesional
+- **Actor**: Administradora.
+- **Disparador / precondición**: Alta o edición de una profesional.
+- **Resultado esperado**: Se define qué servicios del catálogo ofrece esa
+  profesional en particular (no todas ofrecen lo mismo).
+- **Reglas de negocio y validaciones**: la edición reemplaza por completo
+  los servicios ofrecidos por los enviados (no es un agregado incremental).
+- **Criterio de aceptación**: al reservar, solo se ofrecen como elegibles
+  las profesionales que tienen ese servicio marcado.
+- **Prioridad**: Alta.
+- **Trazabilidad**: permite que cada profesional tenga su propio catálogo
+  dentro del catálogo general del negocio.
+
+#### RF-S01 — Categoría del servicio
+- **Actor**: Administradora.
+- **Disparador / precondición**: Alta o edición de un servicio (RF-04/RF-05).
+- **Resultado esperado**: Cada servicio queda clasificado en una categoría
+  (uñas, o pestañas y cejas).
+- **Reglas de negocio y validaciones**: la categoría es obligatoria y
+  determina qué profesionales pueden ofrecerlo (según sus especialidades,
+  RF-M02) y en qué franja de disponibilidad entra (RF-D01).
+- **Criterio de aceptación**: un servicio de una categoría no aparece como
+  elegible para una profesional que no atiende esa categoría.
+- **Prioridad**: Alta.
+- **Trazabilidad**: base para separar el catálogo entre manicuristas y
+  lashistas cuando una profesional no hace ambas cosas.
+
+#### RF-S02 — Servicio adicional
+- **Actor**: Administradora.
+- **Disparador / precondición**: Alta o edición de un servicio.
+- **Resultado esperado**: Un servicio puede marcarse como "adicional" (nail
+  art, piedrería, retirado, a domicilio, etc.), para sumarse a un servicio
+  principal en vez de reservarse solo.
+- **Reglas de negocio y validaciones**: un servicio marcado como adicional
+  no se ofrece como servicio principal al reservar (RF-10).
+- **Criterio de aceptación**: el catálogo de servicios principales no
+  incluye los marcados como adicionales.
+- **Prioridad**: Media.
+- **Trazabilidad**: refleja el catálogo real del negocio, donde varios
+  servicios solo tienen sentido sumados a otro.
+
+#### RF-S03 — Adicionales suman precio y duración
+- **Actor**: Clienta.
+- **Disparador / precondición**: La clienta elige uno o más adicionales al
+  reservar un servicio principal.
+- **Resultado esperado**: El precio y la duración total del turno suman los
+  del servicio principal más los de cada adicional elegido.
+- **Reglas de negocio y validaciones**: la duración total (no solo la del
+  servicio principal) es la que se valida contra la disponibilidad al
+  confirmar la reserva.
+- **Criterio de aceptación**: un turno con adicionales nunca se superpone
+  con otro, aunque el bloque de tiempo real supere la duración del servicio
+  principal solo.
+- **Prioridad**: Alta.
+- **Trazabilidad**: evita que un adicional "invisible" para el cálculo de
+  horarios genere una superposición real.
+
+#### RF-S05 — Duración como rango
+- **Actor**: Administradora.
+- **Disparador / precondición**: Alta o edición de un servicio.
+- **Resultado esperado**: La duración del servicio se expresa como un rango
+  (p. ej. "45 a 60 minutos"), no un único valor.
+- **Reglas de negocio y validaciones**: la duración máxima no puede ser
+  menor a la mínima; la agenda siempre bloquea el máximo del rango, para no
+  arriesgar una superposición.
+- **Criterio de aceptación**: un intento de guardar un servicio con
+  duración máxima menor a la mínima se rechaza.
+- **Prioridad**: Media.
+- **Trazabilidad**: refleja que un mismo servicio no siempre tarda lo mismo
+  (p. ej. según el largo de uña), sin arriesgar la precisión de la agenda.
+
+#### RF-S06 — Registro de los adicionales de un turno
+- **Actor**: Sistema.
+- **Disparador / precondición**: Se reserva un turno con uno o más adicionales.
+- **Resultado esperado**: Cada adicional queda registrado como una fila
+  propia del turno, con el precio vigente al momento de la reserva.
+- **Reglas de negocio y validaciones**: un cambio posterior en el precio
+  del adicional no afecta turnos ya reservados (mismo principio que RF-05
+  para el servicio principal).
+- **Criterio de aceptación**: el precio de un adicional en un turno ya
+  reservado no cambia aunque se edite su precio en el catálogo.
+- **Prioridad**: Media.
+- **Trazabilidad**: consistencia histórica de precios, igual que para el
+  servicio principal.
+
+#### RF-R01 — Elegir profesional al reservar
+- **Actor**: Clienta.
+- **Disparador / precondición**: La clienta eligió un servicio y quiere
+  reservarlo con una profesional en particular.
+- **Resultado esperado**: Se muestran, como opciones, solo las
+  profesionales activas que ofrecen ese servicio (RF-M05).
+- **Reglas de negocio y validaciones**: una profesional dada de baja (RF-M04)
+  nunca aparece como opción.
+- **Criterio de aceptación**: el listado de profesionales elegibles
+  coincide siempre con las que tienen ese servicio marcado y están activas.
+- **Prioridad**: Alta.
+- **Trazabilidad**: necesario desde que el negocio tiene más de una
+  profesional (objetivo central de esta ampliación).
+
+#### RF-R02 — "Cualquiera disponible"
+- **Actor**: Clienta.
+- **Disparador / precondición**: La clienta no quiere elegir una
+  profesional en particular.
+- **Resultado esperado**: Se muestra la unión de los horarios libres de
+  todas las profesionales elegibles; al confirmar, el sistema asigna la
+  primera que esté libre en el horario exacto elegido.
+- **Reglas de negocio y validaciones**: la asignación se prueba, en orden,
+  dentro de la misma transacción con bloqueo (`lockForUpdate`), para que dos
+  reservas concurrentes del mismo horario no asignen a la misma profesional
+  dos veces.
+- **Criterio de aceptación**: si una profesional deja de estar libre entre
+  que se muestra el horario y se confirma la reserva, el sistema prueba con
+  la siguiente candidata antes de rechazar el horario.
+- **Prioridad**: Alta.
+- **Trazabilidad**: evita que la clienta tenga que conocer de antemano la
+  disponibilidad de cada profesional para poder reservar.
+
+#### RF-R03 — La profesional elegida debe ofrecer el servicio
+- **Actor**: Sistema.
+- **Disparador / precondición**: La clienta elige una profesional
+  específica al reservar.
+- **Resultado esperado**: La reserva solo se concreta si esa profesional
+  ofrece el servicio elegido.
+- **Reglas de negocio y validaciones**: se valida en el servidor, no solo
+  en la interfaz.
+- **Criterio de aceptación**: un intento de reservar con una profesional
+  que no ofrece el servicio (manipulando la solicitud) se rechaza.
+- **Prioridad**: Alta.
+- **Trazabilidad**: integridad de la asignación profesional-servicio
+  definida en RF-M05.
+
+#### RF-R04 — Reserva a domicilio
+- **Actor**: Clienta.
+- **Disparador / precondición**: La clienta quiere que el servicio se
+  realice en su domicilio en vez del local.
+- **Resultado esperado**: El turno queda marcado como "a domicilio", con la
+  dirección indicada.
+- **Reglas de negocio y validaciones**: la dirección es obligatoria si se
+  marca a domicilio.
+- **Criterio de aceptación**: un turno a domicilio sin dirección se
+  rechaza.
+- **Prioridad**: Media.
+- **Trazabilidad**: refleja una modalidad real del negocio, no contemplada
+  en la primera versión del sistema.
+
+#### RF-R05 — Servicio ajeno (recargo)
+- **Actor**: Clienta.
+- **Disparador / precondición**: La clienta pide un servicio sobre un
+  trabajo hecho previamente por otro salón ("servicio ajeno").
+- **Resultado esperado**: Se suma un recargo fijo de $4.000 al precio del
+  turno (mismo monto en ambas categorías del catálogo).
+- **Reglas de negocio y validaciones**: el recargo se precarga como
+  sugerencia a partir del catálogo, pero puede ajustarse al reservar.
+- **Criterio de aceptación**: el precio total de un turno marcado como
+  servicio ajeno incluye el recargo configurado.
+- **Prioridad**: Baja.
+- **Trazabilidad**: refleja el mayor trabajo que implica corregir o
+  retirar un servicio hecho en otro lugar.
+
+#### RF-D01 — Disponibilidad por profesional y categoría
+- **Actor**: Administradora.
+- **Disparador / precondición**: Se configura el horario de atención de una
+  profesional.
+- **Resultado esperado**: Cada franja de disponibilidad pertenece a una
+  única profesional y a una única categoría de servicio.
+- **Reglas de negocio y validaciones**: mismas reglas de superposición que
+  RF-08, ahora evaluadas por profesional (dos profesionales distintas sí
+  pueden tener franjas superpuestas entre sí, RF-T01).
+- **Criterio de aceptación**: la reserva de un servicio de una categoría
+  solo ofrece horarios dentro de las franjas de esa categoría para esa
+  profesional.
+- **Prioridad**: Alta.
+- **Trazabilidad**: base para que cada profesional tenga su propio horario
+  real, distinto del de las demás.
+
+#### RF-D02 — Franja que admite combo mixto
+- **Actor**: Administradora.
+- **Disparador / precondición**: Se configura el horario real de las
+  profesionales.
+- **Resultado esperado**: Una franja puede marcarse como habilitada para un
+  combo mixto (uñas + pestañas y cejas a la vez, RF-C06).
+- **Reglas de negocio y validaciones**: solo se ofrece un combo mixto en un
+  horario donde las dos profesionales del par tengan, cada una, una franja
+  marcada así.
+- **Criterio de aceptación**: un combo mixto no se ofrece en un horario
+  donde alguna de las dos profesionales no tenga esa franja habilitada.
+- **Prioridad**: Media.
+- **Trazabilidad**: necesario para que un combo mixto solo se ofrezca
+  cuando de verdad hay dos profesionales disponibles a la vez.
+
+#### RF-D03 — Horario real configurado por profesional
+- **Actor**: Administradora (vía seeder, al desplegar el sistema por primera vez).
+- **Disparador / precondición**: Se carga el horario real del negocio:
+  lunes a sábado, dos turnos por día (8 a 12 y 14 a 20), con excepciones
+  puntuales por profesional (p. ej. una profesional que no trabaja cierta
+  mañana).
+- **Resultado esperado**: El horario cargado coincide con el que realmente
+  cumple cada profesional.
+- **Reglas de negocio y validaciones**: ninguna franja cargada se superpone
+  con otra de la misma profesional el mismo día.
+- **Criterio de aceptación**: la disponibilidad ofrecida a las clientas
+  coincide con el horario real informado por la usuaria.
+- **Prioridad**: Alta.
+- **Trazabilidad**: sin esto, el sistema ofrecería horarios que ninguna
+  profesional cumple en la realidad.
+
+#### RF-D04 — Días exclusivos para combos
+- **Actor**: Clienta.
+- **Disparador / precondición**: La clienta quiere reservar en un día
+  marcado como "solo combos" (lunes y miércoles, en el horario real).
+- **Resultado esperado**: Ese día, solo se pueden reservar combos, nunca un
+  servicio suelto.
+- **Reglas de negocio y validaciones**: el lunes, exclusivamente combos
+  mixtos (RF-C06, RF-D02); el miércoles, combos de una sola categoría.
+- **Criterio de aceptación**: un intento de reservar un servicio suelto en
+  un día "solo combos" se rechaza (no se ofrece ningún horario).
+- **Prioridad**: Media.
+- **Trazabilidad**: refleja un día de trabajo real donde el negocio
+  prioriza los combos sobre los servicios sueltos.
+
+#### RF-C01 — Gestión de combos
+- **Actor**: Administradora o Profesional.
+- **Disparador / precondición**: Se acuerda un combo nuevo (p. ej. por el
+  chat interno, RF-CH01) y se carga al sistema.
+- **Resultado esperado**: Se da de alta, edita o da de baja un combo
+  (nombre y servicios que incluye).
+- **Reglas de negocio y validaciones**: un combo requiere al menos 2
+  servicios; a diferencia del resto del panel de gestión, tanto la
+  administradora como cualquier profesional pueden gestionarlo.
+- **Criterio de aceptación**: una clienta no puede crear, editar ni dar de
+  baja un combo (`403`).
+- **Prioridad**: Media.
+- **Trazabilidad**: los combos los definen las profesionales en la
+  práctica; la carga en el sistema no debe depender exclusivamente de la
+  administradora.
+
+#### RF-C02 — Precio y duración del combo
+- **Actor**: Sistema.
+- **Disparador / precondición**: Se da de alta o edita un combo.
+- **Resultado esperado**: El precio se calcula automáticamente como la
+  suma de sus servicios menos 20 %; la duración queda fija en 120 minutos.
+- **Reglas de negocio y validaciones**: ni el precio ni la duración se
+  reciben del cliente, se calculan en el servidor.
+- **Criterio de aceptación**: el precio mostrado al confirmar un combo
+  coincide siempre con el 80 % de la suma de sus servicios.
+- **Prioridad**: Alta.
+- **Trazabilidad**: evita inconsistencias entre lo que carga la
+  administradora y el precio real cobrado.
+
+#### RF-C03 — Duración fija del combo en la agenda
+- **Actor**: Sistema.
+- **Disparador / precondición**: Se reserva un combo.
+- **Resultado esperado**: El turno bloquea 120 minutos de agenda, sin
+  importar si la suma de las duraciones de sus servicios es menor.
+- **Reglas de negocio y validaciones**: la duración fija se usa tanto para
+  ofrecer horarios como para bloquear la agenda al confirmar.
+- **Criterio de aceptación**: ningún turno de combo se superpone con otro,
+  aunque sus servicios por separado duraran menos de 120 minutos.
+- **Prioridad**: Alta.
+- **Trazabilidad**: refleja que un combo real ocupa más tiempo de taller
+  del que suman sus servicios por separado.
+
+#### RF-C04 — Reserva de un combo
+- **Actor**: Clienta.
+- **Disparador / precondición**: La clienta elige un combo en vez de un
+  servicio suelto.
+- **Resultado esperado**: Se ofrecen como elegibles solo las profesionales
+  que ofrecen **todos** los servicios del combo (para uno de una sola
+  categoría).
+- **Reglas de negocio y validaciones**: no alcanza con que la profesional
+  ofrezca alguno de los servicios; tiene que ofrecerlos todos.
+- **Criterio de aceptación**: una profesional que ofrece solo uno de los
+  servicios del combo no aparece como opción para reservarlo.
+- **Prioridad**: Alta.
+- **Trazabilidad**: un combo es una unidad propia, no una suma de
+  reservas independientes.
+
+#### RF-C05 — Baja lógica de un combo
+- **Actor**: Administradora o Profesional.
+- **Disparador / precondición**: Un combo deja de ofrecerse.
+- **Resultado esperado**: El combo deja de estar disponible para nuevas
+  reservas, sin afectar los turnos ya reservados con él.
+- **Reglas de negocio y validaciones**: la baja es lógica; un turno ya
+  reservado conserva su propio precio y duración, calculados al momento de
+  la reserva.
+- **Criterio de aceptación**: un combo dado de baja no aparece en el
+  catálogo, pero los turnos que ya lo tenían reservado siguen visibles con
+  sus datos originales.
+- **Prioridad**: Media.
+- **Trazabilidad**: mismo principio de integridad histórica que RF-05/RF-06.
+
+#### RF-C06 — Combo mixto con dos profesionales a la vez
+- **Actor**: Clienta.
+- **Disparador / precondición**: La clienta reserva un combo que mezcla
+  categorías (uñas + pestañas y cejas).
+- **Resultado esperado**: El sistema asigna, sin que la clienta elija, un
+  par de profesionales libres a la vez en ese horario — una por categoría —
+  y bloquea la agenda de las dos.
+- **Reglas de negocio y validaciones**: solo se ofrece en un horario donde
+  las dos profesionales del par tengan una franja que admita combo mixto
+  (RF-D02); las dos agendas se bloquean en el mismo orden dentro de la
+  transacción, para no generar un conflicto cruzado con otra reserva
+  concurrente.
+- **Criterio de aceptación**: un segundo combo mixto que se superponga con
+  uno ya reservado se rechaza si no queda ningún par de profesionales libre
+  a la vez; cada profesional del par ve el turno en su propia agenda
+  (RF-P01).
+- **Prioridad**: Media.
+- **Trazabilidad**: refleja cómo trabajan de verdad las profesionales un
+  combo mixto, atendido por dos personas a la vez.
+
+#### RF-CH01 — Chat interno
+- **Actor**: Administradora o Profesional.
+- **Disparador / precondición**: Se necesita acordar un combo o un precio
+  antes de cargarlo al sistema.
+- **Resultado esperado**: Un único grupo de chat, visible para la
+  administradora y todas las profesionales, con el historial completo.
+- **Reglas de negocio y validaciones**: una clienta nunca tiene acceso
+  (`403`); el chat no modifica combos ni precios por sí mismo, son datos de
+  referencia que se cargan a mano después de acordarlos ahí.
+- **Criterio de aceptación**: un mensaje enviado por cualquiera de las
+  participantes es visible para todas las demás, con autor y fecha/hora.
+- **Prioridad**: Baja.
+- **Trazabilidad**: reemplaza una coordinación informal (fuera del sistema)
+  por un canal con historial, sin usar email/SMS/WhatsApp (ver
+  `fundamentacion.md`, punto 4.2).
+
+#### RF-CH02 — Indicador de mensajes no leídos
+- **Actor**: Administradora o Profesional.
+- **Disparador / precondición**: Alguien más escribió en el chat desde la
+  última vez que esta usuaria lo visitó.
+- **Resultado esperado**: Un indicador junto al link del chat, en cualquier
+  pantalla, muestra la cantidad de mensajes nuevos de otras personas.
+- **Reglas de negocio y validaciones**: los mensajes propios nunca cuentan
+  como no leídos; el indicador se reinicia al visitar el chat.
+- **Criterio de aceptación**: después de visitar el chat, el indicador
+  vuelve a 0 hasta que llegue un mensaje nuevo de otra persona.
+- **Prioridad**: Baja.
+- **Trazabilidad**: es un indicador visual dentro del sistema, no una
+  notificación por un canal externo (misma exclusión que el punto 4.2 de
+  `fundamentacion.md`).
+
+#### RF-P01 — Agenda propia de la profesional
+- **Actor**: Profesional.
+- **Disparador / precondición**: La profesional quiere ver su trabajo del
+  día o de la semana.
+- **Resultado esperado**: Vista de agenda igual que RF-14, pero acotada a
+  los turnos propios — incluidos los de un combo mixto (RF-C06) donde
+  atiende la otra categoría, aunque el turno haya quedado técnicamente
+  asociado a la otra profesional del par.
+- **Reglas de negocio y validaciones**: nunca incluye turnos de otra
+  profesional que no sea parte de un combo mixto compartido.
+- **Criterio de aceptación**: la agenda de una profesional nunca muestra un
+  turno que no le corresponde, y siempre muestra los de un combo mixto
+  donde participa.
+- **Prioridad**: Alta.
+- **Trazabilidad**: da a cada profesional la misma visibilidad operativa
+  que RF-14 le da a la administradora, sin exponerle el trabajo de las
+  demás.
+
+#### RF-P02 — Gestión de los turnos propios
+- **Actor**: Profesional.
+- **Disparador / precondición**: Existe un turno propio pendiente o
+  confirmado.
+- **Resultado esperado**: La profesional puede confirmar, reprogramar,
+  marcar como atendido o cancelar un turno propio, con las mismas
+  transiciones de estado que RF-13.
+- **Reglas de negocio y validaciones**: igual que la administradora, no
+  está sujeta a la anticipación mínima de 2 horas que sí aplica a la
+  clienta (RF-11/RF-12).
+- **Criterio de aceptación**: las mismas transiciones inválidas que
+  rechaza RF-13 también se rechazan aquí.
+- **Prioridad**: Alta.
+- **Trazabilidad**: autonomía operativa de cada profesional sobre su
+  propia agenda, sin depender de la administradora para cada gestión.
+
+#### RF-P03 — Detalle del turno propio
+- **Actor**: Profesional.
+- **Disparador / precondición**: La profesional ve su agenda.
+- **Resultado esperado**: Cada turno muestra la clienta, el servicio o
+  combo, los adicionales, si es a domicilio (con la dirección) y el precio
+  total.
+- **Reglas de negocio y validaciones**: ninguna.
+- **Criterio de aceptación**: el detalle mostrado coincide con los datos
+  reales con los que se reservó el turno.
+- **Prioridad**: Media.
+- **Trazabilidad**: la profesional necesita ese detalle para presentarse a
+  atender el turno sin tener que consultarlo con la administradora.
+
+#### RF-P04 — Una profesional no accede a turnos ajenos
+- **Actor**: Sistema.
+- **Disparador / precondición**: Una profesional intenta confirmar,
+  reprogramar, cancelar o atender un turno.
+- **Resultado esperado**: La acción solo se permite si el turno le
+  pertenece (como `profesional_id`, o como la otra categoría de un combo
+  mixto, RF-C06).
+- **Reglas de negocio y validaciones**: se valida en el servidor, no solo
+  en la interfaz; ni siquiera la administradora puede usar estas rutas (no
+  atiende turnos ella misma).
+- **Criterio de aceptación**: un intento de gestionar el turno de otra
+  profesional, manipulando la solicitud, devuelve `403`.
+- **Prioridad**: Alta.
+- **Trazabilidad**: mismo principio de autorización por titularidad que
+  RF-16 aplica para la clienta.
+
+#### RF-A01 — Ver la agenda de todas las profesionales
+- **Actor**: Administradora.
+- **Disparador / precondición**: La administradora abre la Agenda (RF-14).
+- **Resultado esperado**: Por defecto, ve los turnos de todas las
+  profesionales mezclados, igual que antes de esta ampliación.
+- **Reglas de negocio y validaciones**: ninguna adicional a RF-14.
+- **Criterio de aceptación**: sin filtro aplicado, la agenda muestra los
+  turnos de todas las profesionales activas e inactivas.
+- **Prioridad**: Alta.
+- **Trazabilidad**: extiende RF-14 al escenario de varias profesionales sin
+  perder la vista consolidada.
+
+#### RF-A02 — Resumen desglosado por profesional
+- **Actor**: Administradora.
+- **Disparador / precondición**: La administradora consulta el Resumen de
+  actividad (RF-17) con varias profesionales activas.
+- **Resultado esperado**: Además de las métricas generales, se muestra la
+  cantidad de turnos e ingreso estimado de cada profesional en el rango
+  consultado.
+- **Reglas de negocio y validaciones**: un turno de combo mixto (RF-C06)
+  cuenta para las dos profesionales del par, no solo para la que quedó
+  asociada en la columna `profesional_id`.
+- **Criterio de aceptación**: la suma de los turnos de cada profesional
+  por separado es consistente con el total general del período (salvo los
+  combos mixtos, que se cuentan dos veces, una por profesional).
+- **Prioridad**: Media.
+- **Trazabilidad**: la administradora necesita esta información para medir
+  la carga de trabajo y el rendimiento de cada profesional.
+
+#### RF-A03 — Filtrar la agenda por profesional
+- **Actor**: Administradora.
+- **Disparador / precondición**: La administradora quiere ver solo los
+  turnos de una profesional en particular.
+- **Resultado esperado**: La agenda se acota a los turnos de esa
+  profesional — incluidos los de un combo mixto donde atiende la otra
+  categoría (mismo criterio que RF-P01).
+- **Reglas de negocio y validaciones**: el filtro solo ofrece profesionales
+  activas.
+- **Criterio de aceptación**: con el filtro aplicado, la agenda no muestra
+  ningún turno que no corresponda a esa profesional.
+- **Prioridad**: Media.
+- **Trazabilidad**: agiliza la revisión del trabajo de una profesional en
+  particular sin tener que leer toda la agenda general.
+
 ## 2. Requerimientos no funcionales (RNF)
 
 | # | Categoría | Requerimiento | Métrica / valor objetivo |
@@ -308,10 +831,13 @@ Los ajustes de alcance solicitados por el docente en su rol de Product Owner (pu
 
 | Fecha | Cambio solicitado | Origen |
 |---|---|---|
-| — | Sin cambios registrados hasta el momento. | — |
+| 07/11/2026 | Ampliación multi-profesional (módulo nuevo, sección 1): de una única profesional a varias, con categorías, catálogo real, combos, chat interno y panel propio. | Usuaria (dueña del negocio, revisión y mejora propia — no un pedido del docente como Product Owner; se documenta igual aquí para que el alcance real del sistema quede trazado). |
 
 ## 4. Estado del documento
 
 Documento revisado y cerrado como entregable del **Sprint 1** (24/08 – 07/09):
 relevamiento de requerimientos funcionales y no funcionales. Los roles referenciados
-en cada RF se detallan en [`roles-y-permisos.md`](./roles-y-permisos.md).
+en cada RF se detallan en [`roles-y-permisos.md`](./roles-y-permisos.md). El módulo
+"Ampliación multi-profesional" (Sprint 6) se agregó el 07/11/2026, una vez
+implementado y validado en la rama `sprint-ampliacion` — ver
+[`decisiones.md`](./decisiones.md) para el detalle de cada tarea.

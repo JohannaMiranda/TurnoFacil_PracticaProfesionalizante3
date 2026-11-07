@@ -230,17 +230,27 @@ invalidada y token CSRF regenerado.
 
 **GET /servicios** — sin body. Response: `Inertia::render('Servicios/Catalogo', {
 servicios: [...] })`, con los servicios `activo = true` ordenados por nombre
-(`id`, `nombre`, `duracion_minutos`, `precio`). Una clienta ve el catálogo; una
-administradora que entra a esta ruta también (no está restringida a un rol).
+(`id`, `nombre`, `categoria`, `duracion_min`, `duracion_max`, `es_adicional`,
+`precio`). Una clienta ve el catálogo; una administradora que entra a esta ruta
+también (no está restringida a un rol).
 
-**POST /servicios** — ejemplo de request:
+**POST /servicios** — ejemplo de request (ampliación multi-profesional, Sprint
+6: `duracion_minutos` pasó a ser un rango, y se agregaron `categoria` y
+`es_adicional`):
 ```json
-{ "nombre": "Esmaltado tradicional", "duracion_minutos": 30, "precio": 3500 }
+{
+  "nombre": "Esmaltado tradicional",
+  "categoria": "unas",
+  "duracion_min": 45,
+  "duracion_max": 60,
+  "es_adicional": false,
+  "precio": 3500
+}
 ```
 Response: `302 Found` → `Location: /servicios/nuevo`. Si `nombre` ya existe entre
-servicios activos, o `duracion_minutos`/`precio` no cumplen el mínimo: `422`. Si
-quien pide la ruta no es administradora: `403 Forbidden`. Sin sesión: redirect a
-`/login`.
+servicios activos, `categoria` no es `unas`/`pestanas_cejas`, `duracion_max` es
+menor a `duracion_min`, o `precio` no cumple el mínimo: `422`. Si quien pide la
+ruta no es administradora: `403 Forbidden`. Sin sesión: redirect a `/login`.
 
 **PUT /servicios/{servicio}** — mismo body y mismas validaciones que el alta.
 Response: `302 Found` → `Location: /servicios`. Un servicio dado de baja (`activo =
@@ -291,23 +301,45 @@ grupo `auth` del archivo de rutas, porque las seis operan siempre sobre el propi
 turno o la propia reserva de la clienta autenticada.
 
 **GET /reservar/{servicio}/horarios** — query `fecha` (`Y-m-d`, requerida, no
-anterior a hoy). Si el servicio no existe o está dado de baja (`activo = false`):
-`404`. Response: `Inertia::render('Reserva/Horarios', { servicio, fecha, horarios
-})`, con `horarios` como arreglo de strings `H:i` calculado por
-`Turno::horariosLibres()` (franjas de disponibilidad de la administradora menos
-los turnos vigentes del servicio en esa fecha).
+anterior a hoy) y `profesional_id` (opcional — sin elegir ninguna, es
+"cualquiera disponible", RF-R02, ampliación multi-profesional del Sprint 6). Si
+el servicio no existe o está dado de baja (`activo = false`): `404`. Response:
+`Inertia::render('Reserva/Horarios', { servicio, fecha, profesionales,
+profesionalId, adicionalesDisponibles, horarios })`: `profesionales` son las que
+ofrecen este servicio (`profesional_servicio`); `adicionalesDisponibles` son los
+servicios `es_adicional = true` de la misma categoría; `horarios` es un arreglo
+de strings `H:i` calculado por `Turno::horariosLibres()` — de la profesional
+elegida, o la unión de las libres de todas las elegibles si es "cualquiera
+disponible" (franjas de disponibilidad menos los turnos vigentes en esa fecha).
 
-**POST /turnos** — ejemplo de request:
+**POST /turnos** — ejemplo de request (ampliación multi-profesional, Sprint 6):
 ```json
-{ "servicio_id": 3, "fecha": "2026-10-20", "hora_inicio": "10:00" }
+{
+  "servicio_id": 3,
+  "profesional_id": 7,
+  "fecha": "2026-10-20",
+  "hora_inicio": "10:00",
+  "adicionales": [8, 9],
+  "a_domicilio": true,
+  "direccion": "Calle Falsa 123",
+  "servicio_ajeno": false
+}
 ```
-Response: `302 Found` → `Location: /reservar/{servicio}/horarios?fecha=...`, con
-`turno` creado en estado `pendiente`. Validación: `servicio_id` debe existir y
-estar activo; `fecha` no anterior a hoy; `hora_inicio` debe seguir estando en
-`Turno::horariosLibres()` al momento de confirmar la transacción (se vuelve a
-chequear con un `lockForUpdate()` sobre la cuenta administradora, para serializar
-reservas concurrentes del mismo horario — RF-10). Si el horario ya no está libre:
-`422`, con el error en `hora_inicio`.
+`profesional_id` es opcional ("cualquiera disponible": el servidor prueba, en
+orden, cada profesional que ofrece el servicio, y asigna la primera libre en
+ese horario). Response: `302 Found` → `Location:
+/reservar/{servicio}/horarios?fecha=...`, con `turno` creado en estado
+`pendiente`, `precio_total`/`duracion_total` calculados (principal + adicionales
++ recargo de servicio ajeno) y una fila en `turno_servicio` por cada adicional.
+Validación: `servicio_id` debe existir, estar activo y no ser un adicional;
+`adicionales.*` deben existir, estar activos y ser adicionales; `fecha` no
+anterior a hoy; `hora_inicio` debe seguir estando en `Turno::horariosLibres()`
+(con la duración total, no solo la del servicio principal) para alguna
+profesional candidata al momento de confirmar la transacción (se vuelve a
+chequear con un `lockForUpdate()` por cada candidata, para serializar reservas
+concurrentes del mismo horario — RF-10, RF-T01 a RF-T03). Si ninguna profesional
+candidata tiene el horario libre: `422`, con el error en `hora_inicio`. Si la
+profesional elegida no ofrece el servicio: `422` en `profesional_id`.
 
 **GET /turnos/{turno}/reprogramar** — query `fecha` opcional (por defecto, la
 fecha actual del turno). Si el turno no pertenece a la clienta autenticada: `403`.
@@ -384,15 +416,23 @@ anticipación respecto del horario original.
 |---|---|---|---|---|
 | GET | `/admin/agenda` | `auth`, `administradora` | `AgendaController@index` | RF-14 |
 
-**GET /admin/agenda** — query `desde`/`hasta` (`Y-m-d`) opcionales; por defecto
-usa la semana actual (lunes a domingo). Response:
-`Inertia::render('Admin/Agenda/Index', { desde, hasta, turnosPorFecha })`, con
-los turnos agrupados por fecha y ordenados por hora de inicio dentro de cada
-día. Los turnos cancelados **se incluyen**, sin ocultarlos (a diferencia del
-catálogo de servicios dados de baja). Cada turno expone los flags
+**GET /admin/agenda** — query `desde`/`hasta` (`Y-m-d`) y `profesional_id`
+opcionales; por defecto usa la semana actual (lunes a domingo) y todas las
+profesionales. Response: `Inertia::render('Admin/Agenda/Index', { desde,
+hasta, profesionalId, profesionales, turnosPorFecha })`, con los turnos
+agrupados por fecha y ordenados por hora de inicio dentro de cada día. Los
+turnos cancelados **se incluyen**, sin ocultarlos (a diferencia del catálogo
+de servicios dados de baja). Cada turno expone, además del nombre de la
+profesional que lo atiende, los flags
 `puedeConfirmar`/`puedeAtender`/`puedeCancelar`/`puedeReprogramar`
 (`Turno::estaActivo()`), que la vista reutiliza para las acciones de RF-13 sin
 duplicar la regla de negocio.
+
+Con `profesional_id` (RF-A01, RF-A03), filtra a `Turno::deProfesional()`: los
+turnos con ese `profesional_id`, o los de un combo mixto donde esa profesional
+atiende la otra categoría (`turno_servicio.profesional_id`, RF-C06) — sin
+esto, filtrar por una de las dos profesionales de un combo mixto podría no
+mostrarle ese turno.
 
 ### 7.7. Listado de clientas e historial (Sprint 5)
 
@@ -422,8 +462,206 @@ cancelados) del más reciente al más antiguo.
 **GET /admin/resumen** — query `desde`/`hasta` (`Y-m-d`) opcionales; por
 defecto usa del primer día del mes actual a hoy. Response:
 `Inertia::render('Admin/Resumen/Index', { desde, hasta, turnosPorEstado,
-serviciosMasSolicitados, ingresoEstimado })`: cantidad de turnos por cada
-estado del enum `EstadoTurno` dentro del rango, servicios ordenados por
-cantidad de turnos de forma descendente, e ingreso estimado (`sum` de
-`precio_servicio`, formateado a dos decimales) que **solo** suma los turnos en
-estado `atendido`.
+serviciosMasSolicitados, ingresoEstimado, resumenPorProfesional })`: cantidad
+de turnos por cada estado del enum `EstadoTurno` dentro del rango, servicios
+ordenados por cantidad de turnos de forma descendente, e ingreso estimado
+(`sum` de `precio_total`, formateado a dos decimales) que **solo** suma los
+turnos en estado `atendido`.
+
+**Bug corregido (ampliación multi-profesional)**: `ingresoEstimado` sumaba
+`precio_servicio`, que desde la ampliación ya no refleja el precio real de un
+turno con adicionales, a domicilio o de un combo — esos montos viven en
+`precio_total`. Se corrigió para sumar `precio_total` (ver
+`docs/decisiones.md`).
+
+`resumenPorProfesional` (RF-A02) es un array, una entrada por profesional
+activa (`profesional_id`, `profesional` con nombre y apellido, `cantidad`,
+`ingresoEstimado`), con el mismo criterio de `Turno::deProfesional()` que la
+Agenda (sección 7.6): un combo mixto cuenta para las dos profesionales del
+par, no solo para la que quedó como `turnos.profesional_id`.
+
+### 7.9. Profesionales (ampliación multi-profesional, Sprint 6)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/admin/profesionales` | `auth`, `administradora` | `ProfesionalController@index` | RF-M01 |
+| GET | `/admin/profesionales/nuevo` | `auth`, `administradora` | `ProfesionalController@create` | RF-M01 |
+| POST | `/admin/profesionales` | `auth`, `administradora` | `ProfesionalController@store` | RF-M01, RF-M02, RF-M05 |
+| GET | `/admin/profesionales/{profesional}/editar` | `auth`, `administradora` | `ProfesionalController@edit` | RF-M01 |
+| PUT | `/admin/profesionales/{profesional}` | `auth`, `administradora` | `ProfesionalController@update` | RF-M01, RF-M05 |
+| DELETE | `/admin/profesionales/{profesional}` | `auth`, `administradora` | `ProfesionalController@destroy` | RF-M04 |
+
+`{profesional}` es el `id` de un `Usuario`; cualquier método que lo recibe
+rechaza (`404`) si ese usuario no tiene rol `profesional`, mismo patrón que
+`admin.clientas.show`.
+
+**GET /admin/profesionales** — sin query. Response:
+`Inertia::render('Admin/Profesionales/Index', { profesionales })`, con **todas**
+las profesionales (activas e inactivas) y sus especialidades, ordenadas por
+nombre.
+
+**POST /admin/profesionales** — ejemplo de request:
+```json
+{
+  "nombre": "Cynthia",
+  "apellido": "Miranda",
+  "email": "cynthia@turnofacil.test",
+  "password": "contrasena123",
+  "especialidades": ["unas"],
+  "servicios": [1, 2, 3]
+}
+```
+Crea el usuario con rol `profesional` (no existe alta sin usuario, es la misma
+fila), sus especialidades (`profesional_especialidad`) y los servicios que
+ofrece (`profesional_servicio`, `servicios` es opcional). Response: `302
+Found` → `Location: /admin/profesionales`. Si `email` ya existe, o
+`especialidades` viene vacío: `422`.
+
+**PUT /admin/profesionales/{profesional}** — mismo body que el alta, sin
+`password` (no se cambia desde este formulario; para eso está RF-18).
+Reemplaza por completo las especialidades y los servicios ofrecidos por los
+enviados (no es un merge incremental). Response: `302 Found` → `Location:
+/admin/profesionales/{profesional}/editar`.
+
+**DELETE /admin/profesionales/{profesional}** — sin body. Baja lógica
+(`activo = false`, nunca se borra la fila ni sus especialidades/servicios):
+Response `302 Found` → `Location: /admin/profesionales`.
+
+### 7.10. Combos (ampliación multi-profesional, Sprint 6)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/combos` | `auth`, `gestiona_combos` | `ComboController@index` | RF-C01 |
+| GET | `/combos/nuevo` | `auth`, `gestiona_combos` | `ComboController@create` | RF-C01 |
+| POST | `/combos` | `auth`, `gestiona_combos` | `ComboController@store` | RF-C01, RF-C02 |
+| GET | `/combos/{combo}/editar` | `auth`, `gestiona_combos` | `ComboController@edit` | RF-C01 |
+| PUT | `/combos/{combo}` | `auth`, `gestiona_combos` | `ComboController@update` | RF-C01 |
+| DELETE | `/combos/{combo}` | `auth`, `gestiona_combos` | `ComboController@destroy` | RF-C05 |
+| GET | `/reservar/combo/{combo}/horarios` | `auth` | `HorarioDisponibleController@combo` | RF-C04 |
+
+`gestiona_combos` (`App\Http\Middleware\EnsureUserManagesCombos`) acepta tanto
+`administradora` como `profesional` — a diferencia del resto del panel de
+gestión, RF-C01 dice explícitamente que ambos roles pueden crear/editar/dar
+de baja combos.
+
+**POST /combos** — ejemplo de request:
+```json
+{ "nombre": "Combo uñas + pestañas", "servicios": [3, 7] }
+```
+El precio se calcula en el servidor (suma de los `servicios` menos 20 %,
+redondeado a 2 decimales) y la duración queda fija en 120 minutos; ninguno
+de los dos se recibe del cliente. Requiere al menos 2 servicios activos.
+Response: `302 Found` → `Location: /combos/nuevo`.
+
+**PUT /combos/{combo}** — mismo body; reemplaza por completo los servicios
+del combo (no es un merge) y recalcula el precio. Los turnos ya reservados
+con este combo conservan su propio `precio_total`/`duracion_total` (RF-C05).
+
+**DELETE /combos/{combo}** — baja lógica (`activo = false`); deja de
+ofrecerse en `GET /reservar/combo/{combo}/editar` y en el catálogo de la
+clienta, pero los turnos ya reservados con él no se tocan.
+
+**GET /reservar/combo/{combo}/horarios** — si el combo es de una sola
+categoría, mismo contrato que `GET /reservar/{servicio}/horarios` (sección
+7.4): las `profesionales` elegibles son las que ofrecen **todos** los
+servicios del combo (no alcanza con ofrecer alguno), y la franja de ese día
+no debe admitir combo mixto (`permite_combo_mixto = false`) — un día "solo
+combo mixto" (p. ej. el lunes de Cynthia/Lelia) no ofrece un combo de una
+sola categoría.
+
+Si el combo **mezcla categorías** (uñas + pestañas y cejas, RF-C06), la
+respuesta cambia: `profesionales` viene vacío y `mixto` en `true` — no hay
+selector, lo atienden **dos profesionales a la vez**, una por categoría, y el
+sistema asigna la pareja al reservar. `horarios` es la unión, sobre todos los
+pares posibles (una profesional de cada categoría que ofrezca todos los
+servicios de la suya), de los horarios en que ambas de ese par están libres
+a la vez en una franja `permite_combo_mixto = true` del día.
+
+```json
+{ "combo": { "id": 4, "nombre": "...", "precio": 44800, "duracion_minutos": 120 }, "fecha": "2026-10-12", "profesionales": [], "profesionalId": null, "mixto": true, "horarios": ["08:00", "08:30", ...] }
+```
+
+**POST /turnos con `combo_id`** — ejemplo de request:
+```json
+{ "combo_id": 4, "profesional_id": 7, "fecha": "2026-10-20", "hora_inicio": "10:00" }
+```
+Alternativa a `servicio_id` en el mismo endpoint (uno de los dos es
+obligatorio, no ambos). No acepta `adicionales`, `a_domicilio` ni
+`servicio_ajeno` — no están previstos para combos. `profesional_id` se
+ignora si el combo es mixto (la clienta no elige, el sistema busca el primer
+par de profesionales — una por categoría — libre en el horario pedido,
+bloqueando ambas agendas en el mismo orden por `id` dentro de la misma
+transacción para no generar un deadlock cruzado con otra reserva
+concurrente). El turno creado guarda `combo_id`, `precio_total`/
+`duracion_total` iguales a los del combo, `servicio_id` apunta al primer
+servicio del combo como referencia histórica, y `profesional_id` a la
+profesional de menor `id` del par — la otra profesional del combo mixto
+queda registrada en `turno_servicio.profesional_id` de cada servicio que
+atiende (ver `docs/decisiones.md`).
+
+### 7.11. Chat interno (ampliación multi-profesional, Sprint 6)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/chat` | `auth`, `personal` | `MensajeController@index` | RF-CH01 |
+| POST | `/chat` | `auth`, `personal` | `MensajeController@store` | RF-CH01 |
+
+`personal` (`App\Http\Middleware\EnsureUserEsPersonal`) acepta
+`administradora` o `profesional`; una clienta recibe `403`.
+
+**GET /chat** — historial completo, del más antiguo al más reciente, con
+autor (nombre, apellido, rol), texto y fecha/hora de cada mensaje. Marca
+`usuarios.chat_visto_en = now()` para la usuaria autenticada, lo que
+reinicia su indicador de no leídos (RF-CH02).
+
+```json
+{ "mensajes": [{ "id": 1, "autor": { "nombre": "Johanna", "apellido": "Miranda", "rol": "administradora" }, "texto": "...", "fecha": "2026-10-20", "hora": "09:15" }] }
+```
+
+**POST /chat** — ejemplo de request:
+```json
+{ "texto": "¿Cargamos el combo de lifting + laminado?" }
+```
+Crea un mensaje con `usuario_id` de quien lo envía y también marca
+`chat_visto_en` para ella. No valida ni modifica combos o precios — son
+datos de referencia que la administradora carga a mano por los endpoints de
+combos/servicios después de acordarlos por este chat. Response: `302 Found`
+→ `Location: /chat`. Si `texto` viene vacío: `422`.
+
+**Indicador de no leídos** — se expone como prop compartida de Inertia en
+**todas** las páginas (no solo `/chat`), vía `HandleInertiaRequests`:
+`chat.noLeidos` (entero), la cantidad de mensajes de **otras** personas
+posteriores a `chat_visto_en` (o todos, si nunca visitó el chat). Siempre
+`0` para una clienta. Se interpreta como un badge en la navegación, no como
+una notificación por email/SMS/WhatsApp (el proyecto las excluye salvo la
+excepción puntual de RF-18 — ver `docs/fundamentacion.md`).
+
+### 7.12. Panel propio de la profesional (ampliación multi-profesional, Sprint 6)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/mi-agenda` | `auth`, `profesional` | `ProfesionalAgendaController@index` | RF-P01 |
+| PUT | `/profesional/turnos/{turno}/confirmar` | `auth`, `profesional` | `ProfesionalTurnoController@confirmar` | RF-P02 |
+| PUT | `/profesional/turnos/{turno}/atender` | `auth`, `profesional` | `ProfesionalTurnoController@atender` | RF-P02 |
+| PUT | `/profesional/turnos/{turno}/cancelar` | `auth`, `profesional` | `ProfesionalTurnoController@cancelar` | RF-P02 |
+| GET | `/profesional/turnos/{turno}/reprogramar` | `auth`, `profesional` | `ProfesionalTurnoController@formularioReprogramar` | RF-P02 |
+| PUT | `/profesional/turnos/{turno}/reprogramar` | `auth`, `profesional` | `ProfesionalTurnoController@reprogramar` | RF-P02 |
+
+`profesional` (`App\Http\Middleware\EnsureUserIsProfesional`) solo deja
+pasar al rol `profesional` — a diferencia del resto del panel de gestión,
+ni siquiera la administradora entra aquí (no atiende turnos ella misma).
+Cada acción además comprueba `$turno->perteneceA($request->user())`: una
+profesional solo gestiona sus propios turnos (o los de un combo mixto donde
+atiende la otra categoría, RF-C06); si no, `403`.
+
+**GET /mi-agenda** — mismo contrato que `GET /admin/agenda` (sección 7.6),
+acotado a los turnos propios (`Turno::deProfesional()`), con el detalle que
+pide RF-P01/RF-P03: `servicio` (nombre del combo si corresponde, `esCombo`
+lo indica), `adicionales` (lista de nombres; vacío en un turno de combo —
+ahí esas filas son la asignación de profesional por servicio, no
+adicionales reales), `a_domicilio`/`direccion` y `precio_total`.
+
+**PUT /profesional/turnos/{turno}/reprogramar**, **.../cancelar**,
+**.../confirmar**, **.../atender** — mismo contrato que sus equivalentes de
+`/admin/turnos/*` (sección 7.5); no exigen la anticipación mínima de 2
+horas que sí aplica a la clienta (RF-11/RF-12).

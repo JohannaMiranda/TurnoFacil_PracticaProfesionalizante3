@@ -37,9 +37,9 @@ class CancelarTurnoTest extends TestCase
     public function test_la_clienta_cancela_su_turno_y_el_horario_vuelve_a_quedar_libre(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
-        $this->franjaLunes('09:00', '12:00');
-        $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00');
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
+        $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00', profesional: $profesional);
 
         $this->actingAs($clienta)->put("/turnos/{$turno->id}/cancelar")
             ->assertSessionHasNoErrors()
@@ -60,8 +60,8 @@ class CancelarTurnoTest extends TestCase
     public function test_cancela_un_turno_confirmado(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
-        $this->franjaLunes('09:00', '12:00');
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
+        $this->franjaLunes('09:00', '12:00', $servicio);
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00', EstadoTurno::Confirmado);
 
         $this->actingAs($clienta)->put("/turnos/{$turno->id}/cancelar")->assertSessionHasNoErrors();
@@ -75,8 +75,8 @@ class CancelarTurnoTest extends TestCase
     public function test_no_cancela_con_menos_de_2_horas_de_anticipacion(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
-        $this->franjaLunes('09:00', '12:00');
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
+        $this->franjaLunes('09:00', '12:00', $servicio);
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-05', '11:00', '12:00');
 
         $this->actingAs($clienta)->put("/turnos/{$turno->id}/cancelar")
@@ -91,8 +91,8 @@ class CancelarTurnoTest extends TestCase
     public function test_no_cancela_un_turno_ya_atendido(): void
     {
         $clienta = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
-        $this->franjaLunes('09:00', '12:00');
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
+        $this->franjaLunes('09:00', '12:00', $servicio);
         $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00', EstadoTurno::Atendido);
 
         $this->actingAs($clienta)->put("/turnos/{$turno->id}/cancelar")
@@ -108,8 +108,8 @@ class CancelarTurnoTest extends TestCase
     {
         $duena = Usuario::factory()->create();
         $intrusa = Usuario::factory()->create();
-        $servicio = Servicio::factory()->create(['duracion_minutos' => 60]);
-        $this->franjaLunes('09:00', '12:00');
+        $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
+        $this->franjaLunes('09:00', '12:00', $servicio);
         $turno = $this->turnoPropio($duena, $servicio, '2026-10-12', '10:00', '11:00');
 
         $this->actingAs($intrusa)->put("/turnos/{$turno->id}/cancelar")->assertForbidden();
@@ -117,14 +117,20 @@ class CancelarTurnoTest extends TestCase
         $this->assertSame(EstadoTurno::Pendiente, $turno->refresh()->estado);
     }
 
-    private function franjaLunes(string $horaInicio, string $horaFin): void
+    private function franjaLunes(string $horaInicio, string $horaFin, Servicio $servicio): Usuario
     {
+        $profesional = Usuario::factory()->profesional()->create();
+        $profesional->serviciosOfrecidos()->attach($servicio);
+
         Disponibilidad::create([
-            'administradora_id' => Usuario::factory()->administradora()->create()->id,
+            'profesional_id' => $profesional->id,
             'dia_semana' => 'lunes',
+            'categoria' => $servicio->categoria,
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
         ]);
+
+        return $profesional;
     }
 
     private function turnoPropio(
@@ -134,9 +140,11 @@ class CancelarTurnoTest extends TestCase
         string $horaInicio,
         string $horaFin,
         EstadoTurno $estado = EstadoTurno::Pendiente,
+        ?Usuario $profesional = null,
     ): Turno {
         return Turno::factory()->create([
             'clienta_id' => $clienta->id,
+            'profesional_id' => $profesional?->id,
             'servicio_id' => $servicio->id,
             'fecha' => $fecha,
             'hora_inicio' => $horaInicio,
