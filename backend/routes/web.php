@@ -9,7 +9,9 @@ use App\Http\Controllers\ComboController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\HorarioDisponibleController;
 use App\Http\Controllers\MensajeController;
+use App\Http\Controllers\ProfesionalAgendaController;
 use App\Http\Controllers\ProfesionalController;
+use App\Http\Controllers\ProfesionalTurnoController;
 use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\ServicioController;
 use App\Http\Controllers\TurnoController;
@@ -79,6 +81,16 @@ Route::middleware(['auth', 'administradora'])->group(function () {
     Route::put('/admin/turnos/{turno}/cancelar', [AdminTurnoController::class, 'cancelar'])->name('admin.turnos.cancelar');
     Route::get('/admin/turnos/{turno}/reprogramar', [AdminTurnoController::class, 'formularioReprogramar'])->name('admin.turnos.reprogramar.formulario');
     Route::put('/admin/turnos/{turno}/reprogramar', [AdminTurnoController::class, 'reprogramar'])->name('admin.turnos.reprogramar');
+});
+
+Route::middleware(['auth', 'profesional'])->group(function () {
+    Route::get('/mi-agenda', [ProfesionalAgendaController::class, 'index'])->name('profesional.agenda.index');
+
+    Route::put('/profesional/turnos/{turno}/confirmar', [ProfesionalTurnoController::class, 'confirmar'])->name('profesional.turnos.confirmar');
+    Route::put('/profesional/turnos/{turno}/atender', [ProfesionalTurnoController::class, 'atender'])->name('profesional.turnos.atender');
+    Route::put('/profesional/turnos/{turno}/cancelar', [ProfesionalTurnoController::class, 'cancelar'])->name('profesional.turnos.cancelar');
+    Route::get('/profesional/turnos/{turno}/reprogramar', [ProfesionalTurnoController::class, 'formularioReprogramar'])->name('profesional.turnos.reprogramar.formulario');
+    Route::put('/profesional/turnos/{turno}/reprogramar', [ProfesionalTurnoController::class, 'reprogramar'])->name('profesional.turnos.reprogramar');
 });
 
 // RF-C01: la administradora y las profesionales pueden gestionar combos.
