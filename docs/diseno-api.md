@@ -416,15 +416,23 @@ anticipación respecto del horario original.
 |---|---|---|---|---|
 | GET | `/admin/agenda` | `auth`, `administradora` | `AgendaController@index` | RF-14 |
 
-**GET /admin/agenda** — query `desde`/`hasta` (`Y-m-d`) opcionales; por defecto
-usa la semana actual (lunes a domingo). Response:
-`Inertia::render('Admin/Agenda/Index', { desde, hasta, turnosPorFecha })`, con
-los turnos agrupados por fecha y ordenados por hora de inicio dentro de cada
-día. Los turnos cancelados **se incluyen**, sin ocultarlos (a diferencia del
-catálogo de servicios dados de baja). Cada turno expone los flags
+**GET /admin/agenda** — query `desde`/`hasta` (`Y-m-d`) y `profesional_id`
+opcionales; por defecto usa la semana actual (lunes a domingo) y todas las
+profesionales. Response: `Inertia::render('Admin/Agenda/Index', { desde,
+hasta, profesionalId, profesionales, turnosPorFecha })`, con los turnos
+agrupados por fecha y ordenados por hora de inicio dentro de cada día. Los
+turnos cancelados **se incluyen**, sin ocultarlos (a diferencia del catálogo
+de servicios dados de baja). Cada turno expone, además del nombre de la
+profesional que lo atiende, los flags
 `puedeConfirmar`/`puedeAtender`/`puedeCancelar`/`puedeReprogramar`
 (`Turno::estaActivo()`), que la vista reutiliza para las acciones de RF-13 sin
 duplicar la regla de negocio.
+
+Con `profesional_id` (RF-A01, RF-A03), filtra a `Turno::deProfesional()`: los
+turnos con ese `profesional_id`, o los de un combo mixto donde esa profesional
+atiende la otra categoría (`turno_servicio.profesional_id`, RF-C06) — sin
+esto, filtrar por una de las dos profesionales de un combo mixto podría no
+mostrarle ese turno.
 
 ### 7.7. Listado de clientas e historial (Sprint 5)
 
@@ -454,11 +462,23 @@ cancelados) del más reciente al más antiguo.
 **GET /admin/resumen** — query `desde`/`hasta` (`Y-m-d`) opcionales; por
 defecto usa del primer día del mes actual a hoy. Response:
 `Inertia::render('Admin/Resumen/Index', { desde, hasta, turnosPorEstado,
-serviciosMasSolicitados, ingresoEstimado })`: cantidad de turnos por cada
-estado del enum `EstadoTurno` dentro del rango, servicios ordenados por
-cantidad de turnos de forma descendente, e ingreso estimado (`sum` de
-`precio_servicio`, formateado a dos decimales) que **solo** suma los turnos en
-estado `atendido`.
+serviciosMasSolicitados, ingresoEstimado, resumenPorProfesional })`: cantidad
+de turnos por cada estado del enum `EstadoTurno` dentro del rango, servicios
+ordenados por cantidad de turnos de forma descendente, e ingreso estimado
+(`sum` de `precio_total`, formateado a dos decimales) que **solo** suma los
+turnos en estado `atendido`.
+
+**Bug corregido (ampliación multi-profesional)**: `ingresoEstimado` sumaba
+`precio_servicio`, que desde la ampliación ya no refleja el precio real de un
+turno con adicionales, a domicilio o de un combo — esos montos viven en
+`precio_total`. Se corrigió para sumar `precio_total` (ver
+`docs/decisiones.md`).
+
+`resumenPorProfesional` (RF-A02) es un array, una entrada por profesional
+activa (`profesional_id`, `profesional` con nombre y apellido, `cantidad`,
+`ingresoEstimado`), con el mismo criterio de `Turno::deProfesional()` que la
+Agenda (sección 7.6): un combo mixto cuenta para las dos profesionales del
+par, no solo para la que quedó como `turnos.profesional_id`.
 
 ### 7.9. Profesionales (ampliación multi-profesional, Sprint 6)
 

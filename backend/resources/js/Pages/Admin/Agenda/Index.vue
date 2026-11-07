@@ -6,6 +6,8 @@ import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 const props = defineProps({
     desde: String,
     hasta: String,
+    profesionalId: [Number, String, null],
+    profesionales: Array,
     turnosPorFecha: Object,
 });
 
@@ -33,7 +35,11 @@ function formatearFecha(fecha) {
 }
 
 function irASemana(desde) {
-    router.get('/admin/agenda', { desde });
+    router.get('/admin/agenda', { desde, profesional_id: props.profesionalId || undefined });
+}
+
+function cambiarProfesional(event) {
+    router.get('/admin/agenda', { desde: props.desde, hasta: props.hasta, profesional_id: event.target.value || undefined });
 }
 
 // No usa toISOString(): convierte a UTC y corre la fecha un día en zonas
@@ -93,6 +99,21 @@ function cancelar(turno) {
 
             <p v-if="exito" class="rounded bg-green-50 px-4 py-2 text-green-800">{{ exito }}</p>
 
+            <div class="flex w-full max-w-2xl flex-col">
+                <label for="profesional_id" class="mb-1 block text-sm text-gray-700">Profesional</label>
+                <select
+                    id="profesional_id"
+                    :value="profesionalId ?? ''"
+                    class="w-full rounded border border-gray-300 px-3 py-2"
+                    @change="cambiarProfesional"
+                >
+                    <option value="">Todas</option>
+                    <option v-for="profesional in profesionales" :key="profesional.id" :value="profesional.id">
+                        {{ profesional.nombre }} {{ profesional.apellido }}
+                    </option>
+                </select>
+            </div>
+
             <div class="flex w-full max-w-2xl items-center justify-between">
                 <button type="button" class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100" @click="semanaAnterior">
                     ‹ Semana anterior
@@ -119,6 +140,9 @@ function cancelar(turno) {
                             <div :class="{ 'line-through': turno.estado === 'cancelado' }">
                                 <p class="font-medium">
                                     {{ turno.hora_inicio }} {{ turno.clienta.nombre }} {{ turno.clienta.apellido }} · {{ turno.servicio }}
+                                    <span v-if="turno.profesional" class="font-normal text-gray-600">
+                                        · {{ turno.profesional.nombre }} {{ turno.profesional.apellido }}
+                                    </span>
                                 </p>
                                 <p class="text-sm text-gray-600">
                                     {{ etiquetasEstado[turno.estado] }}

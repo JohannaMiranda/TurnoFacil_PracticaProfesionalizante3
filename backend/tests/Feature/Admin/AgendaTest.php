@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\EstadoTurno;
+use App\Models\Combo;
 use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\Usuario;
@@ -85,6 +86,62 @@ class AgendaTest extends TestCase
                 ->where('turnosPorFecha.2026-11-02.0.id', $turno->id));
     }
 
+    /**
+     * RF-A01/RF-A03: filtrada por profesional, solo muestra los turnos de esa profesional.
+     */
+    public function test_filtra_la_agenda_por_profesional(): void
+    {
+        $profesionalA = Usuario::factory()->profesional()->create();
+        $profesionalB = Usuario::factory()->profesional()->create();
+        $turnoA = $this->turno(fecha: '2026-10-12', profesional: $profesionalA);
+        $this->turno(fecha: '2026-10-12', profesional: $profesionalB);
+
+        $this->actingAs($this->administradora())
+            ->get("/admin/agenda?profesional_id={$profesionalA->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('profesionalId', $profesionalA->id)
+                ->has('turnosPorFecha.2026-10-12', 1)
+                ->where('turnosPorFecha.2026-10-12.0.id', $turnoA->id));
+    }
+
+    /**
+     * RF-A01/RF-C06: filtrada por una de las dos profesionales de un combo
+     * mixto, el turno aparece aunque `turnos.profesional_id` sea la otra.
+     */
+    public function test_filtra_por_la_otra_profesional_de_un_combo_mixto(): void
+    {
+        $administradora = $this->administradora();
+        $servicioUnas = Servicio::factory()->create(['categoria' => 'unas']);
+        $servicioPestanas = Servicio::factory()->create(['categoria' => 'pestanas_cejas']);
+        $combo = Combo::create([
+            'nombre' => 'Combo mixto', 'precio' => 24000, 'duracion_minutos' => 120,
+            'activo' => true, 'creado_por' => $administradora->id,
+        ]);
+        $combo->servicios()->sync([$servicioUnas->id, $servicioPestanas->id]);
+
+        $profUnas = Usuario::factory()->profesional()->create();
+        $profPestanas = Usuario::factory()->profesional()->create();
+
+        $turno = Turno::factory()->create([
+            'clienta_id' => Usuario::factory(),
+            'profesional_id' => $profUnas->id,
+            'servicio_id' => $servicioUnas->id,
+            'combo_id' => $combo->id,
+            'fecha' => '2026-10-12',
+            'hora_inicio' => '08:00',
+            'hora_fin' => '10:00',
+            'duracion_total' => 120,
+        ]);
+        $turno->adicionales()->create(['servicio_id' => $servicioUnas->id, 'profesional_id' => $profUnas->id, 'precio' => 10000]);
+        $turno->adicionales()->create(['servicio_id' => $servicioPestanas->id, 'profesional_id' => $profPestanas->id, 'precio' => 20000]);
+
+        $this->actingAs($administradora)
+            ->get("/admin/agenda?profesional_id={$profPestanas->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('turnosPorFecha.2026-10-12', 1)
+                ->where('turnosPorFecha.2026-10-12.0.id', $turno->id));
+    }
+
     public function test_una_clienta_no_puede_ver_la_agenda(): void
     {
         $this->actingAs(Usuario::factory()->create())
@@ -107,9 +164,11 @@ class AgendaTest extends TestCase
         string $horaInicio = '10:00',
         string $horaFin = '11:00',
         EstadoTurno $estado = EstadoTurno::Pendiente,
+        ?Usuario $profesional = null,
     ): Turno {
         return Turno::factory()->create([
             'clienta_id' => Usuario::factory(),
+            'profesional_id' => $profesional?->id,
             'servicio_id' => Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]),
             'fecha' => $fecha,
             'hora_inicio' => $horaInicio,

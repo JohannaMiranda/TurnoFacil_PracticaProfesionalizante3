@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\EstadoTurno;
 use App\Models\Turno;
+use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -15,7 +16,8 @@ class ResumenController extends Controller
     /**
      * Resumen de actividad del negocio en un rango de fechas (por defecto, del
      * primer día del mes actual a hoy): cantidad de turnos por estado,
-     * servicios más solicitados e ingreso estimado (RF-17).
+     * servicios más solicitados, ingreso estimado y desglose por profesional
+     * (RF-17, RF-A02).
      */
     public function index(Request $request): Response
     {
@@ -51,19 +53,54 @@ class ResumenController extends Controller
             ->sortByDesc('cantidad')
             ->values();
 
-        $ingresoEstimado = number_format(
-            (float) $turnos->where('estado', EstadoTurno::Atendido)->sum('precio_servicio'),
-            2,
-            '.',
-            '',
-        );
-
         return Inertia::render('Admin/Resumen/Index', [
             'desde' => $desde->toDateString(),
             'hasta' => $hasta->toDateString(),
             'turnosPorEstado' => $turnosPorEstado,
             'serviciosMasSolicitados' => $serviciosMasSolicitados,
-            'ingresoEstimado' => $ingresoEstimado,
+            'ingresoEstimado' => $this->ingresoEstimado($turnos),
+            'resumenPorProfesional' => $this->resumenPorProfesional($desde, $hasta),
         ]);
+    }
+
+    /**
+     * @param  Collection<int, Turno>  $turnos
+     */
+    private function ingresoEstimado(Collection $turnos): string
+    {
+        return number_format(
+            (float) $turnos->where('estado', EstadoTurno::Atendido)->sum('precio_total'),
+            2,
+            '.',
+            '',
+        );
+    }
+
+    /**
+     * Cantidad de turnos e ingreso estimado por profesional activa en el
+     * rango (RF-A02): cada una cuenta los turnos propios y, en un combo
+     * mixto, también los que atiende como la otra categoría
+     * (`Turno::deProfesional()`, RF-C06).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function resumenPorProfesional(Carbon $desde, Carbon $hasta): Collection
+    {
+        return Usuario::profesionales()
+            ->where('activo', true)
+            ->orderBy('nombre')
+            ->get()
+            ->map(function (Usuario $profesional) use ($desde, $hasta) {
+                $turnosDeElla = Turno::deProfesional($profesional)
+                    ->whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()])
+                    ->get();
+
+                return [
+                    'profesional_id' => $profesional->id,
+                    'profesional' => "{$profesional->nombre} {$profesional->apellido}",
+                    'cantidad' => $turnosDeElla->count(),
+                    'ingresoEstimado' => $this->ingresoEstimado($turnosDeElla),
+                ];
+            });
     }
 }
