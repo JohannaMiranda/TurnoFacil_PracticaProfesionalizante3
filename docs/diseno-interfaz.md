@@ -172,22 +172,25 @@ mensaje explicativo) si ya no queda la anticipación mínima de 2 horas.
 | TurnoFácil [Agenda][Servicios][Disponibilidad]    |
 |            [Clientas][Resumen]         [Salir]    |  <- menú administradora
 +--------------------------------------------------+
+| Profesional: [ Todas ▾ ]                          |  <- filtro, Sprint 6
 | Agenda — semana del 14/09 al 20/09                |
 |                                                    |
 |  Lunes 14/09                                      |
-|   09:00  María Gómez · Manicura clásica ·Confirmado|
+|   09:00  María Gómez · Manicura clásica · Cynthia ·Confirmado|
 |              ( Atender )        ( Cancelar )      |
-|   10:00  Ana Ruiz · Esmaltado semiperm. · Pendiente|
+|   10:00  Ana Ruiz · Esmaltado semiperm. · Doris · Pendiente|
 |              ( Confirmar )      ( Cancelar )      |
 |                                                    |
 |  Martes 15/09                                     |
-|   14:30  Lucía Paz · Manicura clásica · Cancelado |
+|   14:30  Lucía Paz · Manicura clásica · Cynthia · Cancelado |
 |   (turno cancelado: se muestra tachado, no oculto)|
 +--------------------------------------------------+
 ```
-RF-13, RF-14. Los botones de acción cambian según el estado del turno
-(`pendiente → confirmado → atendido`, o `→ cancelado`), respetando la máquina de
-estados de `03_modelo_de_datos.md` (sección 5).
+RF-13, RF-14, RF-A01, RF-A03. Los botones de acción cambian según el estado
+del turno (`pendiente → confirmado → atendido`, o `→ cancelado`),
+respetando la máquina de estados de `03_modelo_de_datos.md` (sección 5). El
+filtro "Profesional" (Sprint 6) acota la lista a los turnos de una sola —
+incluidos los de un combo mixto donde atiende la otra categoría (RF-C06).
 
 ### 3.2. Gestión de servicios (`Admin/Servicios/Index`)
 
@@ -271,11 +274,17 @@ antiguo.
 |    2. Manicura clásica (9)                        |
 |                                                    |
 |  Ingreso estimado del período: $164.000           |
-|  (suma de precio_servicio de turnos "atendido")   |
+|  (suma de precio_total de turnos "atendido")      |
+|                                                    |
+|  Por profesional (Sprint 6):                      |
+|    Cynthia Miranda: 12 turnos · $96.000           |
+|    Doris Miranda: 10 turnos · $68.000             |
 +--------------------------------------------------+
 ```
-RF-17. El ingreso estimado solo suma turnos en estado `atendido`, como se
-define en `03_modelo_de_datos.md` y `diseno-api.md`.
+RF-17, RF-A02. El ingreso estimado solo suma turnos en estado `atendido`,
+como se define en `03_modelo_de_datos.md` y `diseno-api.md`. El desglose
+por profesional cuenta un combo mixto para las dos (RF-C06), no solo para
+la que quedó como `turnos.profesional_id`.
 
 ### 3.6. Profesionales (`Admin/Profesionales/Index`, `Crear`, `Editar` — Sprint 6)
 

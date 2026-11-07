@@ -1143,3 +1143,49 @@ atender/cancelar/reprogramar turnos propios, `403` sobre turnos de otra
 profesional, y que la otra profesional de un combo mixto también puede
 gestionarlo). Suite completa en verde (191 passed, 954 assertions).
 `npm run build` sin errores y `vendor/bin/pint --dirty` sin hallazgos.
+
+## Ampliación multi-profesional — agenda y resumen filtrados por profesional (rama `feature/profesionales-agenda-resumen-admin`)
+
+### Contexto
+
+Última tarea funcional del plan original (tarea 7): la administradora
+gestiona varias profesionales, pero la Agenda y el Resumen seguían
+mostrando todo mezclado, sin poder filtrar ni desglosar por profesional
+(RF-A01 a RF-A03).
+
+Esta tarea depende de la lógica que agregó la tarea 6
+(`Turno::deProfesional()`, PR #162): para que el filtro/desglose cuente
+correctamente los turnos de un combo mixto en las dos profesionales del
+par, no solo en la que quedó como `turnos.profesional_id`. Por eso se
+mergeó el PR #162 antes de empezar esta rama (a pedido de la usuaria), en
+vez de duplicar esa lógica en dos ramas independientes.
+
+### Decisiones y contenido de la tarea
+
+- **`AgendaController::index()`**: nuevo filtro opcional `profesional_id`
+  (RF-A01, RF-A03) vía `Turno::deProfesional()`; sin filtro, muestra las de
+  todas (comportamiento sin cambios). Expone `profesionales` (activas, para
+  el selector) y el nombre de la profesional en cada turno — antes no se
+  mostraba, tenía sentido cuando solo existía una.
+- **`ResumenController::index()`**: nuevo `resumenPorProfesional` (RF-A02),
+  una entrada por profesional activa con su cantidad de turnos e ingreso
+  estimado en el rango, con el mismo criterio de `deProfesional()` (un
+  combo mixto cuenta para las dos).
+- **Bug encontrado y corregido de paso**: `ingresoEstimado` sumaba
+  `precio_servicio`, que desde la ampliación ya no es el precio real de un
+  turno — con adicionales, a domicilio o un combo, el monto correcto está
+  en `precio_total` (una diferencia que no existía antes de la ampliación,
+  cuando ambas columnas coincidían siempre). Se corrigió para sumar
+  `precio_total`, y se ajustó el helper de `ResumenTest` que antes solo
+  fijaba `precio_servicio` en el turno de prueba.
+- Vistas `Admin/Agenda/Index.vue` (selector de profesional, nombre de la
+  profesional en cada fila) y `Admin/Resumen/Index.vue` (sección "Por
+  profesional") actualizadas.
+
+### Verificación
+
+Tests nuevos en `Admin/AgendaTest` (filtro por profesional, filtro por la
+otra profesional de un combo mixto) y `Admin/ResumenTest` (desglose por
+profesional, combo mixto contado para las dos). Suite completa en verde
+(195 passed, 1008 assertions). `npm run build` sin errores y
+`vendor/bin/pint --dirty` sin hallazgos.
