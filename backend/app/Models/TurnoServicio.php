@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['turno_id', 'servicio_id', 'precio'])]
+#[Fillable(['turno_id', 'servicio_id', 'profesional_id', 'precio'])]
 class TurnoServicio extends Model
 {
     use HasFactory;
@@ -43,5 +43,17 @@ class TurnoServicio extends Model
     public function servicio(): BelongsTo
     {
         return $this->belongsTo(Servicio::class);
+    }
+
+    /**
+     * Profesional que realiza este servicio puntual del turno — distinta de
+     * `turnos.profesional_id` en un combo mixto, donde dos profesionales
+     * atienden categorías distintas del mismo turno (RF-C06).
+     *
+     * @return BelongsTo<Usuario, $this>
+     */
+    public function profesional(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'profesional_id');
     }
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\ClientaController;
+use App\Http\Controllers\ComboController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\HorarioDisponibleController;
 use App\Http\Controllers\MensajeController;
@@ -35,6 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/servicios', [ServicioController::class, 'index'])->name('servicios.index');
 
     Route::get('/reservar/{servicio}/horarios', [HorarioDisponibleController::class, 'index'])->name('reserva.horarios');
+    Route::get('/reservar/combo/{combo}/horarios', [HorarioDisponibleController::class, 'combo'])->name('reserva.combo.horarios');
     Route::post('/turnos', [TurnoController::class, 'store'])->name('turnos.store');
     Route::get('/turnos/{turno}/reprogramar', [TurnoController::class, 'formularioReprogramar'])->name('turnos.reprogramar.formulario');
     Route::put('/turnos/{turno}/reprogramar', [TurnoController::class, 'reprogramar'])->name('turnos.reprogramar');
@@ -77,4 +79,14 @@ Route::middleware(['auth', 'administradora'])->group(function () {
     Route::put('/admin/turnos/{turno}/cancelar', [AdminTurnoController::class, 'cancelar'])->name('admin.turnos.cancelar');
     Route::get('/admin/turnos/{turno}/reprogramar', [AdminTurnoController::class, 'formularioReprogramar'])->name('admin.turnos.reprogramar.formulario');
     Route::put('/admin/turnos/{turno}/reprogramar', [AdminTurnoController::class, 'reprogramar'])->name('admin.turnos.reprogramar');
+});
+
+// RF-C01: la administradora y las profesionales pueden gestionar combos.
+Route::middleware(['auth', 'gestiona_combos'])->group(function () {
+    Route::get('/combos', [ComboController::class, 'index'])->name('combos.index');
+    Route::get('/combos/nuevo', [ComboController::class, 'create'])->name('combos.create');
+    Route::post('/combos', [ComboController::class, 'store'])->name('combos.store');
+    Route::get('/combos/{combo}/editar', [ComboController::class, 'edit'])->name('combos.edit');
+    Route::put('/combos/{combo}', [ComboController::class, 'update'])->name('combos.update');
+    Route::delete('/combos/{combo}', [ComboController::class, 'destroy'])->name('combos.destroy');
 });

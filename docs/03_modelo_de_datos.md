@@ -258,7 +258,10 @@ usuaria y en `docs/decisiones.md` ("Ampliación multi-profesional").
   (mismo FK a `usuarios`, generalizado a cualquier rol `profesional`); nueva
   columna `categoria` (enum, default `unas`) — cada franja es de una sola
   categoría, no mixta; nueva columna `permite_combo_mixto` (boolean, default
-  `false`) para los días que admiten un combo que mezcla ambas categorías.
+  `false`) para los días que admiten un combo que mezcla ambas categorías;
+  nueva columna `solo_combos` (boolean, default `false`) para los días que no
+  ofrecen servicios sueltos, solo combos (lunes y miércoles en el horario
+  real de las profesionales — ver `docs/decisiones.md`).
 - **`turnos`**: nuevas columnas `profesional_id` (FK a `usuarios`, nullable a
   nivel de esquema — ver nota de migración abajo), `combo_id` (FK a `combos`,
   nullable), `a_domicilio` (boolean), `direccion` (string, nullable),
@@ -286,7 +289,12 @@ usuaria y en `docs/decisiones.md` ("Ampliación multi-profesional").
 - **`turno_servicio`**: adicionales de un turno (nail art, piedrería,
   retirado, a domicilio, etc.), con el precio de cada uno al momento de la
   reserva. El servicio principal sigue en `turnos.servicio_id`/
-  `precio_servicio`, no se duplica aquí.
+  `precio_servicio`, no se duplica aquí. Nueva columna `profesional_id` (FK a
+  `usuarios`, nullable): qué profesional hizo ese servicio puntual —
+  necesario para un combo mixto (ver sección 9.1), donde dos profesionales
+  atienden categorías distintas de un mismo turno y no entran en la única FK
+  `turnos.profesional_id`; para un adicional de un servicio suelto o un combo
+  de una sola categoría, coincide con `turnos.profesional_id`.
 
 ### 9.3. Nota de migración: `turnos.profesional_id` nullable
 
@@ -340,6 +348,7 @@ erDiagram
         enum dia_semana
         enum categoria
         boolean permite_combo_mixto
+        boolean solo_combos
         time hora_inicio
         time hora_fin
     }

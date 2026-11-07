@@ -838,6 +838,189 @@ administradora suelta. Suite completa en verde (140 passed, 673 assertions).
 `npm run build` sin errores y `vendor/bin/pint --dirty` sin hallazgos (con un
 auto-fix de orden de imports en `HorarioDisponibleController`).
 
+## Ampliación multi-profesional — combos (rama `feature/profesionales-combos`)
+
+**Fecha:** 07/11/2026
+
+### Contenido de la tarea
+
+- `ComboController`: alta (precio = suma de servicios × 0,8, duración fija
+  120 min, RF-C02), edición (reemplaza los servicios por completo, recalcula
+  el precio) y baja lógica (RF-C01, RF-C05). Accesible a administradora **y**
+  profesional — middleware nuevo `EnsureUserManagesCombos`
+  (`gestiona_combos`), porque RF-C01 es el único caso del proyecto donde dos
+  roles de gestión comparten las mismas rutas.
+- `Turno::horariosLibresParaCombo()`: usa la duración fija del combo (no
+  suma la de cada servicio) y, si el combo mezcla categorías, solo ofrece
+  los días con `disponibilidades.permite_combo_mixto = true` (RF-C06); si es
+  de una sola categoría, alcanza con el día normal de esa categoría. Se
+  extrajo el cálculo de slots (franjas − turnos vigentes) de
+  `Turno::horariosLibres()` a un método privado compartido
+  (`calcularHorariosLibres()`) para no duplicar esa lógica entre servicios y
+  combos.
+- `TurnoController@store` acepta `combo_id` como alternativa a
+  `servicio_id` (uno de los dos, no ambos); las profesionales candidatas son
+  las que ofrecen **todos** los servicios del combo (RF-C04). No admite
+  adicionales, a domicilio ni servicio ajeno — no están previstos para
+  combos en el documento de requerimientos.
+- `Turno::reprogramarA()` distingue si el turno es de combo (usa
+  `horariosLibresParaCombo()`) o de servicio suelto (usa `horariosLibres()`
+  con la duración total ya guardada).
+- Rutas nuevas: `/combos/*` (ABM) y `GET /reservar/combo/{combo}/horarios`
+  (reserva); vistas `Combos/{Index,Crear,Editar}.vue` y
+  `Reserva/HorariosCombo.vue`; el catálogo de la clienta
+  (`Servicios/Catalogo.vue`) ahora también lista los combos activos.
+
+### Decisión: `turnos.servicio_id` en una reserva de combo guarda un servicio "de referencia"
+
+El documento original no define qué va en `turnos.servicio_id` cuando se
+reserva un combo (la columna es `NOT NULL` desde antes de esta ampliación).
+Hacerla nullable requeriría el mismo tipo de reconstrucción de tabla en
+SQLite que ya hizo falta para el enum `rol` de la tarea 2 (sin
+`doctrine/dbal`), por una columna que en la práctica casi no se usaría como
+nula. Se optó por guardar ahí el primer servicio del combo, como referencia
+histórica/de compatibilidad — el precio, la duración y el combo real están
+en `precio_total`, `duracion_total` y `combo_id`, que son las columnas que
+hay que leer para cualquier cosa relacionada con un turno de combo.
+
+### Verificación
+
+Tests nuevos en `tests/Feature/Combos/` (`GestionCombosTest`:
+alta/edición/baja lógica, autorización administradora+profesional vs.
+clienta; `ReservarComboTest`: solo profesionales que ofrecen todos los
+servicios, precio/duración fija, combo mixto solo en días que lo admiten,
+combo dado de baja no admite reservas). Suite completa en verde (151
+passed, 733 assertions). `npm run build` sin errores y `vendor/bin/pint
+--dirty` sin hallazgos (con un auto-fix de orden de imports en
+`ComboController`).
+
+## Ampliación multi-profesional — corrección del horario real y regla "solo combos" (rama `feature/disponibilidad-horarios-reales`)
+
+### Contexto
+
+La usuaria compartió un segundo documento de requerimientos, más preciso que
+el original, con el horario real de las tres profesionales. El
+`DisponibilidadSeeder` sembrado en la tarea de seeders (ver sección anterior)
+no coincidía: tenía un único bloque 09:00-18:00 por día como placeholder para
+Cynthia y Lelia, y a Doris con categoría `unas` el lunes. El horario real es
+**dos turnos por día** (8 a 12 y 14 a 20), con excepciones puntuales, y
+aparece una regla nueva, no contemplada antes: lunes y miércoles son días
+"solo combos", sin servicios sueltos.
+
+### Decisión y contenido de la tarea
+
+- **Columna nueva `disponibilidades.solo_combos`** (boolean, default
+  `false`): marca las franjas donde no se ofrecen servicios sueltos, solo
+  combos. `Turno::horariosLibres()` (el cálculo de horarios para servicios
+  sueltos) ahora filtra `->where('solo_combos', false)`; deliberadamente no
+  se agrega este filtro a `horariosLibresParaCombo()` (rama de combos,
+  PR #159, todavía sin mergear) — ahí es donde sí deben ofrecerse horarios
+  esos días.
+- **Columna nueva `turno_servicio.profesional_id`** (FK a `usuarios`,
+  nullable): un combo mixto (lunes) lo atienden dos profesionales a la vez
+  sobre un único turno, una por categoría — no entra en la única FK
+  `turnos.profesional_id`. Cada fila de `turno_servicio` pasa a guardar
+  también qué profesional hizo ese servicio puntual; para un adicional de un
+  servicio suelto o un combo de una sola categoría, todas las filas de un
+  mismo turno llevan la misma profesional que `turnos.profesional_id`. Queda
+  nullable porque las filas de adicionales ya sembradas antes de esta columna
+  no la tienen, y porque la lógica que la completa para combos mixtos todavía
+  no existe (queda para la rama de combos).
+- **`DisponibilidadSeeder` reescrito por completo** con la matriz real: lunes
+  a sábado, dos turnos por día, con las excepciones (lunes: Cynthia solo
+  tarde, Lelia solo mañana, ambas marcando `permite_combo_mixto`; miércoles:
+  Doris solo tarde) y la categoría correcta de Doris el lunes
+  (`pestanas_cejas`, exclusiva de combos mixtos — no hay pestañas sueltas ni
+  combo de pestañas solo ese día). Ya no hace falta el placeholder de
+  Cynthia/Lelia que había quedado pendiente de confirmar: el documento nuevo
+  define su horario real. El seeder limpia primero cualquier fila vieja de
+  las tres profesionales (`updateOrCreate` matchea por `hora_inicio`, que
+  cambió de franja única a dos franjas).
+
+### Verificación
+
+Datos sembrados verificados por consulta directa (agrupados por profesional/
+día/turno): coinciden con la matriz del documento. Test nuevo en
+`tests/Feature/Reserva/HorariosDisponiblesTest.php`
+(`test_un_dia_solo_combos_no_ofrece_horarios_para_servicios_sueltos`) cubre el
+rechazo de sueltos en un día `solo_combos`; los tests ya existentes del mismo
+archivo (con `solo_combos` en `false` por defecto) siguen cubriendo la
+aceptación normal. Suite completa en verde (140 passed, 673 assertions).
+
+## Ampliación multi-profesional — combos mixtos (rama `feature/profesionales-combos`, PR #159)
+
+### Contexto
+
+El segundo documento de requerimientos de la usuaria corrige cómo funciona
+un combo mixto (uñas + pestañas y cejas a la vez, el lunes): lo atienden
+**dos profesionales a la vez**, una por categoría, no una sola profesional
+que domine las dos. La implementación original de la tarea de combos (antes
+de este documento) no contemplaba esto — su filtro de "profesionales que
+ofrecen todos los servicios del combo" dejaba pasar, por accidente, a una
+profesional que conociera ambas categorías (caso real: Doris), cuando la
+regla real exige dos agendas distintas bloqueadas a la vez.
+
+### Decisiones y contenido de la tarea
+
+- **`Turno::horariosLibresParaCombo()`** (combo de una sola categoría) ahora
+  excluye `permite_combo_mixto = true`: esas franjas (p. ej. el lunes de
+  Cynthia/Lelia) solo se ofrecen para un combo mixto, nunca para uno de una
+  sola categoría — si no, el lunes se mezclaría con la lógica de combos de
+  una sola categoría.
+- **`Turno::horariosLibresParaComboMixto(Combo, Carbon, Usuario $profesionalA, Usuario $profesionalB)`**
+  (nuevo): intersección de los horarios libres de cada profesional, cada una
+  calculada con sus propias franjas `permite_combo_mixto = true` del día.
+- **`Turno::turnosVigentesDe()`** (nuevo, privado, usado por los tres
+  cálculos de horarios): los turnos vigentes que ocupan la agenda de una
+  profesional ya no son solo los que tienen su `profesional_id` en
+  `turnos` — también los de un combo mixto donde atiende la otra categoría,
+  registrados en `turno_servicio.profesional_id` (ver tarea anterior). Sin
+  este cambio, una profesional podía quedar "doble reservada" en un combo
+  mixto sin que el sistema lo detectara, porque `turnos.profesional_id` solo
+  guarda una de las dos.
+- **`TurnoController::reservarComboMixto()`** (nuevo, extraído de
+  `reservarCombo()`): busca, entre las candidatas de cada categoría, un par
+  con el horario pedido libre en las dos a la vez; bloquea las agendas de
+  **todas** las candidatas de ambas categorías (no solo las del par elegido)
+  en el mismo orden (por `id`) dentro de la transacción, para no generar un
+  deadlock cruzado con otra reserva concurrente que evalúe los mismos pares
+  en otro orden. No admite elegir profesional — la clienta no ve selector
+  (RF-C06). `turnos.profesional_id` guarda la de menor `id` del par, como
+  referencia; crea una fila de `turno_servicio` por cada servicio del combo,
+  con la `profesional_id` real que lo atiende.
+- **`Combo::esMixto()`** y **`Combo::candidatasPorCategoria()`** (nuevos):
+  centralizan en el modelo la lógica de "profesionales que ofrecen todos los
+  servicios de una categoría del combo", antes duplicada entre
+  `TurnoController` y `HorarioDisponibleController`.
+- **`HorarioDisponibleController::combo()`**: si el combo es mixto, no
+  calcula ni expone `profesionales` (queda `[]`) — expone `mixto: true` en
+  su lugar, y `horarios` es la unión de los horarios libres de todos los
+  pares posibles. `Reserva/HorariosCombo.vue` oculta el selector de
+  profesional cuando `mixto` es `true`.
+- **Bug encontrado y corregido de paso**: las pantallas de "elegir nuevo
+  horario al reprogramar" (`TurnoController::formularioReprogramar` y
+  `AdminTurnoController::formularioReprogramar`) seguían calculando los
+  horarios con la lógica de servicio suelto para **cualquier** turno,
+  incluido uno de combo — nunca usaban `horariosLibresParaCombo()`. Se
+  extrajo la lógica de `Turno::reprogramarA()` (que sí distinguía
+  correctamente) a un método público nuevo, `Turno::horariosLibresParaReprogramar()`,
+  que ambos controladores y el propio `reprogramarA()` usan ahora por igual;
+  también contempla el caso de combo mixto (bloquea y consulta la
+  disponibilidad de la otra profesional, vía `Turno::otraProfesionalDeComboMixto()`).
+
+### Verificación
+
+Test nuevo `tests/Feature/Combos/ReservarComboMixtoTest.php`: reserva de un
+combo mixto con el par libre (incluida la fila de `turno_servicio` por
+profesional), rechazo de un segundo combo mixto superpuesto sin par libre,
+aceptación de un combo mixto en paralelo con otra pareja distinta, rechazo
+en un día sin franja `permite_combo_mixto`, tres combos de una sola
+categoría simultáneos con profesionales distintas, y rechazo de dos combos
+superpuestos con la misma profesional. Se reemplazó el test viejo de
+`ReservarComboTest` que modelaba un combo mixto con una sola profesional
+(escenario que ya no es válido). Test nuevo en `ReprogramarTurnoTest` para
+el bug de reprogramar un turno de combo. Suite completa en verde.
+
 ## Ampliación multi-profesional — chat interno (rama `feature/chat-interno`)
 
 ### Contexto
@@ -853,10 +1036,11 @@ esos canales salvo la excepción puntual de RF-18 — ver
 
 Esta tarea es independiente de las dos anteriores de la ampliación
 (horario real y combos mixtos, ramas `feature/disponibilidad-horarios-reales`
-y `feature/profesionales-combos`, ambas con PR abierto todavía sin mergear a
-`sprint-ampliacion`): no necesita ninguno de esos cambios, así que parte
-directamente de `sprint-ampliacion` en su estado actual, sin esperar a que
-esos dos PR se mergeen.
+y `feature/profesionales-combos`): no necesitó ninguno de esos cambios, así
+que partió directamente de `sprint-ampliacion` sin esperar a que esos dos PR
+se mergearan — de hecho, se mergeó esta rama después de las otras dos, y
+esta misma sección se reordenó al resolver el conflicto de merge contra
+`sprint-ampliacion`.
 
 ### Decisiones y contenido de la tarea
 
@@ -869,11 +1053,12 @@ esos dos PR se mergeen.
   `administradora` o `profesional`, rechaza con `403` a cualquier otro rol
   (en los hechos, solo puede ser una clienta). No se reutilizó el
   `EnsureUserManagesCombos`/`gestiona_combos` de la rama de combos (mismo
-  criterio de acceso, administradora + profesional) porque esa rama todavía
-  no está mergeada a `sprint-ampliacion` — esta tarea no depende de ella.
-  Queda como una pequeña duplicación a consolidar cuando ambas ramas se
-  mergeen (unificar en un solo middleware/alias más genérico, como ya
-  anticipaba el plan de esta ampliación).
+  criterio de acceso, administradora + profesional) porque, al momento de
+  escribir esta tarea, esa rama todavía no estaba mergeada a
+  `sprint-ampliacion`. Queda como una pequeña duplicación a consolidar en
+  una tarea de limpieza posterior (unificar en un solo middleware/alias más
+  genérico, como ya anticipaba el plan de esta ampliación) — ambos alias
+  conviven hoy en `bootstrap/app.php` sin conflicto.
 - **`MensajeController`**: `index()` devuelve el historial completo (del
   más antiguo al más reciente, con autor/fecha/hora de cada mensaje) y
   marca `chat_visto_en = now()`; `store()` crea el mensaje y también marca
