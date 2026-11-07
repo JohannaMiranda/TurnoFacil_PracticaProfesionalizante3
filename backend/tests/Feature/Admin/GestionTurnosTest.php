@@ -154,8 +154,8 @@ class GestionTurnosTest extends TestCase
     public function test_muestra_los_horarios_libres_para_reprogramar(): void
     {
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
-        $this->franjaLunes('09:00', '12:00');
-        $turno = $this->turno($servicio, '2026-10-12', '10:00', '11:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
+        $turno = $this->turno($servicio, '2026-10-12', '10:00', '11:00', profesional: $profesional);
 
         $this->actingAs($this->administradora())
             ->get("/admin/turnos/{$turno->id}/reprogramar")
@@ -174,8 +174,8 @@ class GestionTurnosTest extends TestCase
     public function test_el_formulario_usa_hoy_si_la_fecha_del_turno_ya_paso(): void
     {
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
-        $this->franjaLunes('09:00', '12:00');
-        $turno = $this->turno($servicio, '2026-09-28', '09:00', '10:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
+        $turno = $this->turno($servicio, '2026-09-28', '09:00', '10:00', profesional: $profesional);
 
         $this->actingAs($this->administradora())
             ->get("/admin/turnos/{$turno->id}/reprogramar")
@@ -185,8 +185,8 @@ class GestionTurnosTest extends TestCase
     public function test_reprograma_un_turno_a_un_horario_libre(): void
     {
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
-        $this->franjaLunes('09:00', '12:00');
-        $turno = $this->turno($servicio, '2026-10-12', '09:00', '10:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
+        $turno = $this->turno($servicio, '2026-10-12', '09:00', '10:00', profesional: $profesional);
 
         $this->actingAs($this->administradora())
             ->put("/admin/turnos/{$turno->id}/reprogramar", ['fecha' => '2026-10-19', 'hora_inicio' => '11:00'])
@@ -204,8 +204,8 @@ class GestionTurnosTest extends TestCase
     public function test_reprograma_con_menos_de_2_horas_de_anticipacion(): void
     {
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
-        $this->franjaLunes('09:00', '12:00');
-        $turno = $this->turno($servicio, '2026-10-05', '11:00', '12:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
+        $turno = $this->turno($servicio, '2026-10-05', '11:00', '12:00', profesional: $profesional);
 
         $this->actingAs($this->administradora())
             ->put("/admin/turnos/{$turno->id}/reprogramar", ['fecha' => '2026-10-12', 'hora_inicio' => '10:00'])
@@ -217,9 +217,9 @@ class GestionTurnosTest extends TestCase
     public function test_no_reprograma_a_un_horario_ocupado_por_otra_clienta(): void
     {
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
-        $this->franjaLunes('09:00', '12:00');
-        $turno = $this->turno($servicio, '2026-10-12', '09:00', '10:00');
-        $this->turno($servicio, '2026-10-12', '11:00', '12:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
+        $turno = $this->turno($servicio, '2026-10-12', '09:00', '10:00', profesional: $profesional);
+        $this->turno($servicio, '2026-10-12', '11:00', '12:00', profesional: $profesional);
 
         $this->actingAs($this->administradora())
             ->put("/admin/turnos/{$turno->id}/reprogramar", ['fecha' => '2026-10-12', 'hora_inicio' => '11:00'])
@@ -252,14 +252,23 @@ class GestionTurnosTest extends TestCase
         return Usuario::factory()->administradora()->create();
     }
 
-    private function franjaLunes(string $horaInicio, string $horaFin): void
+    private function franjaLunes(string $horaInicio, string $horaFin, ?Servicio $servicio = null): Usuario
     {
+        $profesional = Usuario::factory()->profesional()->create();
+
+        if ($servicio) {
+            $profesional->serviciosOfrecidos()->attach($servicio);
+        }
+
         Disponibilidad::create([
-            'profesional_id' => $this->administradora()->id,
+            'profesional_id' => $profesional->id,
             'dia_semana' => 'lunes',
+            'categoria' => $servicio?->categoria ?? 'unas',
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
         ]);
+
+        return $profesional;
     }
 
     private function turno(
@@ -268,13 +277,20 @@ class GestionTurnosTest extends TestCase
         string $horaInicio = '10:00',
         string $horaFin = '11:00',
         EstadoTurno $estado = EstadoTurno::Pendiente,
+        ?Usuario $profesional = null,
     ): Turno {
         return Turno::factory()->create([
             'clienta_id' => Usuario::factory(),
+            'profesional_id' => $profesional?->id,
             'servicio_id' => ($servicio ?? Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]))->id,
             'fecha' => $fecha,
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
+            // La duración real tiene que coincidir con hora_inicio/hora_fin
+            // (el default de la factory es un valor al azar, no derivado de
+            // estos parámetros): si no, horariosLibres() calcula mal al
+            // reprogramar.
+            'duracion_total' => (strtotime($horaFin) - strtotime($horaInicio)) / 60,
             'estado' => $estado,
         ]);
     }

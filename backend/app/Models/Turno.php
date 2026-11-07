@@ -70,10 +70,12 @@ class Turno extends Model
      * RF-T01). El turno $excluido, si se indica, no bloquea horarios (se usa
      * al reprogramarlo).
      *
-     * $profesional es opcional por ahora: hasta que el flujo de reserva
-     * ofrezca elegir profesional (ver plan de la ampliación multi-profesional,
-     * tarea "reserva"), se sigue calculando sobre todas las franjas/turnos sin
-     * filtrar por profesional, igual que antes de esta ampliación.
+     * $profesional es opcional por retrocompatibilidad con llamadas previas a
+     * la ampliación multi-profesional (sin filtrar por profesional). $duracionMinutos,
+     * si se indica, remplaza la duración del servicio principal — la reserva
+     * la usa para validar el bloque completo (principal + adicionales, RF-S03)
+     * en vez de solo el principal, que es lo que se muestra en la grilla de
+     * horarios antes de elegir adicionales (ver docs/decisiones.md).
      *
      * @return list<string>
      */
@@ -82,9 +84,10 @@ class Turno extends Model
         Carbon $fecha,
         ?Turno $excluido = null,
         ?Usuario $profesional = null,
+        ?int $duracionMinutos = null,
     ): array {
         $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
-        $duracion = $servicio->duracion_max;
+        $duracion = $duracionMinutos ?? $servicio->duracion_max;
 
         $franjas = Disponibilidad::where('dia_semana', $dia)
             ->where('categoria', $servicio->categoria)
@@ -230,7 +233,7 @@ class Turno extends Model
     public function reprogramarA(Carbon $nuevaFecha, string $horaInicio, ?callable $validarAdicional = null): void
     {
         DB::transaction(function () use ($nuevaFecha, $horaInicio, $validarAdicional) {
-            self::bloquearAgenda($nuevaFecha);
+            self::bloquearAgenda($nuevaFecha, $this->profesional);
 
             $this->bloquearFila();
 
@@ -245,8 +248,11 @@ class Turno extends Model
             }
 
             $servicio = $this->servicio;
+            // $this->duracion_total ya incluye los adicionales elegidos al
+            // reservar (RF-S03); se mantiene al reprogramar, no se recalcula.
+            $duracion = $this->duracion_total ?? $servicio->duracion_max;
 
-            if (! in_array($horaInicio, self::horariosLibres($servicio, $nuevaFecha, $this), true)) {
+            if (! in_array($horaInicio, self::horariosLibres($servicio, $nuevaFecha, $this, $this->profesional, $duracion), true)) {
                 throw ValidationException::withMessages([
                     'hora_inicio' => 'El horario seleccionado ya no está disponible.',
                 ]);
@@ -257,7 +263,7 @@ class Turno extends Model
             $this->update([
                 'fecha' => $nuevaFecha->toDateString(),
                 'hora_inicio' => $inicio->format('H:i'),
-                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_max)->format('H:i'),
+                'hora_fin' => $inicio->copy()->addMinutes($duracion)->format('H:i'),
             ]);
         });
     }

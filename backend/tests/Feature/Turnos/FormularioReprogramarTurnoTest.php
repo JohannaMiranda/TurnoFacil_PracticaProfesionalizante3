@@ -38,8 +38,8 @@ class FormularioReprogramarTurnoTest extends TestCase
     {
         $clienta = Usuario::factory()->create();
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
-        $this->franjaLunes('09:00', '12:00');
-        $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
+        $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00', $profesional);
 
         $this->actingAs($clienta)
             ->get("/turnos/{$turno->id}/reprogramar")
@@ -57,8 +57,8 @@ class FormularioReprogramarTurnoTest extends TestCase
     {
         $clienta = Usuario::factory()->create();
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
-        $this->franjaLunes('09:00', '12:00');
-        $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
+        $turno = $this->turnoPropio($clienta, $servicio, '2026-10-12', '10:00', '11:00', $profesional);
 
         $this->actingAs($clienta)
             ->get("/turnos/{$turno->id}/reprogramar?fecha=2026-10-19")
@@ -77,8 +77,8 @@ class FormularioReprogramarTurnoTest extends TestCase
     {
         $clienta = Usuario::factory()->create();
         $servicio = Servicio::factory()->create(['duracion_min' => 60, 'duracion_max' => 60]);
-        $this->franjaLunes('09:00', '12:00');
-        $turno = $this->turnoPropio($clienta, $servicio, '2026-09-28', '09:00', '10:00');
+        $profesional = $this->franjaLunes('09:00', '12:00', $servicio);
+        $turno = $this->turnoPropio($clienta, $servicio, '2026-09-28', '09:00', '10:00', $profesional);
 
         $this->actingAs($clienta)
             ->get("/turnos/{$turno->id}/reprogramar")
@@ -125,14 +125,20 @@ class FormularioReprogramarTurnoTest extends TestCase
         $this->get("/turnos/{$turno->id}/reprogramar")->assertRedirect('/login');
     }
 
-    private function franjaLunes(string $horaInicio, string $horaFin): void
+    private function franjaLunes(string $horaInicio, string $horaFin, Servicio $servicio): Usuario
     {
+        $profesional = Usuario::factory()->profesional()->create();
+        $profesional->serviciosOfrecidos()->attach($servicio);
+
         Disponibilidad::create([
-            'profesional_id' => Usuario::factory()->administradora()->create()->id,
+            'profesional_id' => $profesional->id,
             'dia_semana' => 'lunes',
+            'categoria' => $servicio->categoria,
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
         ]);
+
+        return $profesional;
     }
 
     private function turnoPropio(
@@ -141,13 +147,18 @@ class FormularioReprogramarTurnoTest extends TestCase
         string $fecha,
         string $horaInicio,
         string $horaFin,
+        ?Usuario $profesional = null,
     ): Turno {
         return Turno::factory()->create([
             'clienta_id' => $clienta->id,
+            'profesional_id' => $profesional?->id,
             'servicio_id' => $servicio->id,
             'fecha' => $fecha,
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
+            // Ver nota equivalente en GestionTurnosTest: la duración real
+            // tiene que coincidir con hora_inicio/hora_fin.
+            'duracion_total' => (strtotime($horaFin) - strtotime($horaInicio)) / 60,
         ]);
     }
 }

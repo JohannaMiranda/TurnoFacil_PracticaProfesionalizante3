@@ -43,41 +43,94 @@ class TurnoController extends Controller
     }
 
     /**
-     * Reserva un turno pendiente para la clienta autenticada (RF-10).
+     * Reserva un turno pendiente para la clienta autenticada (RF-10), con la
+     * profesional elegida (o "cualquiera disponible", RF-R02), los
+     * adicionales elegidos (RF-S03, RF-S06), y a domicilio/servicio ajeno
+     * (RF-R04, RF-R05).
      */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'servicio_id' => ['required', Rule::exists('servicios', 'id')->where('activo', true)],
+            // ->where('es_adicional', 0): no se puede pasar `false` acá — Laravel
+            // castea el valor a string para el DSL de la regla "exists", y
+            // (string) false es "" (no "0"), lo que rompe la comparación.
+            'servicio_id' => ['required', Rule::exists('servicios', 'id')->where('activo', true)->where('es_adicional', 0)],
+            'profesional_id' => ['nullable', Rule::exists('usuarios', 'id')],
             'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'hora_inicio' => ['required', 'date_format:H:i'],
+            'adicionales' => ['array'],
+            'adicionales.*' => [Rule::exists('servicios', 'id')->where('activo', true)->where('es_adicional', true)],
+            'a_domicilio' => ['boolean'],
+            'direccion' => ['required_if:a_domicilio,true', 'nullable', 'string', 'max:255'],
+            'servicio_ajeno' => ['boolean'],
+            'recargo_servicio_ajeno' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $servicio = Servicio::findOrFail($validated['servicio_id']);
         $fecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
+        $adicionales = Servicio::whereIn('id', $validated['adicionales'] ?? [])->get();
+        $duracionTotal = $servicio->duracion_max + $adicionales->sum('duracion_max');
 
-        DB::transaction(function () use ($request, $servicio, $fecha, $validated) {
-            // Bloqueo de la agenda de esa fecha: serializa las reservas concurrentes
-            // de ese día, de modo que la verificación y el alta se hagan de a una.
-            Turno::bloquearAgenda($fecha);
+        // Profesionales candidatas: la elegida, o todas las que ofrecen el
+        // servicio si la clienta pidió "cualquiera disponible" (RF-R02).
+        $candidatas = $servicio->profesionales()->where('activo', true)->orderBy('id')->get();
 
-            if (! in_array($validated['hora_inicio'], Turno::horariosLibres($servicio, $fecha), true)) {
+        if (! empty($validated['profesional_id'])) {
+            $candidatas = $candidatas->where('id', $validated['profesional_id'])->values();
+        }
+
+        if ($candidatas->isEmpty()) {
+            throw ValidationException::withMessages([
+                'profesional_id' => 'La profesional elegida no ofrece este servicio.',
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $servicio, $fecha, $validated, $adicionales, $duracionTotal, $candidatas) {
+            // Bloqueo de la agenda de esa fecha, para cada profesional candidata:
+            // serializa las reservas concurrentes de ese día, de modo que la
+            // verificación y el alta se hagan de a una.
+            $candidatas->each(fn ($candidata) => Turno::bloquearAgenda($fecha, $candidata));
+
+            $profesionalAsignada = $candidatas->first(
+                fn ($candidata) => in_array(
+                    $validated['hora_inicio'],
+                    Turno::horariosLibres($servicio, $fecha, profesional: $candidata, duracionMinutos: $duracionTotal),
+                    true,
+                )
+            );
+
+            if (! $profesionalAsignada) {
                 throw ValidationException::withMessages([
                     'hora_inicio' => 'El horario seleccionado ya no está disponible.',
                 ]);
             }
 
+            $precioTotal = $servicio->precio + $adicionales->sum('precio') + ($validated['recargo_servicio_ajeno'] ?? 0);
             $inicio = $fecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
 
-            Turno::create([
+            $turno = Turno::create([
                 'clienta_id' => $request->user()->id,
+                'profesional_id' => $profesionalAsignada->id,
                 'servicio_id' => $servicio->id,
                 'fecha' => $fecha->toDateString(),
                 'hora_inicio' => $inicio->format('H:i'),
-                'hora_fin' => $inicio->copy()->addMinutes($servicio->duracion_max)->format('H:i'),
+                'hora_fin' => $inicio->copy()->addMinutes($duracionTotal)->format('H:i'),
                 'precio_servicio' => $servicio->precio,
+                'a_domicilio' => $validated['a_domicilio'] ?? false,
+                'direccion' => $validated['direccion'] ?? null,
+                'servicio_ajeno' => $validated['servicio_ajeno'] ?? false,
+                'recargo_servicio_ajeno' => $validated['recargo_servicio_ajeno'] ?? null,
+                'precio_total' => $precioTotal,
+                'duracion_total' => $duracionTotal,
                 'estado' => EstadoTurno::Pendiente,
             ]);
+
+            foreach ($adicionales as $adicional) {
+                $turno->adicionales()->create([
+                    'servicio_id' => $adicional->id,
+                    'precio' => $adicional->precio,
+                ]);
+            }
         });
 
         return redirect()
@@ -111,7 +164,7 @@ class TurnoController extends Controller
             // cuando el ABM de servicios lo necesite.
             'servicio' => ['id' => $servicio->id, 'nombre' => $servicio->nombre, 'duracion_minutos' => $servicio->duracion_max],
             'fecha' => $fecha->toDateString(),
-            'horarios' => Turno::horariosLibres($servicio, $fecha, $turno),
+            'horarios' => Turno::horariosLibres($servicio, $fecha, $turno, $turno->profesional, $turno->duracion_total),
         ]);
     }
 

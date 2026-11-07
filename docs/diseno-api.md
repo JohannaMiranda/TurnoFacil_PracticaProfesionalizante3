@@ -301,23 +301,45 @@ grupo `auth` del archivo de rutas, porque las seis operan siempre sobre el propi
 turno o la propia reserva de la clienta autenticada.
 
 **GET /reservar/{servicio}/horarios** — query `fecha` (`Y-m-d`, requerida, no
-anterior a hoy). Si el servicio no existe o está dado de baja (`activo = false`):
-`404`. Response: `Inertia::render('Reserva/Horarios', { servicio, fecha, horarios
-})`, con `horarios` como arreglo de strings `H:i` calculado por
-`Turno::horariosLibres()` (franjas de disponibilidad de la administradora menos
-los turnos vigentes del servicio en esa fecha).
+anterior a hoy) y `profesional_id` (opcional — sin elegir ninguna, es
+"cualquiera disponible", RF-R02, ampliación multi-profesional del Sprint 6). Si
+el servicio no existe o está dado de baja (`activo = false`): `404`. Response:
+`Inertia::render('Reserva/Horarios', { servicio, fecha, profesionales,
+profesionalId, adicionalesDisponibles, horarios })`: `profesionales` son las que
+ofrecen este servicio (`profesional_servicio`); `adicionalesDisponibles` son los
+servicios `es_adicional = true` de la misma categoría; `horarios` es un arreglo
+de strings `H:i` calculado por `Turno::horariosLibres()` — de la profesional
+elegida, o la unión de las libres de todas las elegibles si es "cualquiera
+disponible" (franjas de disponibilidad menos los turnos vigentes en esa fecha).
 
-**POST /turnos** — ejemplo de request:
+**POST /turnos** — ejemplo de request (ampliación multi-profesional, Sprint 6):
 ```json
-{ "servicio_id": 3, "fecha": "2026-10-20", "hora_inicio": "10:00" }
+{
+  "servicio_id": 3,
+  "profesional_id": 7,
+  "fecha": "2026-10-20",
+  "hora_inicio": "10:00",
+  "adicionales": [8, 9],
+  "a_domicilio": true,
+  "direccion": "Calle Falsa 123",
+  "servicio_ajeno": false
+}
 ```
-Response: `302 Found` → `Location: /reservar/{servicio}/horarios?fecha=...`, con
-`turno` creado en estado `pendiente`. Validación: `servicio_id` debe existir y
-estar activo; `fecha` no anterior a hoy; `hora_inicio` debe seguir estando en
-`Turno::horariosLibres()` al momento de confirmar la transacción (se vuelve a
-chequear con un `lockForUpdate()` sobre la cuenta administradora, para serializar
-reservas concurrentes del mismo horario — RF-10). Si el horario ya no está libre:
-`422`, con el error en `hora_inicio`.
+`profesional_id` es opcional ("cualquiera disponible": el servidor prueba, en
+orden, cada profesional que ofrece el servicio, y asigna la primera libre en
+ese horario). Response: `302 Found` → `Location:
+/reservar/{servicio}/horarios?fecha=...`, con `turno` creado en estado
+`pendiente`, `precio_total`/`duracion_total` calculados (principal + adicionales
++ recargo de servicio ajeno) y una fila en `turno_servicio` por cada adicional.
+Validación: `servicio_id` debe existir, estar activo y no ser un adicional;
+`adicionales.*` deben existir, estar activos y ser adicionales; `fecha` no
+anterior a hoy; `hora_inicio` debe seguir estando en `Turno::horariosLibres()`
+(con la duración total, no solo la del servicio principal) para alguna
+profesional candidata al momento de confirmar la transacción (se vuelve a
+chequear con un `lockForUpdate()` por cada candidata, para serializar reservas
+concurrentes del mismo horario — RF-10, RF-T01 a RF-T03). Si ninguna profesional
+candidata tiene el horario libre: `422`, con el error en `hora_inicio`. Si la
+profesional elegida no ofrece el servicio: `422` en `profesional_id`.
 
 **GET /turnos/{turno}/reprogramar** — query `fecha` opcional (por defecto, la
 fecha actual del turno). Si el turno no pertenece a la clienta autenticada: `403`.
