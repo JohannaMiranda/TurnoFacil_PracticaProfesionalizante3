@@ -893,3 +893,56 @@ combo dado de baja no admite reservas). Suite completa en verde (151
 passed, 733 assertions). `npm run build` sin errores y `vendor/bin/pint
 --dirty` sin hallazgos (con un auto-fix de orden de imports en
 `ComboController`).
+
+## Ampliación multi-profesional — corrección del horario real y regla "solo combos" (rama `feature/disponibilidad-horarios-reales`)
+
+### Contexto
+
+La usuaria compartió un segundo documento de requerimientos, más preciso que
+el original, con el horario real de las tres profesionales. El
+`DisponibilidadSeeder` sembrado en la tarea de seeders (ver sección anterior)
+no coincidía: tenía un único bloque 09:00-18:00 por día como placeholder para
+Cynthia y Lelia, y a Doris con categoría `unas` el lunes. El horario real es
+**dos turnos por día** (8 a 12 y 14 a 20), con excepciones puntuales, y
+aparece una regla nueva, no contemplada antes: lunes y miércoles son días
+"solo combos", sin servicios sueltos.
+
+### Decisión y contenido de la tarea
+
+- **Columna nueva `disponibilidades.solo_combos`** (boolean, default
+  `false`): marca las franjas donde no se ofrecen servicios sueltos, solo
+  combos. `Turno::horariosLibres()` (el cálculo de horarios para servicios
+  sueltos) ahora filtra `->where('solo_combos', false)`; deliberadamente no
+  se agrega este filtro a `horariosLibresParaCombo()` (rama de combos,
+  PR #159, todavía sin mergear) — ahí es donde sí deben ofrecerse horarios
+  esos días.
+- **Columna nueva `turno_servicio.profesional_id`** (FK a `usuarios`,
+  nullable): un combo mixto (lunes) lo atienden dos profesionales a la vez
+  sobre un único turno, una por categoría — no entra en la única FK
+  `turnos.profesional_id`. Cada fila de `turno_servicio` pasa a guardar
+  también qué profesional hizo ese servicio puntual; para un adicional de un
+  servicio suelto o un combo de una sola categoría, todas las filas de un
+  mismo turno llevan la misma profesional que `turnos.profesional_id`. Queda
+  nullable porque las filas de adicionales ya sembradas antes de esta columna
+  no la tienen, y porque la lógica que la completa para combos mixtos todavía
+  no existe (queda para la rama de combos).
+- **`DisponibilidadSeeder` reescrito por completo** con la matriz real: lunes
+  a sábado, dos turnos por día, con las excepciones (lunes: Cynthia solo
+  tarde, Lelia solo mañana, ambas marcando `permite_combo_mixto`; miércoles:
+  Doris solo tarde) y la categoría correcta de Doris el lunes
+  (`pestanas_cejas`, exclusiva de combos mixtos — no hay pestañas sueltas ni
+  combo de pestañas solo ese día). Ya no hace falta el placeholder de
+  Cynthia/Lelia que había quedado pendiente de confirmar: el documento nuevo
+  define su horario real. El seeder limpia primero cualquier fila vieja de
+  las tres profesionales (`updateOrCreate` matchea por `hora_inicio`, que
+  cambió de franja única a dos franjas).
+
+### Verificación
+
+Datos sembrados verificados por consulta directa (agrupados por profesional/
+día/turno): coinciden con la matriz del documento. Test nuevo en
+`tests/Feature/Reserva/HorariosDisponiblesTest.php`
+(`test_un_dia_solo_combos_no_ofrece_horarios_para_servicios_sueltos`) cubre el
+rechazo de sueltos en un día `solo_combos`; los tests ya existentes del mismo
+archivo (con `solo_combos` en `false` por defecto) siguen cubriendo la
+aceptación normal. Suite completa en verde (140 passed, 673 assertions).
