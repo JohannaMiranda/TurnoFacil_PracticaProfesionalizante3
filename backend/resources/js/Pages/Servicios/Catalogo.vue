@@ -3,6 +3,7 @@ import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 
 defineProps({
     servicios: Array,
+    combos: Array,
 });
 
 // No usa toISOString(): convierte a UTC y corre la fecha un día en zonas
@@ -38,6 +39,30 @@ const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '
                         <p class="font-semibold">${{ servicio.precio }}</p>
                         <a
                             :href="`/reservar/${servicio.id}/horarios?fecha=${hoy}`"
+                            class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100"
+                        >
+                            Ver horarios
+                        </a>
+                    </div>
+                </li>
+            </ul>
+
+            <h2 v-if="combos.length > 0" class="text-xl font-semibold">Combos</h2>
+
+            <ul v-if="combos.length > 0" class="flex w-full max-w-md flex-col gap-3">
+                <li
+                    v-for="combo in combos"
+                    :key="combo.id"
+                    class="flex items-center justify-between rounded border border-gray-300 px-4 py-3"
+                >
+                    <div>
+                        <p class="font-medium">{{ combo.nombre }}</p>
+                        <p class="text-sm text-gray-600">{{ combo.duracion_minutos }} min</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <p class="font-semibold">${{ combo.precio }}</p>
+                        <a
+                            :href="`/reservar/combo/${combo.id}/horarios?fecha=${hoy}`"
                             class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100"
                         >
                             Ver horarios

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Combo;
 use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\Usuario;
@@ -76,5 +77,51 @@ class HorarioDisponibleController extends Controller
             ->sort()
             ->values()
             ->all();
+    }
+
+    /**
+     * Muestra los horarios libres para reservar un combo en una fecha, para
+     * la profesional elegida o "cualquiera disponible" entre las que ofrecen
+     * **todos** los servicios del combo (RF-C04).
+     */
+    public function combo(Request $request, Combo $combo): Response
+    {
+        abort_unless($combo->activo, 404);
+
+        $validated = $request->validate([
+            'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'profesional_id' => ['nullable', Rule::exists('usuarios', 'id')],
+        ]);
+
+        $fecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
+        $combo->loadMissing('servicios');
+        $idsServicios = $combo->servicios->pluck('id');
+
+        // Solo profesionales activas que ofrecen TODOS los servicios del combo (RF-C04).
+        $profesionalesElegibles = Usuario::profesionales()
+            ->where('activo', true)
+            ->get()
+            ->filter(fn (Usuario $profesional) => $idsServicios->diff($profesional->serviciosOfrecidos->pluck('id'))->isEmpty())
+            ->sortBy('nombre')
+            ->values();
+
+        $profesionalId = $validated['profesional_id'] ?? null;
+        $profesionalElegida = $profesionalId
+            ? $profesionalesElegibles->firstWhere('id', $profesionalId)
+            : null;
+
+        $horarios = $profesionalElegida
+            ? Turno::horariosLibresParaCombo($combo, $fecha, $profesionalElegida)
+            : $profesionalesElegibles
+                ->flatMap(fn (Usuario $profesional) => Turno::horariosLibresParaCombo($combo, $fecha, $profesional))
+                ->unique()->sort()->values()->all();
+
+        return Inertia::render('Reserva/HorariosCombo', [
+            'combo' => ['id' => $combo->id, 'nombre' => $combo->nombre, 'precio' => $combo->precio, 'duracion_minutos' => $combo->duracion_minutos],
+            'fecha' => $validated['fecha'],
+            'profesionales' => $profesionalesElegibles->map(fn (Usuario $p) => ['id' => $p->id, 'nombre' => $p->nombre, 'apellido' => $p->apellido])->values(),
+            'profesionalId' => $profesionalId,
+            'horarios' => $horarios,
+        ]);
     }
 }

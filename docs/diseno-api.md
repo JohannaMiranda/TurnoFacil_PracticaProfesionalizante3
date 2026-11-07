@@ -506,3 +506,56 @@ enviados (no es un merge incremental). Response: `302 Found` → `Location:
 **DELETE /admin/profesionales/{profesional}** — sin body. Baja lógica
 (`activo = false`, nunca se borra la fila ni sus especialidades/servicios):
 Response `302 Found` → `Location: /admin/profesionales`.
+
+### 7.10. Combos (ampliación multi-profesional, Sprint 6)
+
+| Método | Ruta | Auth | Controller@método | RF |
+|---|---|---|---|---|
+| GET | `/combos` | `auth`, `gestiona_combos` | `ComboController@index` | RF-C01 |
+| GET | `/combos/nuevo` | `auth`, `gestiona_combos` | `ComboController@create` | RF-C01 |
+| POST | `/combos` | `auth`, `gestiona_combos` | `ComboController@store` | RF-C01, RF-C02 |
+| GET | `/combos/{combo}/editar` | `auth`, `gestiona_combos` | `ComboController@edit` | RF-C01 |
+| PUT | `/combos/{combo}` | `auth`, `gestiona_combos` | `ComboController@update` | RF-C01 |
+| DELETE | `/combos/{combo}` | `auth`, `gestiona_combos` | `ComboController@destroy` | RF-C05 |
+| GET | `/reservar/combo/{combo}/horarios` | `auth` | `HorarioDisponibleController@combo` | RF-C04 |
+
+`gestiona_combos` (`App\Http\Middleware\EnsureUserManagesCombos`) acepta tanto
+`administradora` como `profesional` — a diferencia del resto del panel de
+gestión, RF-C01 dice explícitamente que ambos roles pueden crear/editar/dar
+de baja combos.
+
+**POST /combos** — ejemplo de request:
+```json
+{ "nombre": "Combo uñas + pestañas", "servicios": [3, 7] }
+```
+El precio se calcula en el servidor (suma de los `servicios` menos 20 %,
+redondeado a 2 decimales) y la duración queda fija en 120 minutos; ninguno
+de los dos se recibe del cliente. Requiere al menos 2 servicios activos.
+Response: `302 Found` → `Location: /combos/nuevo`.
+
+**PUT /combos/{combo}** — mismo body; reemplaza por completo los servicios
+del combo (no es un merge) y recalcula el precio. Los turnos ya reservados
+con este combo conservan su propio `precio_total`/`duracion_total` (RF-C05).
+
+**DELETE /combos/{combo}** — baja lógica (`activo = false`); deja de
+ofrecerse en `GET /reservar/combo/{combo}/editar` y en el catálogo de la
+clienta, pero los turnos ya reservados con él no se tocan.
+
+**GET /reservar/combo/{combo}/horarios** — mismo contrato que `GET
+/reservar/{servicio}/horarios` (sección 7.4), con dos diferencias: las
+`profesionales` elegibles son las que ofrecen **todos** los servicios del
+combo (no alcanza con ofrecer alguno), y si el combo mezcla categorías (uñas
++ pestañas y cejas), el día de la profesional elegida debe tener
+`permite_combo_mixto = true` (RF-C06) — si el combo es de una sola
+categoría, alcanza con el día normal de esa categoría.
+
+**POST /turnos con `combo_id`** — ejemplo de request:
+```json
+{ "combo_id": 4, "profesional_id": 7, "fecha": "2026-10-20", "hora_inicio": "10:00" }
+```
+Alternativa a `servicio_id` en el mismo endpoint (uno de los dos es
+obligatorio, no ambos). No acepta `adicionales`, `a_domicilio` ni
+`servicio_ajeno` — no están previstos para combos. El turno creado guarda
+`combo_id`, `precio_total`/`duracion_total` iguales a los del combo, y
+`servicio_id` apunta al primer servicio del combo como referencia histórica
+(ver `docs/decisiones.md`).

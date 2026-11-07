@@ -837,3 +837,59 @@ crear una profesional real con `profesional_servicio` en vez de una
 administradora suelta. Suite completa en verde (140 passed, 673 assertions).
 `npm run build` sin errores y `vendor/bin/pint --dirty` sin hallazgos (con un
 auto-fix de orden de imports en `HorarioDisponibleController`).
+
+## Ampliación multi-profesional — combos (rama `feature/profesionales-combos`)
+
+**Fecha:** 07/11/2026
+
+### Contenido de la tarea
+
+- `ComboController`: alta (precio = suma de servicios × 0,8, duración fija
+  120 min, RF-C02), edición (reemplaza los servicios por completo, recalcula
+  el precio) y baja lógica (RF-C01, RF-C05). Accesible a administradora **y**
+  profesional — middleware nuevo `EnsureUserManagesCombos`
+  (`gestiona_combos`), porque RF-C01 es el único caso del proyecto donde dos
+  roles de gestión comparten las mismas rutas.
+- `Turno::horariosLibresParaCombo()`: usa la duración fija del combo (no
+  suma la de cada servicio) y, si el combo mezcla categorías, solo ofrece
+  los días con `disponibilidades.permite_combo_mixto = true` (RF-C06); si es
+  de una sola categoría, alcanza con el día normal de esa categoría. Se
+  extrajo el cálculo de slots (franjas − turnos vigentes) de
+  `Turno::horariosLibres()` a un método privado compartido
+  (`calcularHorariosLibres()`) para no duplicar esa lógica entre servicios y
+  combos.
+- `TurnoController@store` acepta `combo_id` como alternativa a
+  `servicio_id` (uno de los dos, no ambos); las profesionales candidatas son
+  las que ofrecen **todos** los servicios del combo (RF-C04). No admite
+  adicionales, a domicilio ni servicio ajeno — no están previstos para
+  combos en el documento de requerimientos.
+- `Turno::reprogramarA()` distingue si el turno es de combo (usa
+  `horariosLibresParaCombo()`) o de servicio suelto (usa `horariosLibres()`
+  con la duración total ya guardada).
+- Rutas nuevas: `/combos/*` (ABM) y `GET /reservar/combo/{combo}/horarios`
+  (reserva); vistas `Combos/{Index,Crear,Editar}.vue` y
+  `Reserva/HorariosCombo.vue`; el catálogo de la clienta
+  (`Servicios/Catalogo.vue`) ahora también lista los combos activos.
+
+### Decisión: `turnos.servicio_id` en una reserva de combo guarda un servicio "de referencia"
+
+El documento original no define qué va en `turnos.servicio_id` cuando se
+reserva un combo (la columna es `NOT NULL` desde antes de esta ampliación).
+Hacerla nullable requeriría el mismo tipo de reconstrucción de tabla en
+SQLite que ya hizo falta para el enum `rol` de la tarea 2 (sin
+`doctrine/dbal`), por una columna que en la práctica casi no se usaría como
+nula. Se optó por guardar ahí el primer servicio del combo, como referencia
+histórica/de compatibilidad — el precio, la duración y el combo real están
+en `precio_total`, `duracion_total` y `combo_id`, que son las columnas que
+hay que leer para cualquier cosa relacionada con un turno de combo.
+
+### Verificación
+
+Tests nuevos en `tests/Feature/Combos/` (`GestionCombosTest`:
+alta/edición/baja lógica, autorización administradora+profesional vs.
+clienta; `ReservarComboTest`: solo profesionales que ofrecen todos los
+servicios, precio/duración fija, combo mixto solo en días que lo admiten,
+combo dado de baja no admite reservas). Suite completa en verde (151
+passed, 733 assertions). `npm run build` sin errores y `vendor/bin/pint
+--dirty` sin hallazgos (con un auto-fix de orden de imports en
+`ComboController`).
