@@ -27,7 +27,7 @@ documentos describen *qué* se ejecuta, este describe *dónde y cómo* se public
 | **Puerto asignado** | **8084** — es el mismo puerto usado tanto para el acceso al proyecto por SSH como para la publicación de la aplicación desplegada. La aplicación **debe** publicarse en el puerto 8084 y no en otro: al ser un servidor compartido, cada proyecto tiene un puerto reservado para no colisionar con los de otros/as estudiantes. |
 | **Alcance del contenedor** | Contenedor Docker **exclusivo** de TurnoFácil: no se comparte con contenedores de otros proyectos ni de otras materias que puedan convivir en el mismo servidor. |
 | **Cuenta de ejecución** | Todo se construye y corre bajo el usuario `miranda` (`docker compose build`/`up` por usuario), nunca instalado ni levantado de forma global/como root en el servidor compartido. |
-| **Cuota de espacio** | **1.5 GB en total** para lo que este proyecto sube al servidor (imágenes + volúmenes). Ver sección 6: con la imagen `mysql:8.0` oficial (1.1 GB) el margen es mínimo; queda pendiente confirmar con el docente si la cuota aplica por imagen o al total. |
+| **Cuota de espacio** | **2 GB por alumno**, confirmado por el docente el 07/11/2026 (se había asumido 1.5 GB en total al principio, ver sección 6). Con la imagen `mysql:8.0` oficial (1.1 GB) más la imagen `app` en Alpine (233 MB), el total de imágenes queda en ~1.33 GB, con margen holgado. |
 
 **Regla no negociable de esta infraestructura**: como el servidor es compartido, el
 puerto 8084 identifica a este proyecto frente al resto; publicar la aplicación en un
@@ -202,12 +202,12 @@ minutos.
   migrate --force`. La app respondió `200` en `http://localhost:8084/` con
   los assets ya compilados. Ver los ajustes y la verificación completa en
   [`decisiones.md`](./decisiones.md#dockerfile-y-docker-composeyml-reales-sprint-6).
-- **Pendiente, bloquea el despliegue real**: confirmar con el docente si la
-  cuota de 1.5 GB es por imagen/aplicación o por el total que sube cada
-  proyecto — la imagen `mysql:8.0` oficial sola pesa 1.1 GB y, sumada a la
-  imagen `app`, deja casi sin margen la cuota total (sin contar el volumen de
-  datos). MySQL es el motor de base de datos fijado para el proyecto; no se
-  reemplaza por uno más liviano sin que el docente lo autorice.
+- ~~Confirmar con el docente la cuota de espacio~~: resuelto el 07/11/2026 — la
+  cuota real es de **2 GB por alumno**, no 1.5 GB en total como se había
+  asumido. Con la imagen `mysql:8.0` oficial (1.1 GB) más la imagen `app`
+  (233 MB), el total de imágenes queda en ~1.33 GB, con margen holgado; no
+  hace falta cambiar el motor de base de datos ni achicar más la imagen
+  `app`.
 - Probar el despliegue efectivo en el servidor real del docente, publicado en
   el puerto 8084 con el usuario `miranda` (la validación de arriba fue local,
   en la máquina de desarrollo).

@@ -657,15 +657,17 @@ del contenedor** (intenta escribir un `/var/www/html/.env` que no existe). La
 key:generate --show` en cualquier entorno con PHP) y se pega directamente en
 el `APP_KEY=` del `.env` de la raíz, antes de levantar los contenedores.
 
-**Pendiente, a confirmar con el docente**: la imagen `mysql:8.0` oficial pesa
-**1.1 GB** por sí sola — sumada a la imagen `app` (233 MB) deja prácticamente
-sin margen la cuota de 1.5 GB, sin contar el volumen de datos de MySQL. Se
-decidió mantener MySQL en contenedor propio (es el motor de base de datos
-fijado para el proyecto, no es intercambiable por uno más liviano sin
-autorización) y preguntarle al docente si la cuota de 1.5 GB aplica por
-imagen/aplicación o al total de lo que cada proyecto sube al servidor, antes
-de validar el despliegue efectivo ahí. La prueba en el servidor real del
-docente (más allá de esta validación local) sigue pendiente.
+**Cuota del servidor del docente — confirmada (07/11/2026)**: el docente
+confirmó que la cuota real es de **2 GB por alumno**, no 1.5 GB en total como
+se había asumido al principio (ver el dato original en
+`docs/08_despliegue_docker_servidor_docente.md`, sección 1). Con la imagen
+`mysql:8.0` oficial (1.1 GB) más la imagen `app` en Alpine (233 MB), el total
+de imágenes queda en ~1.33 GB, con margen holgado dentro de los 2 GB (sin
+contar el volumen de datos, que crece con el uso real pero no con el tamaño
+de las imágenes). No hace falta cambiar el motor de base de datos ni achicar
+más la imagen `app` por este motivo. Sigue pendiente la prueba del despliegue
+efectivo en el servidor real del docente (lo validado hasta ahora fue solo
+local).
 
 ## Ampliación multi-profesional — modelo de datos (rama `sprint-ampliacion`)
 
