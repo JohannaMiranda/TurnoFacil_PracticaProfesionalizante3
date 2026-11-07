@@ -89,8 +89,12 @@ class Turno extends Model
         $dia = DiaSemana::cases()[$fecha->dayOfWeekIso - 1];
         $duracion = $duracionMinutos ?? $servicio->duracion_max;
 
+        // 'solo_combos': lunes y miércoles no admiten servicios sueltos, solo
+        // combos (se reservan vía horariosLibresParaCombo()/
+        // horariosLibresParaComboMixto(), que no aplican este filtro).
         $franjas = Disponibilidad::where('dia_semana', $dia)
             ->where('categoria', $servicio->categoria)
+            ->where('solo_combos', false)
             ->when($profesional, fn ($consulta) => $consulta->where('profesional_id', $profesional->id))
             ->get(['hora_inicio', 'hora_fin']);
 
