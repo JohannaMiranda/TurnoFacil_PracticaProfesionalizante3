@@ -541,13 +541,25 @@ con este combo conservan su propio `precio_total`/`duracion_total` (RF-C05).
 ofrecerse en `GET /reservar/combo/{combo}/editar` y en el catálogo de la
 clienta, pero los turnos ya reservados con él no se tocan.
 
-**GET /reservar/combo/{combo}/horarios** — mismo contrato que `GET
-/reservar/{servicio}/horarios` (sección 7.4), con dos diferencias: las
-`profesionales` elegibles son las que ofrecen **todos** los servicios del
-combo (no alcanza con ofrecer alguno), y si el combo mezcla categorías (uñas
-+ pestañas y cejas), el día de la profesional elegida debe tener
-`permite_combo_mixto = true` (RF-C06) — si el combo es de una sola
-categoría, alcanza con el día normal de esa categoría.
+**GET /reservar/combo/{combo}/horarios** — si el combo es de una sola
+categoría, mismo contrato que `GET /reservar/{servicio}/horarios` (sección
+7.4): las `profesionales` elegibles son las que ofrecen **todos** los
+servicios del combo (no alcanza con ofrecer alguno), y la franja de ese día
+no debe admitir combo mixto (`permite_combo_mixto = false`) — un día "solo
+combo mixto" (p. ej. el lunes de Cynthia/Lelia) no ofrece un combo de una
+sola categoría.
+
+Si el combo **mezcla categorías** (uñas + pestañas y cejas, RF-C06), la
+respuesta cambia: `profesionales` viene vacío y `mixto` en `true` — no hay
+selector, lo atienden **dos profesionales a la vez**, una por categoría, y el
+sistema asigna la pareja al reservar. `horarios` es la unión, sobre todos los
+pares posibles (una profesional de cada categoría que ofrezca todos los
+servicios de la suya), de los horarios en que ambas de ese par están libres
+a la vez en una franja `permite_combo_mixto = true` del día.
+
+```json
+{ "combo": { "id": 4, "nombre": "...", "precio": 44800, "duracion_minutos": 120 }, "fecha": "2026-10-12", "profesionales": [], "profesionalId": null, "mixto": true, "horarios": ["08:00", "08:30", ...] }
+```
 
 **POST /turnos con `combo_id`** — ejemplo de request:
 ```json
@@ -555,7 +567,14 @@ categoría, alcanza con el día normal de esa categoría.
 ```
 Alternativa a `servicio_id` en el mismo endpoint (uno de los dos es
 obligatorio, no ambos). No acepta `adicionales`, `a_domicilio` ni
-`servicio_ajeno` — no están previstos para combos. El turno creado guarda
-`combo_id`, `precio_total`/`duracion_total` iguales a los del combo, y
-`servicio_id` apunta al primer servicio del combo como referencia histórica
-(ver `docs/decisiones.md`).
+`servicio_ajeno` — no están previstos para combos. `profesional_id` se
+ignora si el combo es mixto (la clienta no elige, el sistema busca el primer
+par de profesionales — una por categoría — libre en el horario pedido,
+bloqueando ambas agendas en el mismo orden por `id` dentro de la misma
+transacción para no generar un deadlock cruzado con otra reserva
+concurrente). El turno creado guarda `combo_id`, `precio_total`/
+`duracion_total` iguales a los del combo, `servicio_id` apunta al primer
+servicio del combo como referencia histórica, y `profesional_id` a la
+profesional de menor `id` del par — la otra profesional del combo mixto
+queda registrada en `turno_servicio.profesional_id` de cada servicio que
+atiende (ver `docs/decisiones.md`).

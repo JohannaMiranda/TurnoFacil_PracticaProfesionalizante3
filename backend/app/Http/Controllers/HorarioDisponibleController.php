@@ -95,15 +95,13 @@ class HorarioDisponibleController extends Controller
 
         $fecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
         $combo->loadMissing('servicios');
-        $idsServicios = $combo->servicios->pluck('id');
+
+        if ($combo->esMixto()) {
+            return $this->comboMixto($combo, $fecha, $validated);
+        }
 
         // Solo profesionales activas que ofrecen TODOS los servicios del combo (RF-C04).
-        $profesionalesElegibles = Usuario::profesionales()
-            ->where('activo', true)
-            ->get()
-            ->filter(fn (Usuario $profesional) => $idsServicios->diff($profesional->serviciosOfrecidos->pluck('id'))->isEmpty())
-            ->sortBy('nombre')
-            ->values();
+        $profesionalesElegibles = $combo->candidatasPorCategoria()->sole()->sortBy('nombre')->values();
 
         $profesionalId = $validated['profesional_id'] ?? null;
         $profesionalElegida = $profesionalId
@@ -121,7 +119,42 @@ class HorarioDisponibleController extends Controller
             'fecha' => $validated['fecha'],
             'profesionales' => $profesionalesElegibles->map(fn (Usuario $p) => ['id' => $p->id, 'nombre' => $p->nombre, 'apellido' => $p->apellido])->values(),
             'profesionalId' => $profesionalId,
+            'mixto' => false,
             'horarios' => $horarios,
+        ]);
+    }
+
+    /**
+     * Horarios libres de un combo mixto (RF-C06): la unión, sobre todos los
+     * pares posibles de profesionales (una por categoría), de los horarios
+     * en que ambas de ese par están libres a la vez. No hay selector de
+     * profesional — el sistema asigna la pareja al reservar.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function comboMixto(Combo $combo, Carbon $fecha, array $validated): Response
+    {
+        [$candidatasA, $candidatasB] = $combo->candidatasPorCategoria()->values()->all();
+
+        $horarios = collect();
+
+        foreach ($candidatasA as $profesionalA) {
+            foreach ($candidatasB as $profesionalB) {
+                if ($profesionalA->id === $profesionalB->id) {
+                    continue;
+                }
+
+                $horarios = $horarios->merge(Turno::horariosLibresParaComboMixto($combo, $fecha, $profesionalA, $profesionalB));
+            }
+        }
+
+        return Inertia::render('Reserva/HorariosCombo', [
+            'combo' => ['id' => $combo->id, 'nombre' => $combo->nombre, 'precio' => $combo->precio, 'duracion_minutos' => $combo->duracion_minutos],
+            'fecha' => $validated['fecha'],
+            'profesionales' => [],
+            'profesionalId' => null,
+            'mixto' => true,
+            'horarios' => $horarios->unique()->sort()->values()->all(),
         ]);
     }
 }

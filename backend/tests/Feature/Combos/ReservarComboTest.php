@@ -83,42 +83,11 @@ class ReservarComboTest extends TestCase
     }
 
     /**
-     * RF-C06: un combo que mezcla categorías solo se ofrece en los días que
-     * admiten combos mixtos.
+     * RF-C06: la lógica de combo mixto (dos profesionales a la vez, una por
+     * categoría) se cubre en Combos/ReservarComboMixtoTest.php — un combo
+     * que mezcla categorías ya no se ofrece con una sola profesional que
+     * domine las dos, sin importar `permite_combo_mixto`.
      */
-    public function test_un_combo_mixto_solo_se_ofrece_en_dias_que_admiten_combos_mixtos(): void
-    {
-        $clienta = Usuario::factory()->create();
-        $servicioUnas = Servicio::factory()->create(['categoria' => 'unas', 'duracion_min' => 60, 'duracion_max' => 60]);
-        $servicioPestanas = Servicio::factory()->create(['categoria' => 'pestanas_cejas', 'duracion_min' => 60, 'duracion_max' => 60]);
-        $comboMixto = $this->crearCombo([$servicioUnas, $servicioPestanas]);
-
-        $profesional = Usuario::factory()->profesional()->create();
-        $profesional->serviciosOfrecidos()->attach([$servicioUnas->id, $servicioPestanas->id]);
-        // Lunes: admite combo mixto. Miércoles: uñas, pero NO admite mixto.
-        Disponibilidad::create([
-            'profesional_id' => $profesional->id, 'dia_semana' => 'lunes',
-            'categoria' => 'unas', 'permite_combo_mixto' => true,
-            'hora_inicio' => '09:00', 'hora_fin' => '12:00',
-        ]);
-        Disponibilidad::create([
-            'profesional_id' => $profesional->id, 'dia_semana' => 'miercoles',
-            'categoria' => 'unas', 'permite_combo_mixto' => false,
-            'hora_inicio' => '09:00', 'hora_fin' => '12:00',
-        ]);
-
-        // Lunes 12/10: el combo mixto sí se ofrece (franja 09:00-12:00, 120
-        // min de duración: el último inicio posible es 10:00, que termina
-        // justo a las 12:00).
-        $this->actingAs($clienta)
-            ->get("/reservar/combo/{$comboMixto->id}/horarios?fecha=2026-10-12&profesional_id={$profesional->id}")
-            ->assertInertia(fn (Assert $page) => $page->where('horarios', ['09:00', '09:30', '10:00']));
-
-        // Miércoles 14/10: el mismo combo mixto no se ofrece (no admite mixto ese día).
-        $this->actingAs($clienta)
-            ->get("/reservar/combo/{$comboMixto->id}/horarios?fecha=2026-10-14&profesional_id={$profesional->id}")
-            ->assertInertia(fn (Assert $page) => $page->where('horarios', []));
-    }
 
     /**
      * RF-C05: un combo dado de baja no admite reservas nuevas.

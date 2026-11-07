@@ -8,6 +8,7 @@ const props = defineProps({
     fecha: String,
     profesionales: Array,
     profesionalId: [Number, String, null],
+    mixto: Boolean,
     horarios: Array,
 });
 
@@ -75,7 +76,11 @@ function confirmarReserva() {
                 />
             </div>
 
-            <div class="flex w-full max-w-md flex-col">
+            <p v-if="mixto" class="text-sm text-gray-600">
+                Este combo lo atienden dos profesionales a la vez; el sistema asigna la pareja disponible.
+            </p>
+
+            <div v-else class="flex w-full max-w-md flex-col">
                 <label for="profesional_id" class="mb-1 block text-sm text-gray-700">Profesional</label>
                 <select
                     id="profesional_id"
