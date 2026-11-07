@@ -383,4 +383,27 @@ erDiagram
         enum estado
         string motivo_cancelacion
     }
+
+    USUARIOS ||--o{ MENSAJES : "escribe"
+
+    MENSAJES {
+        bigint id PK
+        bigint usuario_id FK
+        text texto
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
+
+### 9.5. Chat interno (Sprint 6)
+
+Chat entre administradora y profesionales para acordar combos y precios
+antes de cargarlos — un único grupo, sin conversaciones privadas entre dos
+personas; una clienta no tiene acceso (RF-CH01).
+
+- **`mensajes`** (nueva): `usuario_id` (FK a `usuarios`, quien escribe),
+  `texto`, timestamps. El chat no modifica precios ni combos directamente —
+  son datos de referencia que la administradora lee y carga a mano después.
+- **`usuarios`**: nueva columna `chat_visto_en` (timestamp, nullable) —
+  cuándo vio esta usuaria el chat por última vez, para el indicador de
+  mensajes no leídos (RF-CH02). `null` significa que nunca lo visitó.

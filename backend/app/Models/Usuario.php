@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['nombre', 'apellido', 'email', 'telefono', 'password', 'rol', 'activo'])]
+#[Fillable(['nombre', 'apellido', 'email', 'telefono', 'password', 'rol', 'activo', 'chat_visto_en'])]
 #[Hidden(['password'])]
 class Usuario extends Authenticatable
 {
@@ -32,6 +32,7 @@ class Usuario extends Authenticatable
             'password' => 'hashed',
             'rol' => Rol::class,
             'activo' => 'boolean',
+            'chat_visto_en' => 'datetime',
         ];
     }
 
@@ -93,5 +94,16 @@ class Usuario extends Authenticatable
     public function turnosComoProfesional(): HasMany
     {
         return $this->hasMany(Turno::class, 'profesional_id');
+    }
+
+    /**
+     * Mensajes que esta usuaria escribió en el chat interno (RF-CH01; solo
+     * administradora o profesional, nunca clienta).
+     *
+     * @return HasMany<Mensaje, $this>
+     */
+    public function mensajes(): HasMany
+    {
+        return $this->hasMany(Mensaje::class, 'usuario_id');
     }
 }
