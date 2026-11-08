@@ -21,7 +21,7 @@ class DisponibilidadFactory extends Factory
     public function definition(): array
     {
         return [
-            'profesional_id' => Usuario::factory()->administradora(),
+            'profesional_id' => Usuario::factory()->profesional(),
             'dia_semana' => fake()->randomElement(DiaSemana::cases()),
             'categoria' => CategoriaServicio::Unas,
             'hora_inicio' => '09:00',
