@@ -4,11 +4,14 @@ Documenta el método de despliegue obligatorio de **TurnoFácil**, comunicado po
 cátedra en el marco del Acta Acuerdo y el Dispositivo PP III (Proyecto Integrador
 Final, Parte B): un servidor Linux provisto por el docente, compartido entre los
 proyectos de todos los/as estudiantes, en el que cada proyecto corre en Docker y se
-publica por un puerto asignado individualmente. Este documento **solo describe** el
-esquema de despliegue y la estructura esperada de los archivos de Docker; la
-implementación real (`Dockerfile`, `docker-compose.yml` y su prueba en el servidor)
-se realiza más adelante en el cronograma del proyecto (Sprint 3 en adelante), una
-vez cerrada la Entrega 1.
+publica por un puerto asignado individualmente. Este documento describe el esquema de despliegue; la sección 3 y 4 muestran la
+estructura de referencia original a partir de la cual se implementaron, en el
+Sprint 6, el [`Dockerfile`](../Dockerfile) y el
+[`docker-compose.yml`](../docker-compose.yml) reales del proyecto (ver los
+ajustes respecto de esta referencia en
+[`decisiones.md`](./decisiones.md#dockerfile-y-docker-composeyml-reales-sprint-6)).
+El build y el levantamiento local ya se validaron; el despliegue efectivo en
+el servidor del docente sigue pendiente (ver sección 6).
 
 Este documento complementa a [`04_arquitectura.md`](./04_arquitectura.md) (capas del
 sistema y motor de base de datos) y a `docs/stack.md` (pendiente): mientras esos
@@ -23,6 +26,8 @@ documentos describen *qué* se ejecuta, este describe *dónde y cómo* se public
 | **Acceso administrativo** | SSH, con el usuario asignado a este proyecto: **`miranda`**. |
 | **Puerto asignado** | **8084** — es el mismo puerto usado tanto para el acceso al proyecto por SSH como para la publicación de la aplicación desplegada. La aplicación **debe** publicarse en el puerto 8084 y no en otro: al ser un servidor compartido, cada proyecto tiene un puerto reservado para no colisionar con los de otros/as estudiantes. |
 | **Alcance del contenedor** | Contenedor Docker **exclusivo** de TurnoFácil: no se comparte con contenedores de otros proyectos ni de otras materias que puedan convivir en el mismo servidor. |
+| **Cuenta de ejecución** | Todo se construye y corre bajo el usuario `miranda` (`docker compose build`/`up` por usuario), nunca instalado ni levantado de forma global/como root en el servidor compartido. |
+| **Cuota de espacio** | **2 GB por alumno**, confirmado por el docente el 07/11/2026 (se había asumido 1.5 GB en total al principio, ver sección 6). Con la imagen `mysql:8.0` oficial (1.1 GB) más la imagen `app` en Alpine (233 MB), el total de imágenes queda en ~1.33 GB, con margen holgado. |
 
 **Regla no negociable de esta infraestructura**: como el servidor es compartido, el
 puerto 8084 identifica a este proyecto frente al resto; publicar la aplicación en un
@@ -59,7 +64,7 @@ puerto de otro proyecto.
   documento la describe y la respeta, no la justifica como alternativa elegida entre
   varias.
 
-## 3. Estructura esperada del `Dockerfile` (documentación, sin implementar)
+## 3. Estructura de referencia del `Dockerfile`
 
 El `Dockerfile` de TurnoFácil se construye en **dos etapas** (multi-stage build),
 para no llevar a producción las herramientas de compilación de assets del frontend:
@@ -101,7 +106,7 @@ Notas sobre esta estructura de referencia:
   producción, acorde a la decisión de motor de base de datos de
   `04_arquitectura.md`.
 
-## 4. Estructura esperada del `docker-compose.yml` (documentación, sin implementar)
+## 4. Estructura de referencia del `docker-compose.yml`
 
 ```yaml
 services:
@@ -186,12 +191,25 @@ minutos.
 
 ## 6. Próximos pasos
 
-- Escribir el `Dockerfile` y el `docker-compose.yml` reales del proyecto (Sprint 3
-  en adelante), a partir de la estructura documentada en las secciones 3 y 4.
-- Probar el build y el despliegue efectivo en el servidor del docente, publicado en
-  el puerto 8084 con el usuario `miranda`.
+- ~~Escribir el `Dockerfile` y el `docker-compose.yml` reales del proyecto~~:
+  implementados en el Sprint 6 (ver [`Dockerfile`](../Dockerfile),
+  [`docker-compose.yml`](../docker-compose.yml) y los ajustes registrados en
+  [`decisiones.md`](./decisiones.md#dockerfile-y-docker-composeyml-reales-sprint-6)).
+- ~~Probar el build y el levantamiento local de los contenedores~~: validado
+  con Docker ya disponible — `docker compose build` (imagen `app`: 233 MB,
+  base `php:8.4-fpm-alpine`), `docker compose up -d`, `APP_KEY` generada y
+  pegada en el `.env` de la raíz, `docker compose exec app php artisan
+  migrate --force`. La app respondió `200` en `http://localhost:8084/` con
+  los assets ya compilados. Ver los ajustes y la verificación completa en
+  [`decisiones.md`](./decisiones.md#dockerfile-y-docker-composeyml-reales-sprint-6).
+- ~~Confirmar con el docente la cuota de espacio~~: resuelto el 07/11/2026 — la
+  cuota real es de **2 GB por alumno**, no 1.5 GB en total como se había
+  asumido. Con la imagen `mysql:8.0` oficial (1.1 GB) más la imagen `app`
+  (233 MB), el total de imágenes queda en ~1.33 GB, con margen holgado; no
+  hace falta cambiar el motor de base de datos ni achicar más la imagen
+  `app`.
+- Probar el despliegue efectivo en el servidor real del docente, publicado en
+  el puerto 8084 con el usuario `miranda` (la validación de arriba fue local,
+  en la máquina de desarrollo).
 - Redactar `docs/instalacion.md` con el procedimiento reproducible completo (entorno
   local con SQLite y despliegue en el servidor con MySQL + Docker).
-- Registrar en `docs/decisiones.md` cualquier ajuste que surja al implementar el
-  despliegue real (por ejemplo, cambios de versión de imágenes base o de
-  configuración de red).

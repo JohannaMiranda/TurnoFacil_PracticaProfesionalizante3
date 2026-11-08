@@ -564,6 +564,111 @@ Dispositivo, hoja de ruta). Se encontraron y aplicaron tres hallazgos sobre
 passed, 430 assertions, +2 respecto de antes de esta revisión: los dos casos
 de regresión del hallazgo 3).
 
+## Dockerfile y docker-compose.yml reales (Sprint 6)
+
+**Fecha:** 03/11/2026
+**Rama / PR:** `infra/dockerfile-docker-compose-produccion`
+
+### Contexto
+
+`docs/08_despliegue_docker_servidor_docente.md` documentaba, desde el Sprint 2,
+una estructura de referencia para el `Dockerfile` y el `docker-compose.yml` del
+despliegue en el servidor Linux del docente (usuario `miranda`, puerto 8084),
+aclarando explícitamente que esa estructura era "documentación, sin
+implementar". Esta tarea de Sprint 6 implementa los archivos reales a partir de
+esa referencia. Al implementarla surgieron dos ajustes respecto de la
+estructura documentada, que se registran acá como pide la sección 6 de ese
+documento.
+
+### Ajustes respecto de la estructura documentada
+
+1. **Se agregó Nginx dentro de la imagen `app`.** La estructura de referencia
+   usaba como imagen final solo `php:8.3-fpm` exponiendo el puerto 80, pero
+   PHP-FPM por sí mismo no sirve HTTP: solo escucha FastCGI en el puerto 9000
+   y necesita un servidor web delante que reciba las peticiones HTTP y las
+   reenvíe. Sin este ajuste, el contenedor no respondería nada en el puerto
+   8084. Se optó por instalar Nginx en la misma imagen `app` (en vez de sumar
+   un tercer contenedor) para no romper el requisito documentado de
+   "contenedor Docker exclusivo" de TurnoFácil: `docker/entrypoint.sh` arranca
+   `php-fpm` en segundo plano y `nginx` en primer plano (proceso principal del
+   contenedor), y `docker/nginx.conf` define el `server` que sirve
+   `backend/public` y reenvía las rutas `*.php` a `php-fpm` por FastCGI en
+   `127.0.0.1:9000`.
+2. **El archivo `.env` del servidor pasa variables completas de Laravel, no
+   solo las de base de datos.** La estructura de referencia solo definía
+   `DB_*` en `environment:` del servicio `app`, asumiendo implícitamente que el
+   resto de las variables de Laravel (`APP_KEY`, `APP_URL`, etc.) ya estarían
+   disponibles de algún otro modo — pero la imagen no las incluye (no se
+   versiona ningún `.env` dentro del repositorio). Se agregó un `.env.example`
+   en la raíz del repositorio con las variables mínimas necesarias
+   (`APP_KEY`, `APP_URL`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`,
+   `DB_ROOT_PASSWORD`) que `docker-compose.yml` interpola vía `${VAR}`; en el
+   servidor se copia a `.env` (no versionado, ver `.gitignore` de la raíz) con
+   los valores reales, siguiendo la misma práctica de secretos por variable de
+   entorno que ya describía el documento original.
+
+3. **Falta `libonig-dev` para compilar `mbstring`.** La imagen base `php:8.3-fpm`
+   no trae esa librería nativa; sin ella, `docker-php-ext-install mbstring`
+   fallaba siempre (`configure: error ... oniguruma`). Se detectó al validar
+   el build por primera vez con Docker ya disponible.
+4. **Cambio de base Debian a Alpine (`php:8.4-fpm-alpine`) para entrar en la
+   cuota de espacio del servidor del docente.** La cátedra fijó un límite de
+   **1.5 GB en total** para lo que cada estudiante sube a ese servidor
+   (usuario `miranda`), y no se puede instalar nada de forma global en el
+   servidor: cada estudiante trabaja dentro de su propio usuario. La imagen
+   `app` sobre Debian con Nginx + extensiones de PHP + Composer pesaba varios
+   cientos de MB de más de lo necesario; sobre Alpine (instalando
+   `$PHPIZE_DEPS`/`oniguruma-dev` solo para compilar y borrándolos después con
+   `apk del .build-deps`) la imagen final quedó en **233 MB**. De paso, el PHP
+   base pasó de `8.3` a `8.4`: `backend/composer.lock` ya estaba resuelto con
+   paquetes `symfony/*` que requieren PHP ≥ 8.4.1 (se generó con el PHP 8.4
+   local), así que `php:8.3-fpm` nunca iba a poder instalar esas dependencias
+   — no era solo un ajuste de tamaño, sino un bug real que rompía el build.
+   El `docker-compose.yml`/CI ya usaban PHP 8.4, así que esto los alinea.
+   Nginx en Alpine sirve su configuración desde `/etc/nginx/http.d/` en vez de
+   `/etc/nginx/sites-enabled/` (Debian): `docker/nginx.conf` se copia ahora a
+   `/etc/nginx/http.d/default.conf`.
+5. **`backend/public/hot` rompía el modo producción cuando se construía la
+   imagen desde esta máquina.** Ese archivo lo genera `npm run dev` (le indica
+   a Vite/Inertia que use el servidor de desarrollo en vez de los assets
+   compilados); está en `backend/.gitignore` así que nunca llega por `git
+   pull` a un clon limpio del servidor, pero si existe localmente al momento
+   de `docker compose build`, `.dockerignore` no lo excluía y quedaba
+   copiado dentro de la imagen por `COPY backend ./`, haciendo que el HTML
+   apuntara a `http://[::1]:5173` (el dev server) en vez de a
+   `/build/assets/...`. Se agregó `backend/public/hot` (y `backend/public/build`,
+   que de todos modos se regenera en la etapa `frontend-build`) a
+   `.dockerignore`.
+
+### Verificación
+
+Con Docker ya disponible, se validó localmente el flujo completo:
+`docker compose build` (imagen `app` final: 233 MB), `docker compose up -d`,
+generación de `APP_KEY` (ver nota más abajo) y `docker compose exec app php
+artisan migrate --force` contra el contenedor `db`. La aplicación respondió
+`200` en `http://localhost:8084/` sirviendo los assets ya compilados.
+
+Nota operativa para el `.env` del servidor: como ese archivo solo existe fuera
+del repositorio (`environment:` de `docker-compose.yml` lo interpola, no hay
+`.env` dentro de la imagen), `php artisan key:generate` **no funciona dentro
+del contenedor** (intenta escribir un `/var/www/html/.env` que no existe). La
+`APP_KEY` se genera una sola vez fuera del contenedor (por ejemplo,
+`php -r "echo 'base64:'.base64_encode(random_bytes(32));"` o `php artisan
+key:generate --show` en cualquier entorno con PHP) y se pega directamente en
+el `APP_KEY=` del `.env` de la raíz, antes de levantar los contenedores.
+
+**Cuota del servidor del docente — confirmada (07/11/2026)**: el docente
+confirmó que la cuota real es de **2 GB por alumno**, no 1.5 GB en total como
+se había asumido al principio (ver el dato original en
+`docs/08_despliegue_docker_servidor_docente.md`, sección 1). Con la imagen
+`mysql:8.0` oficial (1.1 GB) más la imagen `app` en Alpine (233 MB), el total
+de imágenes queda en ~1.33 GB, con margen holgado dentro de los 2 GB (sin
+contar el volumen de datos, que crece con el uso real pero no con el tamaño
+de las imágenes). No hace falta cambiar el motor de base de datos ni achicar
+más la imagen `app` por este motivo. Sigue pendiente la prueba del despliegue
+efectivo en el servidor real del docente (lo validado hasta ahora fue solo
+local).
+
 ## Ampliación multi-profesional — modelo de datos (rama `sprint-ampliacion`)
 
 **Fecha:** 06/11/2026
