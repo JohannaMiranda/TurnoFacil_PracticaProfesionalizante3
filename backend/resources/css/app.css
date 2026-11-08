@@ -3,7 +3,112 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-@theme {
+/*
+ * Temas por estación (hemisferio sur). Todos los colores del sistema se
+ * definen acá, una sola vez, como tokens semánticos: las páginas usan
+ * bg-fondo, text-texto-suave, border-borde, etc., nunca colores fijos.
+ *
+ * La paleta de @theme es la de primavera y funciona como valor por defecto
+ * (si todavía no hay data-estacion en <html>). Cada estación redefine las
+ * mismas variables más abajo; el atributo lo fija el script de detección de
+ * resources/views/app.blade.php antes de que se dibuje la página.
+ *
+ * Contraste: cada par texto/fondo cumple WCAG AA (4,5:1) y los bordes de
+ * controles 3:1, en las cuatro estaciones. "static" hace que se emitan
+ * siempre todas las variables, aunque todavía ninguna clase las use.
+ */
+@theme static {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Primavera: rosa suave, verde menta y lila sobre fondo crema. */
+    --color-fondo: #fbf6ee;
+    --color-superficie: #ffffff;
+    --color-superficie-suave: #f4eaf4;
+    --color-borde: #8e7a99;
+    --color-texto: #2e2433;
+    --color-texto-suave: #5c4c66;
+    --color-primario: #b23a72;
+    --color-primario-texto: #ffffff;
+    --color-acento: #2e7560;
+    --color-peligro: #b42318;
+    --color-peligro-texto: #ffffff;
+    --color-exito-fondo: #ddf3ea;
+    --color-exito-texto: #1d5a44;
+}
+
+/* Verano: coral, turquesa y amarillo sol sobre fondo claro cálido. */
+:root[data-estacion='verano'] {
+    --color-fondo: #fff5e8;
+    --color-superficie: #ffffff;
+    --color-superficie-suave: #ffead2;
+    --color-borde: #a27654;
+    --color-texto: #2b1d14;
+    --color-texto-suave: #664834;
+    --color-primario: #c2410c;
+    --color-primario-texto: #ffffff;
+    --color-acento: #0b6e78;
+    --color-peligro: #a8201a;
+    --color-peligro-texto: #ffffff;
+    --color-exito-fondo: #d5f3f0;
+    --color-exito-texto: #0e5753;
+}
+
+/* Otoño: terracota, ocre y burdeos sobre fondo cálido oscuro. */
+:root[data-estacion='otono'] {
+    color-scheme: dark;
+    --color-fondo: #2a1b16;
+    --color-superficie: #3a2620;
+    --color-superficie-suave: #4d2e2a;
+    --color-borde: #a07e6b;
+    --color-texto: #f7ebdd;
+    --color-texto-suave: #dcc5b0;
+    --color-primario: #e2a63c;
+    --color-primario-texto: #2a1b16;
+    --color-acento: #ee8f70;
+    --color-peligro: #ff9c8f;
+    --color-peligro-texto: #2a1b16;
+    --color-exito-fondo: #2e3b22;
+    --color-exito-texto: #cde8b2;
+}
+
+/* Invierno: azul hielo, violeta y plateado sobre fondo oscuro azulado. */
+:root[data-estacion='invierno'] {
+    color-scheme: dark;
+    --color-fondo: #131a2c;
+    --color-superficie: #1d263d;
+    --color-superficie-suave: #28334f;
+    --color-borde: #8091b3;
+    --color-texto: #eef3fa;
+    --color-texto-suave: #c3cddf;
+    --color-primario: #a9d9f2;
+    --color-primario-texto: #131a2c;
+    --color-acento: #bdaaf5;
+    --color-peligro: #ff9b9b;
+    --color-peligro-texto: #131a2c;
+    --color-exito-fondo: #1d3a34;
+    --color-exito-texto: #b5efda;
+}
+
+@layer base {
+    body {
+        @apply bg-fondo text-texto;
+    }
+
+    /*
+     * Si la estación cambia con la página abierta (p. ej. a medianoche del
+     * 20 al 21), los colores pasan de una paleta a otra suavemente. La clase
+     * la pone el script de detección solo durante el cambio, para no
+     * enlentecer los hovers ni el foco el resto del tiempo.
+     */
+    @media (prefers-reduced-motion: no-preference) {
+        .cambiando-estacion,
+        .cambiando-estacion *,
+        .cambiando-estacion ::before,
+        .cambiando-estacion ::after {
+            transition-property: background-color, border-color, color, fill, stroke;
+            transition-duration: 600ms;
+            transition-timing-function: ease-in-out;
+        }
+    }
 }
