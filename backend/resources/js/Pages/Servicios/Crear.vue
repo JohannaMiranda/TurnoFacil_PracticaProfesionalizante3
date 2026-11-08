@@ -1,5 +1,5 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import ServicioForm from '../../Components/ServicioForm.vue';
 
@@ -25,6 +25,8 @@ function submit() {
             <h1 class="text-2xl font-semibold">Nuevo servicio — TurnoFácil</h1>
 
             <ServicioForm :form="form" submit-label="Guardar servicio" @submit="submit" />
+
+            <Link href="/admin/servicios" class="text-sm underline">Volver al listado de servicios</Link>
         </div>
     </AuthenticatedLayout>
 </template>
