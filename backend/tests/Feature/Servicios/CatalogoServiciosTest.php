@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Servicios;
 
+use App\Models\Combo;
 use App\Models\Servicio;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,6 +85,75 @@ class CatalogoServiciosTest extends TestCase
             ->where('servicios.1.nombre', 'Manicura semipermanente')
             ->where('servicios.2.nombre', 'Pedicura spa')
             ->where('servicios.0.precio', '3500.00')
+        );
+    }
+
+    /**
+     * RF-S03: los adicionales no se reservan solos, así que no se listan en el catálogo.
+     */
+    public function test_los_adicionales_no_aparecen_en_el_catalogo(): void
+    {
+        Servicio::factory()->create(['nombre' => 'Semipermanente']);
+        Servicio::factory()->create(['nombre' => 'Nail art en dos uñas', 'es_adicional' => true]);
+        $clienta = Usuario::factory()->create();
+
+        $response = $this->actingAs($clienta)->get('/servicios');
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->has('servicios', 1)
+            ->where('servicios.0.nombre', 'Semipermanente')
+        );
+    }
+
+    /**
+     * RF-07: la categoría elegida llega a la vista, con la categoría de cada servicio.
+     */
+    public function test_el_catalogo_recibe_la_categoria_elegida(): void
+    {
+        Servicio::factory()->create(['nombre' => 'Lifting de pestañas', 'categoria' => 'pestanas_cejas']);
+        $clienta = Usuario::factory()->create();
+
+        $response = $this->actingAs($clienta)->get('/servicios?categoria=pestanas_cejas');
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('categoria', 'pestanas_cejas')
+            ->where('servicios.0.categoria', 'pestanas_cejas')
+        );
+    }
+
+    /**
+     * RF-07: una categoría inexistente se rechaza.
+     */
+    public function test_rechaza_una_categoria_inexistente(): void
+    {
+        $clienta = Usuario::factory()->create();
+
+        $this->actingAs($clienta)->get('/servicios?categoria=peluqueria')->assertSessionHasErrors('categoria');
+    }
+
+    /**
+     * RF-C04: cada combo informa las categorías de sus servicios, para
+     * mostrarlo en la categoría que corresponde (un combo mixto, en las dos).
+     */
+    public function test_los_combos_informan_sus_categorias(): void
+    {
+        $unas = Servicio::factory()->create(['categoria' => 'unas']);
+        $pestanas = Servicio::factory()->create(['categoria' => 'pestanas_cejas']);
+        $combo = Combo::create([
+            'nombre' => 'Combo mixto',
+            'precio' => 30000,
+            'duracion_minutos' => 120,
+            'activo' => true,
+            'creado_por' => Usuario::factory()->administradora()->create()->id,
+        ]);
+        $combo->servicios()->attach([$unas->id, $pestanas->id]);
+        $clienta = Usuario::factory()->create();
+
+        $response = $this->actingAs($clienta)->get('/servicios');
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('combos.0.nombre', 'Combo mixto')
+            ->where('combos.0.categorias', ['unas', 'pestanas_cejas'])
         );
     }
 

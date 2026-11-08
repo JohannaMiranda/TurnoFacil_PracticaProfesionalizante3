@@ -16,18 +16,36 @@ use Inertia\Response;
 class ServicioController extends Controller
 {
     /**
-     * Lista el catálogo de servicios activos para que la clienta elija cuál reservar (RF-07).
+     * Lista el catálogo de servicios activos para que la clienta elija cuál
+     * reservar (RF-07): primero elige la categoría y después el servicio o
+     * combo. Los adicionales no se listan: solo se suman a un servicio
+     * principal al elegir el horario (RF-S03).
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $validated = $request->validate([
+            'categoria' => ['nullable', Rule::enum(CategoriaServicio::class)],
+        ]);
+
         return Inertia::render('Servicios/Catalogo', [
+            'categoria' => $validated['categoria'] ?? null,
             'servicios' => Servicio::where('activo', true)
+                ->where('es_adicional', false)
                 ->orderBy('nombre')
-                ->get(['id', 'nombre', 'categoria', 'duracion_min', 'duracion_max', 'es_adicional', 'precio']),
-            // RF-C04: la clienta puede elegir un combo en vez de servicios sueltos.
+                ->get(['id', 'nombre', 'categoria', 'duracion_min', 'duracion_max', 'precio']),
+            // RF-C04: la clienta puede elegir un combo en vez de servicios
+            // sueltos. Un combo mixto aparece en las dos categorías.
             'combos' => Combo::where('activo', true)
+                ->with('servicios:id,categoria')
                 ->orderBy('nombre')
-                ->get(['id', 'nombre', 'precio', 'duracion_minutos']),
+                ->get(['id', 'nombre', 'precio', 'duracion_minutos'])
+                ->map(fn (Combo $combo) => [
+                    'id' => $combo->id,
+                    'nombre' => $combo->nombre,
+                    'precio' => $combo->precio,
+                    'duracion_minutos' => $combo->duracion_minutos,
+                    'categorias' => $combo->servicios->pluck('categoria')->unique()->values(),
+                ]),
         ]);
     }
 
