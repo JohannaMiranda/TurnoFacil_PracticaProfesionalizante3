@@ -515,8 +515,13 @@ implementar.
   es sobre un trabajo hecho en otro salón; no elige ni ajusta el monto. El
   recargo es un valor fijo que define el negocio (configurable con
   `RECARGO_SERVICIO_AJENO`, $4.000 por defecto) y lo aplica el servidor.
+  Un retiro ("Retirado de semipermanente / kapping gel / soft gel") de un
+  trabajo hecho por otra profesional u otro salón suma los dos precios: el
+  del servicio de retiro más el recargo. Si el trabajo es del propio salón,
+  solo se cobra el servicio de retiro.
 - **Criterio de aceptación**: el precio total de un turno marcado como
-  servicio ajeno incluye el recargo configurado.
+  servicio ajeno incluye el recargo configurado, también cuando el servicio
+  reservado es un retiro.
 - **Prioridad**: Baja.
 - **Trazabilidad**: refleja el mayor trabajo que implica corregir o
   retirar un servicio hecho en otro lugar.

@@ -88,6 +88,23 @@ class ServicioAjenoTest extends TestCase
     }
 
     /**
+     * RF-R05: un retiro de un trabajo hecho por otra profesional u otro
+     * salón suma el precio del servicio de retiro más el recargo; si el
+     * trabajo es del propio salón, solo se cobra el retiro.
+     */
+    public function test_un_retiro_de_otro_salon_suma_el_retiro_y_el_recargo(): void
+    {
+        $this->servicio->update(['nombre' => 'Retirado de soft gel', 'precio' => 4000, 'duracion_min' => 30, 'duracion_max' => 30]);
+
+        $this->reservar(['servicio_ajeno' => true])->assertSessionHasNoErrors();
+        $this->reservar(['hora_inicio' => '11:00'])->assertSessionHasNoErrors();
+
+        [$deOtroSalon, $propio] = Turno::orderBy('hora_inicio')->get();
+        $this->assertSame('8000.00', $deOtroSalon->precio_total);
+        $this->assertSame('4000.00', $propio->precio_total);
+    }
+
+    /**
      * RF-R05: el monto se toma de la configuración del negocio.
      */
     public function test_el_recargo_usa_el_monto_configurado(): void
