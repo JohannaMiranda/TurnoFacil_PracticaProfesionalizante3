@@ -17,6 +17,7 @@ const page = usePage();
 
                 <nav v-else-if="page.props.auth.user.rol === 'administradora'" class="flex items-center gap-4 text-sm">
                     <Link href="/admin/profesionales" class="hover:underline">Profesionales</Link>
+                    <Link href="/admin/servicios" class="hover:underline">Servicios</Link>
                     <Link href="/combos" class="hover:underline">Combos</Link>
                     <Link href="/admin/agenda" class="hover:underline">Agenda</Link>
                     <Link href="/admin/clientas" class="hover:underline">Clientas</Link>

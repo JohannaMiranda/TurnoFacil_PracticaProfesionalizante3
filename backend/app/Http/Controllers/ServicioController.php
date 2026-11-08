@@ -50,6 +50,22 @@ class ServicioController extends Controller
     }
 
     /**
+     * Listado de gestión de la administradora: todos los servicios activos,
+     * incluidos los adicionales, con acceso a editarlos y darlos de baja
+     * (RF-04 a RF-06).
+     */
+    public function gestion(): Response
+    {
+        return Inertia::render('Admin/Servicios/Index', [
+            // La vista agrupa por categoría; acá alcanza con principales antes que adicionales.
+            'servicios' => Servicio::where('activo', true)
+                ->orderBy('es_adicional')
+                ->orderBy('nombre')
+                ->get(['id', 'nombre', 'categoria', 'duracion_min', 'duracion_max', 'es_adicional', 'precio']),
+        ]);
+    }
+
+    /**
      * Muestra el formulario de alta de servicio (RF-04).
      */
     public function create(): Response
@@ -118,7 +134,7 @@ class ServicioController extends Controller
     {
         $servicio->update(['activo' => false]);
 
-        return redirect()->route('servicios.create');
+        return redirect()->route('admin.servicios.index');
     }
 
     /**
