@@ -511,8 +511,10 @@ implementar.
   trabajo hecho previamente por otro salón ("servicio ajeno").
 - **Resultado esperado**: Se suma un recargo fijo de $4.000 al precio del
   turno (mismo monto en ambas categorías del catálogo).
-- **Reglas de negocio y validaciones**: el recargo se precarga como
-  sugerencia a partir del catálogo, pero puede ajustarse al reservar.
+- **Reglas de negocio y validaciones**: la clienta solo indica si el turno
+  es sobre un trabajo hecho en otro salón; no elige ni ajusta el monto. El
+  recargo es un valor fijo que define el negocio (configurable con
+  `RECARGO_SERVICIO_AJENO`, $4.000 por defecto) y lo aplica el servidor.
 - **Criterio de aceptación**: el precio total de un turno marcado como
   servicio ajeno incluye el recargo configurado.
 - **Prioridad**: Baja.
@@ -832,6 +834,7 @@ Los ajustes de alcance solicitados por el docente en su rol de Product Owner (pu
 | Fecha | Cambio solicitado | Origen |
 |---|---|---|
 | 07/11/2026 | Ampliación multi-profesional (módulo nuevo, sección 1): de una única profesional a varias, con categorías, catálogo real, combos, chat interno y panel propio. | Usuaria (dueña del negocio, revisión y mejora propia — no un pedido del docente como Product Owner; se documenta igual aquí para que el alcance real del sistema quede trazado). |
+| 08/11/2026 | RF-R05: la clienta ya no carga el monto del recargo por servicio ajeno; solo marca la opción y el sistema aplica un recargo fijo configurable. | Usuaria (prueba local del sistema). |
 
 ## 4. Estado del documento
 

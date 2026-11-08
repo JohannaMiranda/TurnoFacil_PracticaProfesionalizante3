@@ -10,6 +10,7 @@ const props = defineProps({
     profesionalId: [Number, String, null],
     adicionalesDisponibles: Array,
     horarios: Array,
+    recargoServicioAjeno: Number,
 });
 
 const page = usePage();
@@ -30,7 +31,6 @@ const form = useForm({
     a_domicilio: false,
     direccion: '',
     servicio_ajeno: false,
-    recargo_servicio_ajeno: '',
 });
 
 // Resumen informativo (RF-R06): precio y duración estimados con los
@@ -44,7 +44,7 @@ const duracionEstimada = computed(() => {
 
 const precioEstimado = computed(() => {
     const adicionales = props.adicionalesDisponibles.filter((a) => form.adicionales.includes(a.id));
-    const recargo = form.servicio_ajeno ? Number(form.recargo_servicio_ajeno || 0) : 0;
+    const recargo = form.servicio_ajeno ? Number(props.recargoServicioAjeno) : 0;
 
     return adicionales.reduce((total, a) => total + Number(a.precio), 0) + recargo;
 });
@@ -144,22 +144,8 @@ function confirmarReserva() {
             <div class="w-full max-w-md">
                 <label class="flex items-center gap-2">
                     <input v-model="form.servicio_ajeno" type="checkbox" />
-                    Servicio ajeno (trabajo hecho en otro lugar)
+                    Vengo con un trabajo hecho en otro salón (retiro o corrección, +${{ recargoServicioAjeno }})
                 </label>
-                <div v-if="form.servicio_ajeno" class="mt-2">
-                    <label for="recargo_servicio_ajeno" class="mb-1 block text-sm text-gray-700">Recargo</label>
-                    <input
-                        id="recargo_servicio_ajeno"
-                        v-model="form.recargo_servicio_ajeno"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        class="w-full rounded border border-gray-300 px-3 py-2"
-                    />
-                    <p v-if="form.errors.recargo_servicio_ajeno" class="mt-1 text-sm text-red-600">
-                        {{ form.errors.recargo_servicio_ajeno }}
-                    </p>
-                </div>
             </div>
 
             <p class="text-gray-700">

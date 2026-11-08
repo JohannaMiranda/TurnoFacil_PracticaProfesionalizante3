@@ -66,7 +66,6 @@ class TurnoController extends Controller
             'a_domicilio' => ['boolean'],
             'direccion' => ['required_if:a_domicilio,true', 'nullable', 'string', 'max:255'],
             'servicio_ajeno' => ['boolean'],
-            'recargo_servicio_ajeno' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $fecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
@@ -129,7 +128,11 @@ class TurnoController extends Controller
                 ]);
             }
 
-            $precioTotal = $servicio->precio + $adicionales->sum('precio') + ($validated['recargo_servicio_ajeno'] ?? 0);
+            // RF-R05: el recargo es fijo y lo define el negocio; la clienta
+            // solo indica si el turno es sobre un trabajo hecho en otro salón.
+            $servicioAjeno = $validated['servicio_ajeno'] ?? false;
+            $recargo = $servicioAjeno ? config('turnofacil.recargo_servicio_ajeno') : null;
+            $precioTotal = $servicio->precio + $adicionales->sum('precio') + ($recargo ?? 0);
             $inicio = $fecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
 
             $turno = Turno::create([
@@ -142,8 +145,8 @@ class TurnoController extends Controller
                 'precio_servicio' => $servicio->precio,
                 'a_domicilio' => $validated['a_domicilio'] ?? false,
                 'direccion' => $validated['direccion'] ?? null,
-                'servicio_ajeno' => $validated['servicio_ajeno'] ?? false,
-                'recargo_servicio_ajeno' => $validated['recargo_servicio_ajeno'] ?? null,
+                'servicio_ajeno' => $servicioAjeno,
+                'recargo_servicio_ajeno' => $recargo,
                 'precio_total' => $precioTotal,
                 'duracion_total' => $duracionTotal,
                 'estado' => EstadoTurno::Pendiente,

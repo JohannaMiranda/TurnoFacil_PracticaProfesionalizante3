@@ -59,6 +59,7 @@ class HorarioDisponibleController extends Controller
                 ->orderBy('nombre')
                 ->get(['id', 'nombre', 'duracion_max', 'precio']),
             'horarios' => $horarios,
+            'recargoServicioAjeno' => config('turnofacil.recargo_servicio_ajeno'),
         ]);
     }
 
