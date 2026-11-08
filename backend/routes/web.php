@@ -8,6 +8,7 @@ use App\Http\Controllers\ClientaController;
 use App\Http\Controllers\ComboController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\HorarioDisponibleController;
+use App\Http\Controllers\InicioController;
 use App\Http\Controllers\MensajeController;
 use App\Http\Controllers\ProfesionalAgendaController;
 use App\Http\Controllers\ProfesionalController;
@@ -16,13 +17,8 @@ use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\ServicioController;
 use App\Http\Controllers\TurnoController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'appName' => config('app.name'),
-    ]);
-});
+Route::get('/', InicioController::class)->name('inicio');
 
 Route::middleware('guest')->group(function () {
     Route::get('/registro', [RegisteredUserController::class, 'create'])->name('registro');
