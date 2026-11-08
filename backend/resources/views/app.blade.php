@@ -6,6 +6,8 @@
 
         <title inertia>{{ config('app.name', 'TurnoFácil') }}</title>
 
+        @include('partials.estacion')
+
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @inertiaHead
     </head>
