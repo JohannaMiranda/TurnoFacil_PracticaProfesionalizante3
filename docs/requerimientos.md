@@ -529,7 +529,10 @@ implementar.
   única profesional y a una única categoría de servicio.
 - **Reglas de negocio y validaciones**: mismas reglas de superposición que
   RF-08, ahora evaluadas por profesional (dos profesionales distintas sí
-  pueden tener franjas superpuestas entre sí, RF-T01).
+  pueden tener franjas superpuestas entre sí, RF-T01). La categoría de la
+  franja tiene que ser una especialidad de la profesional. Solo la
+  administradora carga las franjas: la profesional no configura sus propios
+  horarios, se los informa a la administradora por el chat interno.
 - **Criterio de aceptación**: la reserva de un servicio de una categoría
   solo ofrece horarios dentro de las franjas de esa categoría para esa
   profesional.
@@ -835,6 +838,7 @@ Los ajustes de alcance solicitados por el docente en su rol de Product Owner (pu
 |---|---|---|
 | 07/11/2026 | Ampliación multi-profesional (módulo nuevo, sección 1): de una única profesional a varias, con categorías, catálogo real, combos, chat interno y panel propio. | Usuaria (dueña del negocio, revisión y mejora propia — no un pedido del docente como Product Owner; se documenta igual aquí para que el alcance real del sistema quede trazado). |
 | 08/11/2026 | RF-R05: la clienta ya no carga el monto del recargo por servicio ajeno; solo marca la opción y el sistema aplica un recargo fijo configurable. | Usuaria (prueba local del sistema). |
+| 08/11/2026 | RF-D01: la pantalla de disponibilidad pasa a cargar franjas por profesional y categoría (antes las guardaba a nombre de la administradora y no tenían efecto en las reservas). Solo la administradora carga horarios; la profesional se los pide por el chat. | Usuaria (prueba local del sistema). |
 
 ## 4. Estado del documento
 

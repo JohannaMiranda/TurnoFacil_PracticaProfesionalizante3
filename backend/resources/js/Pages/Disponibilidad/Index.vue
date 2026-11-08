@@ -1,8 +1,10 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
+import { computed, watch } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 
-defineProps({
+const props = defineProps({
+    profesionales: Array,
     franjas: Array,
 });
 
@@ -16,21 +18,50 @@ const dias = [
     { value: 'domingo', label: 'Domingo' },
 ];
 
+const etiquetasCategoria = {
+    unas: 'Uñas',
+    pestanas_cejas: 'Pestañas y cejas',
+};
+
 const form = useForm({
+    profesional_id: props.profesionales[0]?.id ?? '',
+    categoria: props.profesionales[0]?.especialidades[0] ?? '',
     dia_semana: 'lunes',
     hora_inicio: '',
     hora_fin: '',
+    permite_combo_mixto: false,
+    solo_combos: false,
 });
+
+// Solo se ofrecen las categorías que la profesional elegida tiene como especialidad (RF-D01).
+const categoriasDeLaProfesional = computed(
+    () => props.profesionales.find((p) => p.id === Number(form.profesional_id))?.especialidades ?? [],
+);
+
+watch(categoriasDeLaProfesional, (categorias) => {
+    if (!categorias.includes(form.categoria)) {
+        form.categoria = categorias[0] ?? '';
+    }
+});
+
+function franjasDe(profesional) {
+    return props.franjas.filter((f) => f.profesional_id === profesional.id);
+}
+
+function etiquetaDia(valor) {
+    return dias.find((d) => d.value === valor)?.label ?? valor;
+}
 
 function submit() {
     form.post('/disponibilidad', {
-        onSuccess: () => form.reset('hora_inicio', 'hora_fin'),
+        preserveScroll: true,
+        onSuccess: () => form.reset('hora_inicio', 'hora_fin', 'permite_combo_mixto', 'solo_combos'),
     });
 }
 
 function eliminar(franja) {
     if (confirm('¿Eliminar esta franja horaria?')) {
-        router.delete(`/disponibilidad/${franja.id}`);
+        router.delete(`/disponibilidad/${franja.id}`, { preserveScroll: true });
     }
 }
 </script>
@@ -38,9 +69,42 @@ function eliminar(franja) {
 <template>
     <AuthenticatedLayout>
         <div class="flex flex-col items-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Mi disponibilidad horaria — TurnoFácil</h1>
+            <h1 class="text-2xl font-semibold">Disponibilidad de las profesionales — TurnoFácil</h1>
 
-            <form class="flex w-full max-w-md flex-col gap-4" @submit.prevent="submit">
+            <p class="max-w-md text-center text-sm text-gray-600">
+                Las profesionales no cargan sus propios horarios: te los piden por el chat y los configurás acá.
+            </p>
+
+            <p v-if="profesionales.length === 0" class="text-gray-600">
+                Todavía no hay profesionales activas. Cargalas primero en "Profesionales".
+            </p>
+
+            <form v-else class="flex w-full max-w-md flex-col gap-4" @submit.prevent="submit">
+                <div class="flex gap-4">
+                    <div class="flex-1">
+                        <label for="profesional_id" class="mb-1 block text-sm text-gray-700">Profesional</label>
+                        <select
+                            id="profesional_id"
+                            v-model="form.profesional_id"
+                            class="w-full rounded border border-gray-300 px-3 py-2"
+                        >
+                            <option v-for="profesional in profesionales" :key="profesional.id" :value="profesional.id">
+                                {{ profesional.nombre }} {{ profesional.apellido }}
+                            </option>
+                        </select>
+                        <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-red-600">{{ form.errors.profesional_id }}</p>
+                    </div>
+                    <div class="flex-1">
+                        <label for="categoria" class="mb-1 block text-sm text-gray-700">Categoría</label>
+                        <select id="categoria" v-model="form.categoria" class="w-full rounded border border-gray-300 px-3 py-2">
+                            <option v-for="categoria in categoriasDeLaProfesional" :key="categoria" :value="categoria">
+                                {{ etiquetasCategoria[categoria] }}
+                            </option>
+                        </select>
+                        <p v-if="form.errors.categoria" class="mt-1 text-sm text-red-600">{{ form.errors.categoria }}</p>
+                    </div>
+                </div>
+
                 <div>
                     <label for="dia_semana" class="mb-1 block text-sm text-gray-700">Día</label>
                     <select
@@ -76,6 +140,16 @@ function eliminar(franja) {
                     </div>
                 </div>
 
+                <label class="flex items-center gap-2">
+                    <input v-model="form.permite_combo_mixto" type="checkbox" />
+                    Admite combo mixto (uñas + pestañas y cejas a la vez)
+                </label>
+
+                <label class="flex items-center gap-2">
+                    <input v-model="form.solo_combos" type="checkbox" />
+                    Solo combos (no se reservan servicios sueltos)
+                </label>
+
                 <button
                     type="submit"
                     :disabled="form.processing"
@@ -85,18 +159,29 @@ function eliminar(franja) {
                 </button>
             </form>
 
-            <p v-if="franjas.length === 0" class="text-gray-600">Todavía no configuraste ninguna franja horaria.</p>
+            <section v-for="profesional in profesionales" :key="profesional.id" class="flex w-full max-w-md flex-col gap-3">
+                <h2 class="text-lg font-semibold">{{ profesional.nombre }} {{ profesional.apellido }}</h2>
 
-            <ul v-else class="flex w-full max-w-md flex-col gap-3">
-                <li
-                    v-for="franja in franjas"
-                    :key="franja.id"
-                    class="flex items-center justify-between rounded border border-gray-300 px-4 py-3"
-                >
-                    <span class="capitalize">{{ franja.dia_semana }}: {{ franja.hora_inicio }} a {{ franja.hora_fin }}</span>
-                    <button class="text-sm text-red-600 underline" @click="eliminar(franja)">Eliminar</button>
-                </li>
-            </ul>
+                <p v-if="franjasDe(profesional).length === 0" class="text-sm text-gray-600">Sin franjas configuradas.</p>
+
+                <ul v-else class="flex flex-col gap-3">
+                    <li
+                        v-for="franja in franjasDe(profesional)"
+                        :key="franja.id"
+                        class="flex items-center justify-between rounded border border-gray-300 px-4 py-3"
+                    >
+                        <div>
+                            <p>{{ etiquetaDia(franja.dia_semana) }}: {{ franja.hora_inicio }} a {{ franja.hora_fin }}</p>
+                            <p class="text-sm text-gray-600">
+                                {{ etiquetasCategoria[franja.categoria] }}
+                                <span v-if="franja.permite_combo_mixto"> · combo mixto</span>
+                                <span v-if="franja.solo_combos"> · solo combos</span>
+                            </p>
+                        </div>
+                        <button class="text-sm text-red-600 underline" @click="eliminar(franja)">Eliminar</button>
+                    </li>
+                </ul>
+            </section>
         </div>
     </AuthenticatedLayout>
 </template>

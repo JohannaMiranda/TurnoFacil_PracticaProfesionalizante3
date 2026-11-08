@@ -20,6 +20,7 @@ const page = usePage();
                     <Link href="/admin/servicios" class="hover:underline">Servicios</Link>
                     <Link href="/combos" class="hover:underline">Combos</Link>
                     <Link href="/admin/agenda" class="hover:underline">Agenda</Link>
+                    <Link href="/disponibilidad" class="hover:underline">Disponibilidad</Link>
                     <Link href="/admin/clientas" class="hover:underline">Clientas</Link>
                     <Link href="/admin/resumen" class="hover:underline">Resumen</Link>
                     <Link href="/chat" class="hover:underline">
