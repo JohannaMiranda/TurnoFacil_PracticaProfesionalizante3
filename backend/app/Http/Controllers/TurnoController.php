@@ -24,17 +24,18 @@ class TurnoController extends Controller
     public function misTurnos(Request $request): Response
     {
         $turnos = Turno::where('clienta_id', $request->user()->id)
-            ->with('servicio:id,nombre')
+            ->with(['servicio:id,nombre', 'combo:id,nombre'])
             ->orderByDesc('fecha')
             ->orderByDesc('hora_inicio')
             ->get()
             ->map(fn (Turno $turno) => [
                 'id' => $turno->id,
-                'servicio' => $turno->servicio->nombre,
+                'servicio' => $turno->nombreParaMostrar(),
                 'fecha' => $turno->fecha->toDateString(),
                 'hora_inicio' => substr($turno->hora_inicio, 0, 5),
                 'hora_fin' => substr($turno->hora_fin, 0, 5),
-                'precio_servicio' => $turno->precio_servicio,
+                // Precio total: incluye adicionales y recargo, o el precio del combo.
+                'precio_total' => $turno->precio_total,
                 'estado' => $turno->estado->value,
                 'puedeCancelar' => $turno->esModificable(),
             ]);
@@ -341,11 +342,10 @@ class TurnoController extends Controller
                 'fecha' => $turno->fecha->toDateString(),
                 'hora_inicio' => substr($turno->hora_inicio, 0, 5),
             ],
-            // 'duracion_minutos' expone duracion_max: por ahora el contrato con el
-            // frontend sigue siendo un único número (igual que antes de la
-            // ampliación multi-profesional); exponer el rango real queda para
-            // cuando el ABM de servicios lo necesite.
-            'servicio' => ['id' => $servicio->id, 'nombre' => $servicio->nombre, 'duracion_minutos' => $servicio->duracion_max],
+            // Nombre y duración del turno: los del combo si es una reserva de
+            // combo; si no, el servicio con la duración total que bloquea
+            // (incluidos sus adicionales).
+            'servicio' => ['id' => $servicio->id, 'nombre' => $turno->nombreParaMostrar(), 'duracion_minutos' => $turno->duracionParaMostrar()],
             'fecha' => $fecha->toDateString(),
             'horarios' => $turno->horariosLibresParaReprogramar($fecha),
         ]);
@@ -369,8 +369,11 @@ class TurnoController extends Controller
             $this->verificarModificable($turno, 'reprogramar');
         });
 
-        return redirect()
-            ->route('reserva.horarios', ['servicio' => $turno->servicio_id, 'fecha' => $nuevaFecha->toDateString()])
+        $destino = $turno->combo_id
+            ? route('reserva.combo.horarios', ['combo' => $turno->combo_id, 'fecha' => $nuevaFecha->toDateString()])
+            : route('reserva.horarios', ['servicio' => $turno->servicio_id, 'fecha' => $nuevaFecha->toDateString()]);
+
+        return redirect($destino)
             ->with('exito', "Turno reprogramado a las {$validated['hora_inicio']} hs.");
     }
 

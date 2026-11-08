@@ -139,7 +139,9 @@ class AgendaTest extends TestCase
             ->get("/admin/agenda?profesional_id={$profPestanas->id}")
             ->assertInertia(fn (Assert $page) => $page
                 ->has('turnosPorFecha.2026-10-12', 1)
-                ->where('turnosPorFecha.2026-10-12.0.id', $turno->id));
+                ->where('turnosPorFecha.2026-10-12.0.id', $turno->id)
+                // RF-C04: se muestra con el nombre del combo, no el del servicio de referencia.
+                ->where('turnosPorFecha.2026-10-12.0.servicio', 'Combo mixto'));
     }
 
     public function test_una_clienta_no_puede_ver_la_agenda(): void

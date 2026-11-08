@@ -3,6 +3,7 @@
 namespace Tests\Feature\Turnos;
 
 use App\Enums\EstadoTurno;
+use App\Models\Combo;
 use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\Usuario;
@@ -78,6 +79,44 @@ class HistorialTurnosTest extends TestCase
     public function test_un_invitado_no_ve_el_historial(): void
     {
         $this->get('/mis-turnos')->assertRedirect('/login');
+    }
+
+    /**
+     * RF-16: el historial muestra el precio total del turno (con adicionales
+     * y recargo), no solo el del servicio base.
+     */
+    public function test_muestra_el_precio_total_del_turno(): void
+    {
+        $clienta = Usuario::factory()->create();
+        $servicio = Servicio::factory()->create(['precio' => 16000]);
+        $turno = $this->turnoDe($clienta, $servicio, '2026-10-12', '10:00');
+        $turno->update(['precio_servicio' => 16000, 'precio_total' => 22000]);
+
+        $this->actingAs($clienta)
+            ->get('/mis-turnos')
+            ->assertInertia(fn (Assert $page) => $page->where('turnos.0.precio_total', '22000.00'));
+    }
+
+    /**
+     * RF-C04: un turno de combo se muestra con el nombre del combo, no con
+     * el del servicio de referencia que guarda en servicio_id.
+     */
+    public function test_un_turno_de_combo_se_muestra_con_el_nombre_del_combo(): void
+    {
+        $clienta = Usuario::factory()->create();
+        $servicio = Servicio::factory()->create(['nombre' => 'Semipermanente']);
+        $combo = Combo::create([
+            'nombre' => 'Combo manos y pies',
+            'precio' => 27200,
+            'duracion_minutos' => 120,
+            'activo' => true,
+            'creado_por' => Usuario::factory()->administradora()->create()->id,
+        ]);
+        $this->turnoDe($clienta, $servicio, '2026-10-12', '10:00')->update(['combo_id' => $combo->id]);
+
+        $this->actingAs($clienta)
+            ->get('/mis-turnos')
+            ->assertInertia(fn (Assert $page) => $page->where('turnos.0.servicio', 'Combo manos y pies'));
     }
 
     private function turnoDe(

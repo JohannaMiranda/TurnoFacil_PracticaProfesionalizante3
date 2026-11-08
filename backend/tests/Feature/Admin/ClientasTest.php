@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\EstadoTurno;
+use App\Models\Combo;
 use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\Usuario;
@@ -97,6 +98,25 @@ class ClientasTest extends TestCase
     public function test_un_invitado_no_puede_ver_el_listado_de_clientas(): void
     {
         $this->get('/admin/clientas')->assertRedirect('/login');
+    }
+
+    /**
+     * RF-15/RF-C04: un turno de combo figura en el historial con el nombre del combo.
+     */
+    public function test_el_historial_muestra_los_turnos_de_combo_con_su_nombre(): void
+    {
+        $clienta = Usuario::factory()->create();
+        $administradora = $this->administradora();
+        $combo = Combo::create([
+            'nombre' => 'Combo uñas', 'precio' => 27200, 'duracion_minutos' => 120,
+            'activo' => true, 'creado_por' => $administradora->id,
+        ]);
+        $turno = $this->turno($clienta, Servicio::factory()->create(['nombre' => 'Semipermanente']), '2026-10-12', EstadoTurno::Pendiente);
+        $turno->update(['combo_id' => $combo->id]);
+
+        $this->actingAs($administradora)
+            ->get("/admin/clientas/{$clienta->id}")
+            ->assertInertia(fn (Assert $page) => $page->where('turnos.0.servicio', 'Combo uñas'));
     }
 
     private function administradora(): Usuario

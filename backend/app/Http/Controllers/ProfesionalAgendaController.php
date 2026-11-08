@@ -58,7 +58,7 @@ class ProfesionalAgendaController extends Controller
         return [
             'id' => $turno->id,
             'clienta' => $turno->clienta->only(['nombre', 'apellido']),
-            'servicio' => $turno->combo_id ? $turno->combo->nombre : $turno->servicio->nombre,
+            'servicio' => $turno->nombreParaMostrar(),
             'esCombo' => $turno->combo_id !== null,
             // Para un combo, las filas de turno_servicio son la asignación de
             // profesional por servicio del combo (RF-C06), no adicionales
