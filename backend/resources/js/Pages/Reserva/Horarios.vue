@@ -89,18 +89,6 @@ function confirmarReserva() {
             <p v-if="exito" class="rounded bg-green-50 px-4 py-2 text-green-800">{{ exito }}</p>
 
             <div class="flex w-full max-w-md flex-col">
-                <label for="fecha" class="mb-1 block text-sm text-gray-700">Fecha</label>
-                <input
-                    id="fecha"
-                    :value="fecha"
-                    :min="hoy"
-                    type="date"
-                    class="w-full rounded border border-gray-300 px-3 py-2"
-                    @change="cambiarFecha"
-                />
-            </div>
-
-            <div class="flex w-full max-w-md flex-col">
                 <label for="profesional_id" class="mb-1 block text-sm text-gray-700">Profesional</label>
                 <select
                     id="profesional_id"
@@ -114,6 +102,18 @@ function confirmarReserva() {
                     </option>
                 </select>
                 <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-red-600">{{ form.errors.profesional_id }}</p>
+            </div>
+
+            <div class="flex w-full max-w-md flex-col">
+                <label for="fecha" class="mb-1 block text-sm text-gray-700">Fecha</label>
+                <input
+                    id="fecha"
+                    :value="fecha"
+                    :min="hoy"
+                    type="date"
+                    class="w-full rounded border border-gray-300 px-3 py-2"
+                    @change="cambiarFecha"
+                />
             </div>
 
             <fieldset v-if="adicionalesDisponibles.length > 0" class="w-full max-w-md">
