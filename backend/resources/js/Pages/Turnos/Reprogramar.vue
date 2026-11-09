@@ -46,25 +46,25 @@ function confirmarReprogramacion() {
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Reprogramar turno — TurnoFácil</h1>
 
-            <p class="text-gray-600">
+            <p class="text-texto-suave">
                 {{ servicio.nombre }} · actualmente {{ turno.fecha }} a las {{ turno.hora_inicio }} hs
             </p>
 
-            <p v-if="exito" class="rounded bg-green-50 px-4 py-2 text-green-800">{{ exito }}</p>
+            <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
 
             <div class="flex w-full max-w-md flex-col">
-                <label for="fecha" class="mb-1 block text-sm text-gray-700">Nueva fecha</label>
+                <label for="fecha" class="mb-1 block text-sm text-texto-suave">Nueva fecha</label>
                 <input
                     id="fecha"
                     :value="fecha"
                     :min="hoy"
                     type="date"
-                    class="w-full rounded border border-gray-300 px-3 py-2"
+                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
                     @change="cambiarFecha"
                 />
             </div>
 
-            <p v-if="horarios.length === 0" class="text-gray-600">
+            <p v-if="horarios.length === 0" class="text-texto-suave">
                 No hay horarios libres para esta fecha.
             </p>
 
@@ -73,7 +73,7 @@ function confirmarReprogramacion() {
                     <button
                         type="button"
                         class="w-full rounded border px-3 py-2 text-center"
-                        :class="horarioElegido === horario ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300'"
+                        :class="horarioElegido === horario ? 'border-primario bg-primario text-primario-texto' : 'border-borde'"
                         @click="elegir(horario)"
                     >
                         {{ horario }}
@@ -81,19 +81,19 @@ function confirmarReprogramacion() {
                 </li>
             </ul>
 
-            <p v-if="form.errors.hora_inicio" class="text-sm text-red-600">{{ form.errors.hora_inicio }}</p>
+            <p v-if="form.errors.hora_inicio" class="text-sm text-peligro">{{ form.errors.hora_inicio }}</p>
 
             <button
                 v-if="horarioElegido"
                 type="button"
-                class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
+                class="rounded bg-primario px-4 py-2 text-primario-texto disabled:opacity-50"
                 :disabled="form.processing"
                 @click="confirmarReprogramacion"
             >
                 Confirmar nuevo horario de las {{ horarioElegido }} hs
             </button>
 
-            <Link href="/mis-turnos" class="text-sm text-gray-600 underline">Volver a mis turnos</Link>
+            <Link href="/mis-turnos" class="text-sm text-texto-suave underline">Volver a mis turnos</Link>
         </div>
     </AuthenticatedLayout>
 </template>
