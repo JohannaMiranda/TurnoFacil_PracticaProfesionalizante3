@@ -34,11 +34,11 @@ function cambiarRango(event) {
             <form class="flex items-center gap-3 text-sm">
                 <label>
                     Desde
-                    <input name="desde" type="date" :value="desde" class="rounded border border-gray-300 px-2 py-1" @change="cambiarRango" />
+                    <input name="desde" type="date" :value="desde" class="rounded border border-borde bg-superficie px-2 py-1" @change="cambiarRango" />
                 </label>
                 <label>
                     Hasta
-                    <input name="hasta" type="date" :value="hasta" class="rounded border border-gray-300 px-2 py-1" @change="cambiarRango" />
+                    <input name="hasta" type="date" :value="hasta" class="rounded border border-borde bg-superficie px-2 py-1" @change="cambiarRango" />
                 </label>
             </form>
 
@@ -54,7 +54,7 @@ function cambiarRango(event) {
 
                 <section>
                     <h2 class="mb-2 font-medium">Servicios más solicitados</h2>
-                    <p v-if="serviciosMasSolicitados.length === 0" class="text-sm text-gray-600">
+                    <p v-if="serviciosMasSolicitados.length === 0" class="text-sm text-texto-suave">
                         No hay turnos registrados en este rango.
                     </p>
                     <ol v-else class="flex flex-col gap-1 text-sm">
@@ -68,12 +68,12 @@ function cambiarRango(event) {
                     <h2 class="font-medium">
                         Ingreso estimado del período: <span class="font-semibold">${{ ingresoEstimado }}</span>
                     </h2>
-                    <p class="text-sm text-gray-600">Suma del precio de los turnos atendidos en el rango seleccionado.</p>
+                    <p class="text-sm text-texto-suave">Suma del precio de los turnos atendidos en el rango seleccionado.</p>
                 </section>
 
                 <section>
                     <h2 class="mb-2 font-medium">Por profesional</h2>
-                    <p v-if="resumenPorProfesional.length === 0" class="text-sm text-gray-600">
+                    <p v-if="resumenPorProfesional.length === 0" class="text-sm text-texto-suave">
                         No hay profesionales activas.
                     </p>
                     <ul v-else class="flex flex-col gap-1 text-sm">
