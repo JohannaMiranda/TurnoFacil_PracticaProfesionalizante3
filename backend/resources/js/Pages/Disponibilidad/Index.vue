@@ -71,72 +71,72 @@ function eliminar(franja) {
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Disponibilidad de las profesionales — TurnoFácil</h1>
 
-            <p class="max-w-md text-center text-sm text-gray-600">
+            <p class="max-w-md text-center text-sm text-texto-suave">
                 Las profesionales no cargan sus propios horarios: te los piden por el chat y los configurás acá.
             </p>
 
-            <p v-if="profesionales.length === 0" class="text-gray-600">
+            <p v-if="profesionales.length === 0" class="text-texto-suave">
                 Todavía no hay profesionales activas. Cargalas primero en "Profesionales".
             </p>
 
             <form v-else class="flex w-full max-w-md flex-col gap-4" @submit.prevent="submit">
                 <div class="flex gap-4">
                     <div class="flex-1">
-                        <label for="profesional_id" class="mb-1 block text-sm text-gray-700">Profesional</label>
+                        <label for="profesional_id" class="mb-1 block text-sm text-texto-suave">Profesional</label>
                         <select
                             id="profesional_id"
                             v-model="form.profesional_id"
-                            class="w-full rounded border border-gray-300 px-3 py-2"
+                            class="w-full rounded border border-borde bg-superficie px-3 py-2"
                         >
                             <option v-for="profesional in profesionales" :key="profesional.id" :value="profesional.id">
                                 {{ profesional.nombre }} {{ profesional.apellido }}
                             </option>
                         </select>
-                        <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-red-600">{{ form.errors.profesional_id }}</p>
+                        <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-peligro">{{ form.errors.profesional_id }}</p>
                     </div>
                     <div class="flex-1">
-                        <label for="categoria" class="mb-1 block text-sm text-gray-700">Categoría</label>
-                        <select id="categoria" v-model="form.categoria" class="w-full rounded border border-gray-300 px-3 py-2">
+                        <label for="categoria" class="mb-1 block text-sm text-texto-suave">Categoría</label>
+                        <select id="categoria" v-model="form.categoria" class="w-full rounded border border-borde bg-superficie px-3 py-2">
                             <option v-for="categoria in categoriasDeLaProfesional" :key="categoria" :value="categoria">
                                 {{ etiquetasCategoria[categoria] }}
                             </option>
                         </select>
-                        <p v-if="form.errors.categoria" class="mt-1 text-sm text-red-600">{{ form.errors.categoria }}</p>
+                        <p v-if="form.errors.categoria" class="mt-1 text-sm text-peligro">{{ form.errors.categoria }}</p>
                     </div>
                 </div>
 
                 <div>
-                    <label for="dia_semana" class="mb-1 block text-sm text-gray-700">Día</label>
+                    <label for="dia_semana" class="mb-1 block text-sm text-texto-suave">Día</label>
                     <select
                         id="dia_semana"
                         v-model="form.dia_semana"
-                        class="w-full rounded border border-gray-300 px-3 py-2"
+                        class="w-full rounded border border-borde bg-superficie px-3 py-2"
                     >
                         <option v-for="dia in dias" :key="dia.value" :value="dia.value">{{ dia.label }}</option>
                     </select>
-                    <p v-if="form.errors.dia_semana" class="mt-1 text-sm text-red-600">{{ form.errors.dia_semana }}</p>
+                    <p v-if="form.errors.dia_semana" class="mt-1 text-sm text-peligro">{{ form.errors.dia_semana }}</p>
                 </div>
 
                 <div class="flex gap-4">
                     <div class="flex-1">
-                        <label for="hora_inicio" class="mb-1 block text-sm text-gray-700">Desde</label>
+                        <label for="hora_inicio" class="mb-1 block text-sm text-texto-suave">Desde</label>
                         <input
                             id="hora_inicio"
                             v-model="form.hora_inicio"
                             type="time"
-                            class="w-full rounded border border-gray-300 px-3 py-2"
+                            class="w-full rounded border border-borde bg-superficie px-3 py-2"
                         />
-                        <p v-if="form.errors.hora_inicio" class="mt-1 text-sm text-red-600">{{ form.errors.hora_inicio }}</p>
+                        <p v-if="form.errors.hora_inicio" class="mt-1 text-sm text-peligro">{{ form.errors.hora_inicio }}</p>
                     </div>
                     <div class="flex-1">
-                        <label for="hora_fin" class="mb-1 block text-sm text-gray-700">Hasta</label>
+                        <label for="hora_fin" class="mb-1 block text-sm text-texto-suave">Hasta</label>
                         <input
                             id="hora_fin"
                             v-model="form.hora_fin"
                             type="time"
-                            class="w-full rounded border border-gray-300 px-3 py-2"
+                            class="w-full rounded border border-borde bg-superficie px-3 py-2"
                         />
-                        <p v-if="form.errors.hora_fin" class="mt-1 text-sm text-red-600">{{ form.errors.hora_fin }}</p>
+                        <p v-if="form.errors.hora_fin" class="mt-1 text-sm text-peligro">{{ form.errors.hora_fin }}</p>
                     </div>
                 </div>
 
@@ -153,7 +153,7 @@ function eliminar(franja) {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
+                    class="rounded bg-primario px-4 py-2 text-primario-texto disabled:opacity-50"
                 >
                     Agregar franja
                 </button>
@@ -162,23 +162,23 @@ function eliminar(franja) {
             <section v-for="profesional in profesionales" :key="profesional.id" class="flex w-full max-w-md flex-col gap-3">
                 <h2 class="text-lg font-semibold">{{ profesional.nombre }} {{ profesional.apellido }}</h2>
 
-                <p v-if="franjasDe(profesional).length === 0" class="text-sm text-gray-600">Sin franjas configuradas.</p>
+                <p v-if="franjasDe(profesional).length === 0" class="text-sm text-texto-suave">Sin franjas configuradas.</p>
 
                 <ul v-else class="flex flex-col gap-3">
                     <li
                         v-for="franja in franjasDe(profesional)"
                         :key="franja.id"
-                        class="flex items-center justify-between rounded border border-gray-300 px-4 py-3"
+                        class="flex items-center justify-between rounded border border-borde bg-superficie px-4 py-3"
                     >
                         <div>
                             <p>{{ etiquetaDia(franja.dia_semana) }}: {{ franja.hora_inicio }} a {{ franja.hora_fin }}</p>
-                            <p class="text-sm text-gray-600">
+                            <p class="text-sm text-texto-suave">
                                 {{ etiquetasCategoria[franja.categoria] }}
                                 <span v-if="franja.permite_combo_mixto"> · combo mixto</span>
                                 <span v-if="franja.solo_combos"> · solo combos</span>
                             </p>
                         </div>
-                        <button class="text-sm text-red-600 underline" @click="eliminar(franja)">Eliminar</button>
+                        <button class="text-sm text-peligro underline" @click="eliminar(franja)">Eliminar</button>
                     </li>
                 </ul>
             </section>
