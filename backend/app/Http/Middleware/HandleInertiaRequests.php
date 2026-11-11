@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\Rol;
 use App\Models\Mensaje;
 use App\Models\Usuario;
+use App\Support\FechaSimulada;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -49,6 +50,27 @@ class HandleInertiaRequests extends Middleware
             'chat' => [
                 'noLeidos' => fn () => $this->mensajesNoLeidos($request->user()),
             ],
+            'fecha' => $this->fechaEfectiva($request),
+        ];
+    }
+
+    /**
+     * Fecha y hora efectivas (la simulada si hay simulación) en la zona
+     * horaria del negocio. El frontend la usa en vez de new Date() para
+     * cualquier cálculo de fecha. 'simulacion' es null con el modo apagado.
+     *
+     * @return array{ahora: string, hoy: string, simulacion: array{simulando: bool}|null}
+     */
+    private function fechaEfectiva(Request $request): array
+    {
+        $ahora = now()->setTimezone(FechaSimulada::ZONA);
+
+        return [
+            'ahora' => $ahora->toIso8601String(),
+            'hoy' => $ahora->toDateString(),
+            'simulacion' => FechaSimulada::habilitada()
+                ? ['simulando' => FechaSimulada::simulando($request)]
+                : null,
         ];
     }
 

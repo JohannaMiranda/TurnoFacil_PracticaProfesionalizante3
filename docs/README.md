@@ -27,6 +27,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`08_despliegue_docker_servidor_docente.md`](./08_despliegue_docker_servidor_docente.md) | Despliegue en el servidor Linux del docente vía Docker: infraestructura asignada (SSH, puerto), estructura del `Dockerfile`/`docker-compose.yml` y justificación técnica. |
 | [`backlog-y-planificacion.md`](./backlog-y-planificacion.md) | Product backlog inicial (historias de usuario priorizadas) y planificación de los sprints 3 a 6 (objetivo y entregable de cada uno). |
 | [`instalacion.md`](./instalacion.md) | Procedimiento de instalación reproducible en desarrollo (SQLite) y guía de despliegue en producción (Docker, servidor del docente). |
+| [`fecha-simulada.md`](./fecha-simulada.md) | Modo de fecha y hora simuladas para la presentación (`SIMULAR_FECHA`): cómo activarlo y desactivarlo y cómo funciona. **No activar en producción.** |
 | [`bitacora-transmisiones.md`](./bitacora-transmisiones.md) | Registro de transmisiones en vivo por YouTube como evidencia audiovisual del avance del proyecto. |
 | [`problemas-tecnicos.md`](./problemas-tecnicos.md) | Registro de incidentes técnicos relevantes durante el desarrollo, con su evidencia. |
 | [`decisiones.md`](./decisiones.md) | Registro de decisiones técnicas relevantes, con el proceso de prueba y arreglos que las respalda. |

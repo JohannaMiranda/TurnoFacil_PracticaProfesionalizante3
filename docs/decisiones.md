@@ -1388,3 +1388,70 @@ Suite completa en verde al cierre de la sub-rama (280 passed, 1379
 assertions), con los casos de contraste de las cuatro paletas, el test anti
 colores fijos y el de animaciones livianas. Cada PR incluyó capturas con
 Edge headless de las pantallas tocadas en las cuatro estaciones.
+
+## Fecha y hora simuladas para la presentación (sub-rama `sprint6-fecha-simulada`)
+
+**Fecha:** 11/11/2026
+**Issues:** #217 a #221
+
+### Contexto
+
+Las reglas que dependen del calendario (días solo combos, solo combos mixtos
+los lunes, horarios ya pasados, turnos en días anteriores, estación del tema)
+no se pueden mostrar en una presentación sin esperar al día que corresponde.
+Se pidió un modo de fecha y hora simuladas, solo para la presentación. La
+guía de uso está en [`fecha-simulada.md`](./fecha-simulada.md).
+
+### Decisiones
+
+- **Apagado por defecto y atado a una variable de entorno** (`SIMULAR_FECHA`,
+  `config('app.simular_fecha')`). Con el modo apagado, las rutas responden 404
+  y el middleware no aplica nada aunque la sesión tenga un offset guardado.
+  Así, encenderlo y apagarlo depende de quien administra el servidor, no de
+  una sesión. **No debe activarse en producción.**
+- **Offset en la sesión, no una fecha fija.** Se guarda la diferencia en
+  segundos entre la fecha elegida y la real; en cada petición se aplica
+  `Carbon::setTestNow(real + offset)`. La hora sigue corriendo desde el
+  momento elegido, como en un día real.
+- **Middleware global antes de Inertia** (`AplicarFechaSimulada`). Toda la
+  lógica que usa `now()`/`today()` —disponibilidad, validación de fechas
+  pasadas, timestamps de turnos y mensajes— queda simulada sin tocarla. Va
+  antes de `HandleInertiaRequests` para que las props compartidas se calculen
+  con el reloj simulado, y al final restaura el reloj y la zona horaria.
+- **Zona horaria del negocio durante la simulación.** `config/app.php` usa
+  `UTC`, pero las franjas de atención están en hora argentina. Sin cambiar la
+  zona, "lunes 12:30" se leía como las 15:30 y se perdían como "pasados" los
+  horarios de 14 a 15:30. Con el modo activo, la petición corre en
+  `America/Argentina/Buenos_Aires`. El test
+  `test_los_horarios_pasados_se_calculan_con_la_hora_simulada` falla si se
+  quita ese cambio.
+- **El frontend usa la fecha del servidor.** La prop compartida `fecha`
+  (`ahora`, `hoy`, `simulacion`) y el composable `useFechaEfectiva`
+  reemplazan a `new Date()` en las seis pantallas que calculaban "hoy".
+  `SinFechaDelDispositivoTest` impide volver a tomar la fecha del dispositivo.
+- **Estación del tema.** El script del `<head>` recibe la fecha simulada del
+  servidor; la barra recarga la página al simular o volver, porque ese script
+  solo corre al cargar.
+- **Barra montada junto a la app de Inertia**, no dentro de un layout, para que
+  aparezca en todas las páginas, también en la bienvenida y el acceso.
+
+### Alternativas descartadas
+
+- **Guardar una fecha fija en la sesión.** La hora quedaría congelada y no se
+  podría mostrar cómo un horario pasa a ser "pasado".
+- **Simular solo en el frontend.** Las reglas se validan en el servidor; la
+  pantalla mostraría horarios que el servidor después rechazaría.
+- **Cambiar la fecha del sistema operativo o del contenedor.** Afecta a todo
+  el servidor y a todas las sesiones, y requiere permisos que no hay en el
+  servidor del docente.
+- **Activarlo por usuario o por rol.** La presentación recorre varios roles y
+  pantallas sin sesión; un interruptor por entorno es más simple y más fácil
+  de garantizar apagado en producción.
+
+### Verificación
+
+`FechaSimuladaTest` (10 tests), `FechaSimuladaEscenariosTest` (6 tests, con el
+horario real de los seeders) y `SinFechaDelDispositivoTest`. Se probó además
+contra el servidor local con `SIMULAR_FECHA=true`: simular el lunes 16/11 a las
+10:00 y volver a hoy real, y la barra en la bienvenida y en el acceso con el
+tema de otoño.

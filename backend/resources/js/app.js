@@ -1,6 +1,7 @@
 import '../css/app.css';
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
+import BarraFechaSimulada from './Components/BarraFechaSimulada.vue';
 
 createInertiaApp({
     resolve: (name) => {
@@ -8,7 +9,9 @@ createInertiaApp({
         return pages[`./Pages/${name}.vue`];
     },
     setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) })
+        // La barra de fecha simulada va junto a la página, no dentro de un
+        // layout, para que aparezca en todas (también sin sesión).
+        createApp({ render: () => [h(App, props), h(BarraFechaSimulada)] })
             .use(plugin)
             .mount(el);
     },
