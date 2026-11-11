@@ -48,7 +48,7 @@ function cancelar(turno) {
 
                     <div class="flex items-center gap-3">
                         <span class="text-sm text-texto-suave">{{ etiquetasEstado[turno.estado] }}</span>
-                        <span class="font-semibold">${{ turno.precio_servicio }}</span>
+                        <span class="font-semibold">${{ turno.precio_total }}</span>
                         <Link
                             v-if="turno.puedeCancelar"
                             :href="`/turnos/${turno.id}/reprogramar`"

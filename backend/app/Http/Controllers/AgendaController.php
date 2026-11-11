@@ -44,7 +44,7 @@ class AgendaController extends Controller
 
         $turnosPorFecha = Turno::whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()])
             ->when($profesionalElegida, fn ($consulta) => $consulta->deProfesional($profesionalElegida))
-            ->with(['clienta:id,nombre,apellido', 'servicio:id,nombre', 'profesional:id,nombre,apellido'])
+            ->with(['clienta:id,nombre,apellido', 'servicio:id,nombre', 'combo:id,nombre', 'profesional:id,nombre,apellido'])
             ->orderBy('hora_inicio')
             ->get()
             ->groupBy(fn (Turno $turno) => $turno->fecha->toDateString())
@@ -69,7 +69,7 @@ class AgendaController extends Controller
             'id' => $turno->id,
             'clienta' => $turno->clienta->only(['nombre', 'apellido']),
             'profesional' => $turno->profesional?->only(['nombre', 'apellido']),
-            'servicio' => $turno->servicio->nombre,
+            'servicio' => $turno->nombreParaMostrar(),
             'hora_inicio' => substr($turno->hora_inicio, 0, 5),
             'hora_fin' => substr($turno->hora_fin, 0, 5),
             'estado' => $turno->estado->value,

@@ -321,6 +321,28 @@ class Turno extends Model
     }
 
     /**
+     * Nombre con el que se muestra el turno: el del combo si es una reserva
+     * de combo (RF-C04), o el del servicio. Un turno de combo guarda en
+     * servicio_id solo un servicio de referencia, así que mostrar ese nombre
+     * confundiría el combo con un servicio suelto.
+     */
+    public function nombreParaMostrar(): string
+    {
+        return $this->combo_id ? $this->combo->nombre : $this->servicio->nombre;
+    }
+
+    /**
+     * Duración que bloquea el turno en la agenda: la fija del combo, o la
+     * total del servicio con sus adicionales.
+     */
+    public function duracionParaMostrar(): int
+    {
+        return $this->combo_id
+            ? $this->combo->duracion_minutos
+            : ($this->duracion_total ?? $this->servicio->duracion_max);
+    }
+
+    /**
      * Relee este turno bajo un lock de fila (SELECT ... FOR UPDATE) y actualiza
      * $this con los datos frescos, para que dos operaciones concurrentes sobre
      * el mismo turno (confirmar, atender, cancelar o reprogramar, ya sea por la

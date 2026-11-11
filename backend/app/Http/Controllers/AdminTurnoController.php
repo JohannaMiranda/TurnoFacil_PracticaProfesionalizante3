@@ -102,8 +102,8 @@ class AdminTurnoController extends Controller
                 'fecha' => $turno->fecha->toDateString(),
                 'hora_inicio' => substr($turno->hora_inicio, 0, 5),
             ],
-            // 'duracion_minutos' expone duracion_max, ver nota en TurnoController.
-            'servicio' => ['id' => $servicio->id, 'nombre' => $servicio->nombre, 'duracion_minutos' => $servicio->duracion_max],
+            // Nombre y duración del turno: los del combo si es una reserva de combo.
+            'servicio' => ['id' => $servicio->id, 'nombre' => $turno->nombreParaMostrar(), 'duracion_minutos' => $turno->duracionParaMostrar()],
             'fecha' => $fecha->toDateString(),
             'horarios' => $turno->horariosLibresParaReprogramar($fecha),
         ]);
