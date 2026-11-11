@@ -1294,3 +1294,97 @@ otra profesional de un combo mixto) y `Admin/ResumenTest` (desglose por
 profesional, combo mixto contado para las dos). Suite completa en verde
 (195 passed, 1008 assertions). `npm run build` sin errores y
 `vendor/bin/pint --dirty` sin hallazgos.
+
+## Temas por estación (sub-rama `sprint6-estilos`, PR #184 a #191)
+
+**Fecha:** 08/11/2026 al 11/11/2026
+**Issues:** #175 a #183
+
+### Contexto
+
+La interfaz usaba colores fijos de Tailwind (`bg-gray-100`, `text-red-600`,
+etc.) repartidos por cada pantalla. Se pidió que la aplicación cambie de
+aspecto según la estación del año, de forma automática, sin perder
+legibilidad. Para ordenar el trabajo se abrió la sub-rama `sprint6-estilos`
+con nueve features, cada una en su rama y su PR.
+
+### Decisiones
+
+- **Colores definidos una sola vez, como tokens semánticos** (#175, PR
+  #184). En `resources/css/app.css`, `@theme static` define la paleta de
+  primavera (`--color-fondo`, `--color-superficie`, `--color-texto`,
+  `--color-texto-suave`, `--color-primario`, `--color-acento`,
+  `--color-peligro`, `--color-exito-*`, `--color-borde`) y cada estación la
+  redefine con `:root[data-estacion='verano' | 'otono' | 'invierno']`. Las
+  páginas usan `bg-fondo`, `text-texto-suave`, `border-borde`, etc.: nombres
+  por función, no por color, así un mismo componente sirve para las cuatro
+  paletas. Otoño e invierno son temas oscuros y declaran `color-scheme: dark`
+  para que los controles nativos del navegador acompañen.
+- **Estación según la fecha del dispositivo, hemisferio sur** (#176, PR
+  #185). Primavera 21/09–20/12, verano 21/12–20/03, otoño 21/03–20/06,
+  invierno 21/06–20/09. No hay selector manual ni se guarda nada (ni
+  `localStorage` ni cookies).
+- **Sin parpadeo al cargar.** La detección es un script inline en el
+  `<head>` (`resources/views/partials/estacion.blade.php`), incluido en
+  `app.blade.php` antes de los estilos: fija `data-estacion` en `<html>`
+  antes de que se dibuje la página. Si la fecha cambia con la página
+  abierta, el script lo revisa cada minuto y al volver a la pestaña, y los
+  colores pasan a la nueva paleta con una transición de 600 ms (clase
+  `.cambiando-estacion`, solo durante el cambio y sin transición si se
+  prefiere movimiento reducido).
+- **`?estacion=` solo en local.** Para probar y mostrar las cuatro
+  estaciones se puede forzar una con `?estacion=invierno`, únicamente con
+  `APP_ENV=local`. Lo decide el servidor al renderizar la plantilla
+  (`app()->isLocal()`), así en producción el parámetro se ignora.
+- **Contraste AA verificado de forma automática** (#177, PR #186).
+  `tests/Unit/ContrasteTemasTest.php` lee las cuatro paletas de `app.css` y
+  calcula el contraste WCAG 2.1 de cada par que la interfaz usa junto: 4,5:1
+  para texto (criterio 1.4.3) y 3:1 para el borde de los controles (1.4.11).
+  Si un color deja de cumplir, se ajusta la paleta, no el umbral.
+- **Migración pantalla por pantalla** (#178 a #181, PR #187 a #190): menú,
+  bienvenida y acceso; pantallas de la clienta; de la administradora; de la
+  profesional y el chat.
+- **Test anti colores fijos** (#181, PR #190).
+  `tests/Unit/SinColoresFijosTest.php` recorre `resources/js` y
+  `app.blade.php` y falla si aparece una utilidad de color de la paleta de
+  Tailwind, indicando archivo, línea y clase. Evita que una pantalla nueva
+  quede con colores que no cambian con la estación o sin contraste en los
+  temas oscuros.
+- **Decoración liviana en la página de inicio** (#182, PR #191). Pétalos,
+  sol, hojas o copos con los colores del tema y baja opacidad, decorativos
+  (`aria-hidden`, sin clics). Una primera versión colgaba el navegador al
+  sacar capturas: Edge headless con `--virtual-time-budget` espera a que la
+  página quede quieta y las animaciones infinitas no terminan nunca. Se
+  corrigió así: se anima solo `transform`, `will-change` solo en las piezas
+  que caen, la mitad de piezas en pantallas de menos de 640 px, pausa con la
+  pestaña oculta (`visibilitychange`) y sin animación con
+  `prefers-reduced-motion`. `tests/Unit/AnimacionesLivianasTest.php` exige
+  que los `@keyframes` animen solo `transform` y `opacity`. Las capturas se
+  sacan con `--force-prefers-reduced-motion`, sin esperar a las animaciones.
+
+### Alternativas descartadas
+
+- **Selector manual de tema guardado en `localStorage` o cookie.** El
+  pedido fue que el tema cambie solo con la fecha. Además, guardar la
+  elección exigiría leerla antes de dibujar la página y resolver qué pasa
+  cuando cambia la estación con una elección vieja guardada.
+- **Detectar la estación en el servidor.** Usaría la fecha y la zona
+  horaria del servidor, no la de quien usa la aplicación, y cambiaría la
+  respuesta según el día, lo que complica las pruebas. La fecha del
+  dispositivo no necesita configuración.
+- **Detectar la estación después de montar Vue.** La página se dibujaría
+  primero con la paleta por defecto y después cambiaría de colores: el
+  parpadeo que se quería evitar.
+- **Variante `dark:` de Tailwind en cada clase.** Solo distingue claro y
+  oscuro; con cuatro paletas habría que repetir cada color en cada
+  componente. Con tokens, una pantalla escribe `bg-superficie` una vez y
+  sirve para las cuatro estaciones.
+- **Revisar el contraste a mano.** Cualquier ajuste de color futuro podría
+  romperlo sin que nadie lo note; el test lo controla en cada corrida de CI.
+
+### Verificación
+
+Suite completa en verde al cierre de la sub-rama (280 passed, 1379
+assertions), con los casos de contraste de las cuatro paletas, el test anti
+colores fijos y el de animaciones livianas. Cada PR incluyó capturas con
+Edge headless de las pantallas tocadas en las cuatro estaciones.

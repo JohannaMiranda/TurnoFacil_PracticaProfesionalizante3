@@ -19,39 +19,39 @@ function submit() {
 
         <form class="flex w-full max-w-sm flex-col gap-4" @submit.prevent="submit">
             <div>
-                <label for="email" class="mb-1 block text-sm text-gray-700">Email</label>
+                <label for="email" class="mb-1 block text-sm text-texto-suave">Email</label>
                 <input
                     id="email"
                     v-model="form.email"
                     type="email"
                     autocomplete="email"
-                    class="w-full rounded border border-gray-300 px-3 py-2"
+                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
                 />
-                <p v-if="form.errors.email" class="mt-1 text-sm text-red-600">{{ form.errors.email }}</p>
+                <p v-if="form.errors.email" class="mt-1 text-sm text-peligro">{{ form.errors.email }}</p>
             </div>
 
             <div>
-                <label for="password" class="mb-1 block text-sm text-gray-700">Contraseña</label>
+                <label for="password" class="mb-1 block text-sm text-texto-suave">Contraseña</label>
                 <input
                     id="password"
                     v-model="form.password"
                     type="password"
                     autocomplete="current-password"
-                    class="w-full rounded border border-gray-300 px-3 py-2"
+                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
                 />
-                <p v-if="form.errors.password" class="mt-1 text-sm text-red-600">{{ form.errors.password }}</p>
+                <p v-if="form.errors.password" class="mt-1 text-sm text-peligro">{{ form.errors.password }}</p>
             </div>
 
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
+                class="rounded bg-primario px-4 py-2 text-primario-texto disabled:opacity-50"
             >
                 Iniciar sesión
             </button>
         </form>
 
-        <p class="text-sm text-gray-600">
+        <p class="text-sm text-texto-suave">
             ¿No tenés cuenta?
             <a href="/registro" class="underline">Crear cuenta</a>
         </p>
