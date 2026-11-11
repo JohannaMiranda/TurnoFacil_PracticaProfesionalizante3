@@ -69,7 +69,7 @@ class HandleInertiaRequests extends Middleware
             'ahora' => $ahora->toIso8601String(),
             'hoy' => $ahora->toDateString(),
             'simulacion' => FechaSimulada::habilitada()
-                ? ['simulando' => FechaSimulada::offset($request) !== null]
+                ? ['simulando' => FechaSimulada::simulando($request)]
                 : null,
         ];
     }

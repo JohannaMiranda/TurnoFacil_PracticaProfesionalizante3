@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 
 const props = defineProps({
     categoria: [String, null],
@@ -22,11 +23,8 @@ function cantidadDeServicios(categoria) {
     return props.servicios.filter((s) => s.categoria === categoria).length;
 }
 
-// No usa toISOString(): convierte a UTC y corre la fecha un día en zonas
-// horarias adelantadas respecto de UTC. Se calcula a partir de los
-// componentes locales de la fecha actual, como en Admin/Agenda/Index.vue.
-const ahora = new Date();
-const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+// Hoy según el servidor (la fecha simulada si hay simulación), nunca new Date().
+const { hoy } = useFechaEfectiva();
 </script>
 
 <template>

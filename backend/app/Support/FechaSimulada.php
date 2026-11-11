@@ -45,6 +45,15 @@ class FechaSimulada
     }
 
     /**
+     * Hay una simulación en curso: el modo está activo y la sesión tiene un
+     * offset. Con el modo apagado, un offset guardado no cuenta.
+     */
+    public static function simulando(Request $request): bool
+    {
+        return self::habilitada() && self::offset($request) !== null;
+    }
+
+    /**
      * Fecha y hora reales de esta petición (sin el offset aplicado).
      */
     public static function fechaReal(Request $request): CarbonImmutable

@@ -124,6 +124,27 @@ class FechaSimuladaTest extends TestCase
         $this->assertNull(session(FechaSimulada::CLAVE_SESION));
     }
 
+    public function test_la_estacion_del_tema_usa_la_fecha_simulada(): void
+    {
+        config(['app.simular_fecha' => true]);
+
+        $this->get('/')->assertSee('var simulada = null;', false);
+
+        // 15/07: invierno en el hemisferio sur, aunque la fecha real sea de primavera.
+        $this->post('/fecha-simulada', ['fecha' => '2026-07-15', 'hora' => '10:00']);
+
+        $this->get('/')->assertSee('var simulada = {"anio":2026,"mes":7,"dia":15};', false);
+    }
+
+    public function test_apagado_la_estacion_usa_la_fecha_del_dispositivo(): void
+    {
+        config(['app.simular_fecha' => false]);
+
+        $this->withSession([FechaSimulada::CLAVE_SESION => -120 * 86400])
+            ->get('/')
+            ->assertSee('var simulada = null;', false);
+    }
+
     public function test_el_reloj_simulado_no_queda_aplicado_despues_de_la_peticion(): void
     {
         config(['app.simular_fecha' => true]);

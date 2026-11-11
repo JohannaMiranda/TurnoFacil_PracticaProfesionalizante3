@@ -51,6 +51,9 @@ const opciones = {
     errorBag: 'fechaSimulada',
     onStart: () => (enviando.value = true),
     onFinish: () => (enviando.value = false),
+    // Recarga completa: el tema por estación se calcula en el <head>
+    // (partials/estacion.blade.php) y solo se recalcula al cargar la página.
+    onSuccess: () => window.location.reload(),
 };
 
 function irAEseDia() {
