@@ -62,7 +62,9 @@ simulación guardada**: no hace falta cerrar sesiones.
   momento elegido.
 - El middleware `AplicarFechaSimulada`, en todas las rutas web, aplica
   `Carbon::setTestNow(ahora real + offset)` en cada petición y corre la
-  petición en la zona horaria `America/Argentina/Buenos_Aires`. Así toda la
+  petición en la zona horaria `America/Argentina/Buenos_Aires` (la misma que
+  usa la aplicación, `APP_TIMEZONE`; el middleware la fija igual por si se
+  configurara otra). Así toda la
   lógica usa la fecha simulada: franjas libres, validación de turnos pasados,
   días solo combos, parejas de combos mixtos, estado de los turnos, mensajes
   del chat y fecha de creación de los turnos. Al terminar la petición restaura
@@ -82,9 +84,6 @@ simulación guardada**: no hace falta cerrar sesiones.
   fecha simulada: después de la presentación conviene volver a sembrar la
   base de datos (`php artisan migrate:fresh --seed`) si se usó una base
   compartida.
-- Mientras dura la simulación, las fechas se guardan en hora argentina; fuera
-  de ella, en UTC (`config/app.php`). Es otra razón para no mezclar datos de
-  la presentación con datos reales.
 
 ## Pruebas
 
