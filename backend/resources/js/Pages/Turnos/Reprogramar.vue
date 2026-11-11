@@ -2,6 +2,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 
 const props = defineProps({
     turno: Object,
@@ -13,11 +14,8 @@ const props = defineProps({
 const page = usePage();
 const exito = computed(() => page.props.flash.exito);
 const horarioElegido = ref(null);
-// No usa toISOString(): convierte a UTC y corre la fecha un día en zonas
-// horarias adelantadas respecto de UTC. Se calcula a partir de los
-// componentes locales de la fecha actual, como en Admin/Agenda/Index.vue.
-const ahora = new Date();
-const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+// Hoy según el servidor (la fecha simulada si hay simulación), nunca new Date().
+const { hoy } = useFechaEfectiva();
 
 const form = useForm({
     fecha: props.fecha,
