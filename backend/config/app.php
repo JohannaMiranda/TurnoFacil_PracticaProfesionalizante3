@@ -69,6 +69,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Fecha y hora simuladas (solo para la presentación)
+    |--------------------------------------------------------------------------
+    |
+    | Con SIMULAR_FECHA=true aparece una barra para elegir una fecha y hora
+    | simuladas, y toda la aplicación pasa a usarlas (ver
+    | App\Support\FechaSimulada). Apagado por defecto. NUNCA activarlo en
+    | producción: cualquier visitante podría mover la fecha de su sesión.
+    | Ver docs/fecha-simulada.md.
+    |
+    */
+
+    'simular_fecha' => (bool) env('SIMULAR_FECHA', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

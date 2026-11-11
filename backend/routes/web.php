@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\ClientaController;
 use App\Http\Controllers\ComboController;
 use App\Http\Controllers\DisponibilidadController;
+use App\Http\Controllers\FechaSimuladaController;
 use App\Http\Controllers\HorarioDisponibleController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\MensajeController;
@@ -19,6 +20,11 @@ use App\Http\Controllers\TurnoController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', InicioController::class)->name('inicio');
+
+// Fecha y hora simuladas, solo para la presentación: responden 404 salvo con
+// SIMULAR_FECHA=true (ver docs/fecha-simulada.md). Disponibles con o sin sesión.
+Route::post('/fecha-simulada', [FechaSimuladaController::class, 'store'])->name('fecha-simulada.store');
+Route::delete('/fecha-simulada', [FechaSimuladaController::class, 'destroy'])->name('fecha-simulada.destroy');
 
 Route::middleware('guest')->group(function () {
     Route::get('/registro', [RegisteredUserController::class, 'create'])->name('registro');
