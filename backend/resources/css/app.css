@@ -112,3 +112,122 @@
         }
     }
 }
+
+/*
+ * Decoración sutil por estación en la página de inicio (Welcome.vue):
+ * pétalos (primavera), sol (verano), hojas (otoño) y copos (invierno).
+ * Solo CSS, con los colores del tema y baja opacidad para no afectar el
+ * contraste del texto. Las piezas son decorativas (aria-hidden) y no
+ * reciben clics.
+ *
+ * Rendimiento: se anima solo transform (nada de filter, blur ni sombras),
+ * will-change va únicamente en las piezas que caen, en pantallas chicas
+ * caen la mitad, con la pestaña oculta las animaciones quedan en pausa
+ * (.pausada, la pone Welcome.vue) y con prefers-reduced-motion no hay
+ * ninguna animación: las piezas quedan quietas en su lugar.
+ */
+@layer components {
+    .decoracion-estacion {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .decoracion-estacion > span {
+        position: absolute;
+        top: -2rem;
+        left: var(--x);
+        width: var(--tam, 0.9rem);
+        height: var(--tam, 0.9rem);
+        opacity: 0.35;
+        will-change: transform;
+        animation: caer-pieza var(--duracion, 14s) linear var(--demora, 0s) infinite;
+    }
+
+    /* Pantallas chicas: menos piezas en movimiento. */
+    @media (max-width: 639px) {
+        .decoracion-estacion > span:nth-child(even) {
+            display: none;
+        }
+    }
+
+    /* Pestaña oculta: todo en pausa hasta que se vuelva a ver. */
+    .decoracion-estacion.pausada > span,
+    .decoracion-estacion.pausada::before {
+        animation-play-state: paused;
+    }
+
+    /* Primavera: pétalos rosados. */
+    [data-estacion='primavera'] .decoracion-estacion > span,
+    :root:not([data-estacion]) .decoracion-estacion > span {
+        background: var(--color-primario);
+        border-radius: 80% 0 80% 0;
+    }
+
+    /* Otoño: hojas color terracota. */
+    [data-estacion='otono'] .decoracion-estacion > span {
+        background: var(--color-acento);
+        border-radius: 0 80% 0 80%;
+        opacity: 0.4;
+    }
+
+    /* Invierno: copos claros. */
+    [data-estacion='invierno'] .decoracion-estacion > span {
+        width: calc(var(--tam, 0.9rem) * 0.55);
+        height: calc(var(--tam, 0.9rem) * 0.55);
+        background: var(--color-texto);
+        border-radius: 50%;
+        opacity: 0.45;
+    }
+
+    /* Verano: no caen piezas; un sol en la esquina que late despacio. */
+    [data-estacion='verano'] .decoracion-estacion > span {
+        display: none;
+    }
+
+    [data-estacion='verano'] .decoracion-estacion::before {
+        content: '';
+        position: absolute;
+        top: -6rem;
+        right: -6rem;
+        width: 18rem;
+        height: 18rem;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--color-primario) 0%, transparent 70%);
+        opacity: 0.3;
+        animation: latir-sol 8s ease-in-out infinite;
+    }
+
+    @keyframes caer-pieza {
+        from {
+            transform: translate3d(0, 0, 0) rotate(0deg);
+        }
+        to {
+            transform: translate3d(3rem, 110vh, 0) rotate(300deg);
+        }
+    }
+
+    @keyframes latir-sol {
+        0%,
+        100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.08);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .decoracion-estacion > span {
+            top: var(--y);
+            will-change: auto;
+            animation: none;
+        }
+
+        [data-estacion='verano'] .decoracion-estacion::before {
+            animation: none;
+        }
+    }
+}
