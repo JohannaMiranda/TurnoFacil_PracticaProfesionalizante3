@@ -97,14 +97,14 @@ function cancelar(turno) {
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Agenda — TurnoFácil</h1>
 
-            <p v-if="exito" class="rounded bg-green-50 px-4 py-2 text-green-800">{{ exito }}</p>
+            <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
 
             <div class="flex w-full max-w-2xl flex-col">
-                <label for="profesional_id" class="mb-1 block text-sm text-gray-700">Profesional</label>
+                <label for="profesional_id" class="mb-1 block text-sm text-texto-suave">Profesional</label>
                 <select
                     id="profesional_id"
                     :value="profesionalId ?? ''"
-                    class="w-full rounded border border-gray-300 px-3 py-2"
+                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
                     @change="cambiarProfesional"
                 >
                     <option value="">Todas</option>
@@ -115,16 +115,16 @@ function cancelar(turno) {
             </div>
 
             <div class="flex w-full max-w-2xl items-center justify-between">
-                <button type="button" class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100" @click="semanaAnterior">
+                <button type="button" class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave" @click="semanaAnterior">
                     ‹ Semana anterior
                 </button>
-                <p class="text-sm text-gray-600">Semana del {{ desde }} al {{ hasta }}</p>
-                <button type="button" class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100" @click="semanaSiguiente">
+                <p class="text-sm text-texto-suave">Semana del {{ desde }} al {{ hasta }}</p>
+                <button type="button" class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave" @click="semanaSiguiente">
                     Semana siguiente ›
                 </button>
             </div>
 
-            <p v-if="fechas.length === 0" class="text-gray-600">No hay turnos en esta semana.</p>
+            <p v-if="fechas.length === 0" class="text-texto-suave">No hay turnos en esta semana.</p>
 
             <div v-else class="flex w-full max-w-2xl flex-col gap-6">
                 <section v-for="fecha in fechas" :key="fecha" class="flex flex-col gap-3">
@@ -134,17 +134,17 @@ function cancelar(turno) {
                         <li
                             v-for="turno in turnosPorFecha[fecha]"
                             :key="turno.id"
-                            class="flex items-center justify-between gap-4 rounded border border-gray-300 px-4 py-3"
+                            class="flex items-center justify-between gap-4 rounded border border-borde bg-superficie px-4 py-3"
                             :class="{ 'opacity-60': turno.estado === 'cancelado' }"
                         >
                             <div :class="{ 'line-through': turno.estado === 'cancelado' }">
                                 <p class="font-medium">
                                     {{ turno.hora_inicio }} {{ turno.clienta.nombre }} {{ turno.clienta.apellido }} · {{ turno.servicio }}
-                                    <span v-if="turno.profesional" class="font-normal text-gray-600">
+                                    <span v-if="turno.profesional" class="font-normal text-texto-suave">
                                         · {{ turno.profesional.nombre }} {{ turno.profesional.apellido }}
                                     </span>
                                 </p>
-                                <p class="text-sm text-gray-600">
+                                <p class="text-sm text-texto-suave">
                                     {{ etiquetasEstado[turno.estado] }}
                                     <span v-if="turno.motivo_cancelacion"> · {{ turno.motivo_cancelacion }}</span>
                                 </p>
@@ -154,7 +154,7 @@ function cancelar(turno) {
                                 <button
                                     v-if="turno.puedeConfirmar"
                                     type="button"
-                                    class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100"
+                                    class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave"
                                     @click="confirmar(turno)"
                                 >
                                     Confirmar
@@ -162,7 +162,7 @@ function cancelar(turno) {
                                 <button
                                     v-if="turno.puedeAtender"
                                     type="button"
-                                    class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100"
+                                    class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave"
                                     @click="atender(turno)"
                                 >
                                     Atender
@@ -170,14 +170,14 @@ function cancelar(turno) {
                                 <Link
                                     v-if="turno.puedeReprogramar"
                                     :href="`/admin/turnos/${turno.id}/reprogramar`"
-                                    class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100"
+                                    class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave"
                                 >
                                     Reprogramar
                                 </Link>
                                 <button
                                     v-if="turno.puedeCancelar"
                                     type="button"
-                                    class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100"
+                                    class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave"
                                     @click="cancelar(turno)"
                                 >
                                     Cancelar

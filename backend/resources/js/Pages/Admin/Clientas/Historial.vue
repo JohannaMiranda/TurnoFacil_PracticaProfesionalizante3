@@ -19,20 +19,20 @@ const etiquetasEstado = {
     <AuthenticatedLayout>
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Historial de {{ clienta.nombre }} {{ clienta.apellido }}</h1>
-            <p class="text-sm text-gray-600">{{ clienta.email }}</p>
+            <p class="text-sm text-texto-suave">{{ clienta.email }}</p>
 
-            <Link href="/admin/clientas" class="text-sm text-gray-600 hover:underline">‹ Volver a clientas</Link>
+            <Link href="/admin/clientas" class="text-sm text-texto-suave hover:underline">‹ Volver a clientas</Link>
 
-            <p v-if="turnos.length === 0" class="text-gray-600">Esta clienta todavía no tiene turnos registrados.</p>
+            <p v-if="turnos.length === 0" class="text-texto-suave">Esta clienta todavía no tiene turnos registrados.</p>
 
             <ul v-else class="flex w-full max-w-2xl flex-col gap-3">
                 <li
                     v-for="turno in turnos"
                     :key="turno.id"
-                    class="flex items-center justify-between gap-4 rounded border border-gray-300 px-4 py-3"
+                    class="flex items-center justify-between gap-4 rounded border border-borde bg-superficie px-4 py-3"
                 >
                     <p class="font-medium">{{ turno.fecha }} {{ turno.hora_inicio }} · {{ turno.servicio }}</p>
-                    <span class="text-sm text-gray-700">{{ etiquetasEstado[turno.estado] }}</span>
+                    <span class="text-sm text-texto-suave">{{ etiquetasEstado[turno.estado] }}</span>
                 </li>
             </ul>
         </div>
