@@ -35,7 +35,7 @@ class ResumenController extends Controller
             : Carbon::today();
 
         $turnos = Turno::whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()])
-            ->with('servicio:id,nombre')
+            ->with(['servicio:id,nombre', 'combo:id,nombre'])
             ->get();
 
         $turnosPorEstado = collect(EstadoTurno::cases())
@@ -43,12 +43,18 @@ class ResumenController extends Controller
                 $estado->value => $turnos->where('estado', $estado)->count(),
             ]);
 
+        // Un turno de combo guarda en servicio_id solo un servicio de
+        // referencia (RF-C04): se agrupa por combo, no por ese servicio. La
+        // clave distingue un combo y un servicio que comparten id.
         $serviciosMasSolicitados = $turnos
-            ->groupBy('servicio_id')
-            ->map(fn (Collection $turnosDelServicio) => [
-                'servicio_id' => $turnosDelServicio->first()->servicio_id,
-                'servicio' => $turnosDelServicio->first()->servicio->nombre,
-                'cantidad' => $turnosDelServicio->count(),
+            ->groupBy(fn (Turno $turno) => $turno->combo_id ? "combo-{$turno->combo_id}" : "servicio-{$turno->servicio_id}")
+            ->map(fn (Collection $turnosDelGrupo, string $clave) => [
+                'clave' => $clave,
+                'servicio_id' => $turnosDelGrupo->first()->combo_id ? null : $turnosDelGrupo->first()->servicio_id,
+                'combo_id' => $turnosDelGrupo->first()->combo_id,
+                'esCombo' => $turnosDelGrupo->first()->combo_id !== null,
+                'servicio' => $turnosDelGrupo->first()->nombreParaMostrar(),
+                'cantidad' => $turnosDelGrupo->count(),
             ])
             ->sortByDesc('cantidad')
             ->values();
