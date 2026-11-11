@@ -1455,3 +1455,66 @@ horario real de los seeders) y `SinFechaDelDispositivoTest`. Se probó además
 contra el servidor local con `SIMULAR_FECHA=true`: simular el lunes 16/11 a las
 10:00 y volver a hoy real, y la barra en la bienvenida y en el acceso con el
 tema de otoño.
+
+## Zona horaria de la aplicación: hora argentina en vez de UTC
+
+**Fecha:** 11/11/2026
+**Rama:** `fix/zona-horaria-argentina`
+
+### Contexto
+
+`config/app.php` tenía `'timezone' => 'UTC'`, el valor por defecto de Laravel.
+Las franjas de atención (`disponibilidades.hora_inicio`/`hora_fin`) y las fechas
+de los turnos están en hora argentina, pero `now()` y `today()` devolvían la
+hora UTC, 3 horas adelantada. Se detectó al implementar la fecha simulada (ver
+la sección anterior), que tuvo que fijar la zona del negocio en cada petición
+para que los escenarios de la presentación dieran bien.
+
+### Problema concreto
+
+- **Horarios pasados:** a las 10:00 en Argentina el sistema leía las 13:00 y
+  ocultaba como "pasados" los inicios de 10:00 a 13:00 del día.
+- **"Hoy":** desde las 21:00 en Argentina, en UTC ya es el día siguiente. La
+  validación `after_or_equal:today` rechazaba consultar o reservar para el día
+  en curso, y la agenda y el resumen arrancaban en el día equivocado.
+- **Fechas guardadas:** `created_at` de turnos y mensajes quedaba en UTC, y la
+  interfaz las mostraba sin convertir: el chat mostraba la hora de cada
+  mensaje 3 horas adelantada.
+
+### Decisión
+
+`'timezone' => env('APP_TIMEZONE', 'America/Argentina/Buenos_Aires')`, con
+`APP_TIMEZONE` en `.env.example`. Todo el código ya usaba `now()`/`today()` y
+fechas sin zona explícita, así que no hizo falta tocar la lógica: alcanza con
+que la zona por defecto sea la del negocio.
+
+- No se agregó conversión en la base de datos: MySQL guarda los `timestamp`
+  tal como los manda Laravel, que ahora los formatea en hora argentina.
+- El middleware de la fecha simulada sigue fijando la misma zona; ahora
+  coincide con la de la aplicación, y queda como resguardo por si alguien
+  configurara otra.
+
+### Alternativas descartadas
+
+- **Mantener UTC y convertir en cada cálculo.** Habría que acordarse de
+  convertir en cada `now()`, `today()` y validación de fecha; un olvido vuelve
+  a producir el error.
+- **Guardar en UTC y mostrar en hora argentina.** Es lo habitual en sistemas
+  con usuarios en varias zonas. TurnoFácil atiende un solo local, y sus franjas
+  y fechas de turno ya son hora local sin zona, así que mezclar las dos
+  convenciones agregaba riesgo sin beneficio.
+
+### Impacto en datos existentes
+
+Los `created_at`/`updated_at` guardados antes de este cambio están en UTC (3
+horas adelantados). En desarrollo se resuelve con `php artisan migrate:fresh
+--seed`. El despliegue en el servidor del docente todavía no se hizo con datos
+reales, así que no hace falta migrar nada.
+
+### Verificación
+
+`tests/Feature/ZonaHorariaTest.php` fija instantes en UTC y verifica cómo se
+leen en Argentina: la zona configurada, los horarios pasados del día (10:00 AR
+= 13:00 UTC), "hoy" a las 22:30 (ya es el día siguiente en UTC) y la fecha
+compartida con el frontend. Tres de los cuatro tests fallaban con `UTC`. Suite
+completa en verde: 307 passed, 1620 assertions.

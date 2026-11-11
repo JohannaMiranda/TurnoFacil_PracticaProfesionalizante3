@@ -102,7 +102,8 @@ class FechaSimuladaEscenariosTest extends TestCase
     /**
      * La hora simulada se lee en hora argentina: el lunes a las 12:30 ya
      * pasaron todos los inicios de la mañana, y la tarde arranca a las 14:00.
-     * Leída en UTC serían las 15:30 y se perderían también los de 14 a 15:30.
+     * Leída en UTC serían las 15:30 y se perderían también los de 14 a 15:30
+     * (ver también ZonaHorariaTest).
      */
     public function test_los_horarios_pasados_se_calculan_con_la_hora_simulada(): void
     {

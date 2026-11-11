@@ -153,6 +153,6 @@ class FechaSimuladaTest extends TestCase
         $this->get('/');
 
         $this->assertSame('2026-11-11T12:00:00-03:00', now()->setTimezone(FechaSimulada::ZONA)->toIso8601String());
-        $this->assertSame('UTC', date_default_timezone_get());
+        $this->assertSame(config('app.timezone'), date_default_timezone_get());
     }
 }
