@@ -36,34 +36,34 @@ function submit() {
 
             <form class="flex w-full max-w-sm flex-col gap-4" @submit.prevent="submit">
                 <div>
-                    <label for="nombre" class="mb-1 block text-sm text-gray-700">Nombre</label>
-                    <input id="nombre" v-model="form.nombre" type="text" class="w-full rounded border border-gray-300 px-3 py-2" />
-                    <p v-if="form.errors.nombre" class="mt-1 text-sm text-red-600">{{ form.errors.nombre }}</p>
+                    <label for="nombre" class="mb-1 block text-sm text-texto-suave">Nombre</label>
+                    <input id="nombre" v-model="form.nombre" type="text" class="w-full rounded border border-borde bg-superficie px-3 py-2" />
+                    <p v-if="form.errors.nombre" class="mt-1 text-sm text-peligro">{{ form.errors.nombre }}</p>
                 </div>
 
                 <div>
-                    <label for="apellido" class="mb-1 block text-sm text-gray-700">Apellido</label>
-                    <input id="apellido" v-model="form.apellido" type="text" class="w-full rounded border border-gray-300 px-3 py-2" />
-                    <p v-if="form.errors.apellido" class="mt-1 text-sm text-red-600">{{ form.errors.apellido }}</p>
+                    <label for="apellido" class="mb-1 block text-sm text-texto-suave">Apellido</label>
+                    <input id="apellido" v-model="form.apellido" type="text" class="w-full rounded border border-borde bg-superficie px-3 py-2" />
+                    <p v-if="form.errors.apellido" class="mt-1 text-sm text-peligro">{{ form.errors.apellido }}</p>
                 </div>
 
                 <div>
-                    <label for="email" class="mb-1 block text-sm text-gray-700">Email</label>
-                    <input id="email" v-model="form.email" type="email" class="w-full rounded border border-gray-300 px-3 py-2" />
-                    <p v-if="form.errors.email" class="mt-1 text-sm text-red-600">{{ form.errors.email }}</p>
+                    <label for="email" class="mb-1 block text-sm text-texto-suave">Email</label>
+                    <input id="email" v-model="form.email" type="email" class="w-full rounded border border-borde bg-superficie px-3 py-2" />
+                    <p v-if="form.errors.email" class="mt-1 text-sm text-peligro">{{ form.errors.email }}</p>
                 </div>
 
                 <fieldset>
-                    <legend class="mb-1 block text-sm text-gray-700">Especialidades</legend>
+                    <legend class="mb-1 block text-sm text-texto-suave">Especialidades</legend>
                     <label v-for="categoria in categorias" :key="categoria.value" class="flex items-center gap-2">
                         <input v-model="form.especialidades" type="checkbox" :value="categoria.value" />
                         {{ categoria.label }}
                     </label>
-                    <p v-if="form.errors.especialidades" class="mt-1 text-sm text-red-600">{{ form.errors.especialidades }}</p>
+                    <p v-if="form.errors.especialidades" class="mt-1 text-sm text-peligro">{{ form.errors.especialidades }}</p>
                 </fieldset>
 
                 <fieldset v-for="categoria in categorias" :key="categoria.value">
-                    <legend class="mb-1 block text-sm text-gray-700">Servicios que ofrece — {{ categoria.label }}</legend>
+                    <legend class="mb-1 block text-sm text-texto-suave">Servicios que ofrece — {{ categoria.label }}</legend>
                     <label
                         v-for="servicio in serviciosDeCategoria(categoria.value)"
                         :key="servicio.id"
@@ -77,7 +77,7 @@ function submit() {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
+                    class="rounded bg-primario px-4 py-2 text-primario-texto disabled:opacity-50"
                 >
                     Guardar cambios
                 </button>
