@@ -2,6 +2,8 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../../Components/Tarjeta.vue';
+import Boton from '../../../Components/Boton.vue';
 
 const props = defineProps({
     desde: String,
@@ -115,13 +117,13 @@ function cancelar(turno) {
             </div>
 
             <div class="flex w-full max-w-2xl items-center justify-between">
-                <button type="button" class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave" @click="semanaAnterior">
+                <Boton type="button" variante="secundario" @click="semanaAnterior">
                     ‹ Semana anterior
-                </button>
+                </Boton>
                 <p class="text-sm text-texto-suave">Semana del {{ desde }} al {{ hasta }}</p>
-                <button type="button" class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave" @click="semanaSiguiente">
+                <Boton type="button" variante="secundario" @click="semanaSiguiente">
                     Semana siguiente ›
-                </button>
+                </Boton>
             </div>
 
             <p v-if="fechas.length === 0" class="text-texto-suave">No hay turnos en esta semana.</p>
@@ -131,10 +133,12 @@ function cancelar(turno) {
                     <h2 class="font-medium">{{ formatearFecha(fecha) }}</h2>
 
                     <ul class="flex flex-col gap-3">
-                        <li
+                        <Tarjeta
+                            como="li"
+                            sin-padding
                             v-for="turno in turnosPorFecha[fecha]"
                             :key="turno.id"
-                            class="flex items-center justify-between gap-4 rounded border border-borde bg-superficie px-4 py-3"
+                            class="flex items-center justify-between gap-4 px-4 py-3"
                             :class="{ 'opacity-60': turno.estado === 'cancelado' }"
                         >
                             <div :class="{ 'line-through': turno.estado === 'cancelado' }">
@@ -151,22 +155,22 @@ function cancelar(turno) {
                             </div>
 
                             <div class="flex items-center gap-2">
-                                <button
+                                <Boton
                                     v-if="turno.puedeConfirmar"
                                     type="button"
-                                    class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave"
+                                    variante="secundario"
                                     @click="confirmar(turno)"
                                 >
                                     Confirmar
-                                </button>
-                                <button
+                                </Boton>
+                                <Boton
                                     v-if="turno.puedeAtender"
                                     type="button"
-                                    class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave"
+                                    variante="secundario"
                                     @click="atender(turno)"
                                 >
                                     Atender
-                                </button>
+                                </Boton>
                                 <Link
                                     v-if="turno.puedeReprogramar"
                                     :href="`/admin/turnos/${turno.id}/reprogramar`"
@@ -174,16 +178,16 @@ function cancelar(turno) {
                                 >
                                     Reprogramar
                                 </Link>
-                                <button
+                                <Boton
                                     v-if="turno.puedeCancelar"
                                     type="button"
-                                    class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave"
+                                    variante="secundario"
                                     @click="cancelar(turno)"
                                 >
                                     Cancelar
-                                </button>
+                                </Boton>
                             </div>
-                        </li>
+                        </Tarjeta>
                     </ul>
                 </section>
             </div>

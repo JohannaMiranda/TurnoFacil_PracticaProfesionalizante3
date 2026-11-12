@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../../Components/Tarjeta.vue';
 
 defineProps({
     clientas: Array,
@@ -15,10 +16,12 @@ defineProps({
             <p v-if="clientas.length === 0" class="text-texto-suave">Todavía no hay clientas registradas.</p>
 
             <ul v-else class="flex w-full max-w-2xl flex-col gap-3">
-                <li
+                <Tarjeta
+                    como="li"
+                    sin-padding
                     v-for="clienta in clientas"
                     :key="clienta.id"
-                    class="flex items-center justify-between gap-4 rounded border border-borde bg-superficie px-4 py-3"
+                    class="flex items-center justify-between gap-4 px-4 py-3"
                 >
                     <div>
                         <p class="font-medium">{{ clienta.nombre }} {{ clienta.apellido }}</p>
@@ -31,7 +34,7 @@ defineProps({
                     >
                         Ver historial
                     </Link>
-                </li>
+                </Tarjeta>
             </ul>
         </div>
     </AuthenticatedLayout>

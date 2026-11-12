@@ -2,6 +2,8 @@
 import { partesDeFecha, useFechaEfectiva } from '../Composables/useFechaEfectiva';
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import Boton from './Boton.vue';
+import Input from './Input.vue';
 
 // Barra de fecha y hora simuladas, solo para la presentación: aparece en
 // todas las páginas únicamente con SIMULAR_FECHA=true (props.fecha.simulacion
@@ -88,25 +90,17 @@ function volverAHoyReal() {
         </div>
 
         <form v-if="!colapsada" class="mt-3 flex flex-wrap items-end gap-2" @submit.prevent="irAEseDia">
-            <label class="flex flex-col gap-1">
-                <span class="text-xs text-texto-suave">Fecha</span>
-                <input v-model="fecha" type="date" required class="rounded border border-borde bg-superficie px-2 py-1" />
-            </label>
-            <label class="flex flex-col gap-1">
-                <span class="text-xs text-texto-suave">Hora</span>
-                <input v-model="hora" type="time" required class="rounded border border-borde bg-superficie px-2 py-1" />
-            </label>
-            <button type="submit" :disabled="enviando" class="rounded bg-primario px-3 py-1 text-primario-texto disabled:opacity-60">
-                Ir a ese día
-            </button>
-            <button
+            <Input id="fecha-simulada" v-model="fecha" label="Fecha" type="date" required />
+            <Input id="hora-simulada" v-model="hora" label="Hora" type="time" required />
+            <Boton type="submit" :disabled="enviando">Ir a ese día</Boton>
+            <Boton
                 type="button"
+                variante="secundario"
                 :disabled="enviando || !simulacion.simulando"
-                class="rounded border border-borde px-3 py-1 hover:bg-superficie-suave disabled:opacity-60"
                 @click="volverAHoyReal"
             >
                 Volver a hoy real
-            </button>
+            </Boton>
             <p v-if="errores.fecha || errores.hora" class="w-full text-peligro" role="alert">
                 {{ errores.fecha || errores.hora }}
             </p>
