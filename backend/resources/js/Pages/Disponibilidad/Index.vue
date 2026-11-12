@@ -3,6 +3,8 @@ import { router, useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
+import Boton from '../../Components/Boton.vue';
+import Input from '../../Components/Input.vue';
 
 const props = defineProps({
     profesionales: Array,
@@ -119,26 +121,22 @@ function eliminar(franja) {
                 </div>
 
                 <div class="flex gap-4">
-                    <div class="flex-1">
-                        <label for="hora_inicio" class="mb-1 block text-sm text-texto-suave">Desde</label>
-                        <input
-                            id="hora_inicio"
-                            v-model="form.hora_inicio"
-                            type="time"
-                            class="w-full rounded border border-borde bg-superficie px-3 py-2"
-                        />
-                        <p v-if="form.errors.hora_inicio" class="mt-1 text-sm text-peligro">{{ form.errors.hora_inicio }}</p>
-                    </div>
-                    <div class="flex-1">
-                        <label for="hora_fin" class="mb-1 block text-sm text-texto-suave">Hasta</label>
-                        <input
-                            id="hora_fin"
-                            v-model="form.hora_fin"
-                            type="time"
-                            class="w-full rounded border border-borde bg-superficie px-3 py-2"
-                        />
-                        <p v-if="form.errors.hora_fin" class="mt-1 text-sm text-peligro">{{ form.errors.hora_fin }}</p>
-                    </div>
+                    <Input
+                        class="flex-1"
+                        id="hora_inicio"
+                        label="Desde"
+                        v-model="form.hora_inicio"
+                        type="time"
+                        :error="form.errors.hora_inicio"
+                    />
+                    <Input
+                        class="flex-1"
+                        id="hora_fin"
+                        label="Hasta"
+                        v-model="form.hora_fin"
+                        type="time"
+                        :error="form.errors.hora_fin"
+                    />
                 </div>
 
                 <label class="flex items-center gap-2">
@@ -151,13 +149,12 @@ function eliminar(franja) {
                     Solo combos (no se reservan servicios sueltos)
                 </label>
 
-                <button
+                <Boton
                     type="submit"
                     :disabled="form.processing"
-                    class="rounded bg-primario px-4 py-2 text-primario-texto disabled:opacity-50"
                 >
                     Agregar franja
-                </button>
+                </Boton>
             </form>
 
             <section v-for="profesional in profesionales" :key="profesional.id" class="flex w-full max-w-md flex-col gap-3">

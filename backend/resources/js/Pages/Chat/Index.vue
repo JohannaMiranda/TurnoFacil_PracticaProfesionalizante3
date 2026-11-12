@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
+import Boton from '../../Components/Boton.vue';
 
 defineProps({
     mensajes: Array,
@@ -50,13 +51,13 @@ function enviar() {
                 ></textarea>
                 <p v-if="form.errors.texto" class="text-sm text-peligro">{{ form.errors.texto }}</p>
 
-                <button
+                <Boton
                     type="submit"
                     :disabled="form.processing"
-                    class="self-end rounded bg-primario px-4 py-2 text-primario-texto disabled:opacity-50"
+                    class="self-end"
                 >
                     Enviar
-                </button>
+                </Boton>
             </form>
         </div>
     </AuthenticatedLayout>
