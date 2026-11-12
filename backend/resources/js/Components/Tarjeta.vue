@@ -6,14 +6,27 @@ defineProps({
         type: Boolean,
         default: false,
     },
+    // Elemento HTML a renderizar (div, li, article, a...).
+    como: {
+        type: String,
+        default: 'div',
+    },
+    sinPadding: {
+        type: Boolean,
+        default: false,
+    },
 });
 </script>
 
 <template>
-    <div
-        class="rounded-tarjeta border border-borde bg-superficie p-4 shadow-tarjeta"
-        :class="interactiva ? 'transition-shadow duration-150 hover:shadow-tarjeta-hover' : ''"
+    <component
+        :is="como"
+        class="rounded-tarjeta border border-borde bg-superficie shadow-tarjeta"
+        :class="[
+            sinPadding ? '' : 'p-4',
+            interactiva ? 'transition-shadow duration-150 hover:shadow-tarjeta-hover' : '',
+        ]"
     >
         <slot />
-    </div>
+    </component>
 </template>

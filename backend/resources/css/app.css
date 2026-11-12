@@ -52,15 +52,6 @@
     --shadow-tarjeta-hover: 0 2px 4px rgb(0 0 0 / 0.08), 0 4px 8px rgb(0 0 0 / 0.12);
 }
 
-/*
- * Duración de las transiciones de hover/foco en los componentes base. No es
- * un namespace de Tailwind (no genera utilidad), así que no necesita vivir
- * en @theme ni redefinirse por estación.
- */
-:root {
-    --transicion-control: 150ms ease-in-out;
-}
-
 /* Verano: coral, turquesa y amarillo sol sobre fondo claro cálido. */
 :root[data-estacion='verano'] {
     --color-fondo: #fff5e8;
