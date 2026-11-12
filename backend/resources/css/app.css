@@ -35,6 +35,30 @@
     --color-peligro-texto: #ffffff;
     --color-exito-fondo: #ddf3ea;
     --color-exito-texto: #1d5a44;
+
+    /*
+     * Tokens estructurales (observaciones de la demo del 11/11: estética
+     * más profesional, moderna y liviana). No son de color, así que no
+     * varían por estación ni los toca ContrasteTemasTest: una tarjeta se ve
+     * igual de "moderna" en cualquier paleta. Los prefijos "radius" y
+     * "shadow" son namespaces de Tailwind v4: generan las utilidades
+     * rounded-tarjeta y shadow-tarjeta. Se usan en los componentes base
+     * (Boton, Tarjeta, Input) en vez de que cada pantalla repita sus propios
+     * valores a mano.
+     */
+    --radius-control: 0.5rem;
+    --radius-tarjeta: 0.75rem;
+    --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 3px rgb(0 0 0 / 0.1);
+    --shadow-tarjeta-hover: 0 2px 4px rgb(0 0 0 / 0.08), 0 4px 8px rgb(0 0 0 / 0.12);
+}
+
+/*
+ * Duración de las transiciones de hover/foco en los componentes base. No es
+ * un namespace de Tailwind (no genera utilidad), así que no necesita vivir
+ * en @theme ni redefinirse por estación.
+ */
+:root {
+    --transicion-control: 150ms ease-in-out;
 }
 
 /* Verano: coral, turquesa y amarillo sol sobre fondo claro cálido. */
