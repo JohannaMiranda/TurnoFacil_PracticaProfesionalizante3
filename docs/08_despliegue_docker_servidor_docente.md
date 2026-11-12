@@ -184,8 +184,8 @@ Notas sobre esta estructura de referencia:
    `docker compose exec app php artisan migrate --force`), sin afectar el volumen de
    datos ya persistido.
 
-El detalle paso a paso, reproducible desde cero, se documentará en
-`docs/instalacion.md` (pendiente), que además debe cumplir RNF-09
+El detalle paso a paso, reproducible desde cero, está en
+`docs/instalacion.md` (sección 6), que además debe cumplir RNF-09
 (`requerimientos.md`): instalación reproducible en un entorno limpio en ≤ 15
 minutos.
 
@@ -211,5 +211,5 @@ minutos.
 - Probar el despliegue efectivo en el servidor real del docente, publicado en
   el puerto 8084 con el usuario `miranda` (la validación de arriba fue local,
   en la máquina de desarrollo).
-- Redactar `docs/instalacion.md` con el procedimiento reproducible completo (entorno
-  local con SQLite y despliegue en el servidor con MySQL + Docker).
+- ~~Redactar `docs/instalacion.md`~~: la sección 6 de [`instalacion.md`](./instalacion.md)
+  tiene el procedimiento paso a paso del despliegue en el servidor (MySQL + Docker).

@@ -21,6 +21,11 @@ services:
       DB_DATABASE: ${DB_DATABASE:-turnofacil}
       DB_USERNAME: ${DB_USERNAME:-turnofacil}
       DB_PASSWORD: ${DB_PASSWORD}
+      # Cuenta de la administradora: la lee AdministradoraSeeder (migrate --seed).
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # Solo para la presentacion; en produccion debe quedar en false.
+      SIMULAR_FECHA: ${SIMULAR_FECHA:-false}
     depends_on:
       - db
     networks:

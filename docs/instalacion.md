@@ -116,22 +116,46 @@ acceso por SSH con el usuario `miranda`, publicación exclusiva en el puerto
 `8084`, contenedor Docker exclusivo del proyecto, y `DB_CONNECTION=mysql`
 contra el contenedor `db` (en lugar de `sqlite`).
 
-A alto nivel, una vez que el `Dockerfile` y el `docker-compose.yml` reales
-existan (planificados para el Sprint 6 en
-[`backlog-y-planificacion.md`](./backlog-y-planificacion.md)):
+El `Dockerfile` y el `docker-compose.yml` de la raíz del repositorio ya están
+implementados (Sprint 6). Procedimiento en el servidor:
 
 ```bash
-ssh miranda@<host-del-servidor> -p 8084
-git pull
+# 1. Conectarse por SSH con el usuario asignado (host y puerto de SSH, según
+#    lo indicado por el docente)
+ssh miranda@<host-del-servidor>
+
+# 2. Obtener el código
+git clone <url-del-repositorio> && cd TurnoFacil_PracticaProfesionalizante3
+#    (si ya está clonado: git pull)
+
+# 3. Crear el .env de la raíz (junto a docker-compose.yml) y completarlo
+cp .env.example .env
+#    - APP_URL: http://<host-del-servidor>:8084
+#    - DB_PASSWORD y DB_ROOT_PASSWORD: contraseñas de MySQL
+#    - ADMIN_EMAIL y ADMIN_PASSWORD: cuenta de la administradora (email real)
+#    - SIMULAR_FECHA: false, salvo durante la presentación
+
+# 4. Generar APP_KEY y pegarla en el .env
+docker compose run --rm app php artisan key:generate --show
+
+# 5. Construir y levantar los contenedores (app y db)
 docker compose build
 docker compose up -d
-docker compose exec app php artisan migrate --force
+
+# 6. Migrar y sembrar los datos iniciales (la primera vez)
+docker compose exec app php artisan migrate --force --seed
 ```
 
-Este documento se completará con los comandos exactos (y cualquier ajuste
-necesario) una vez implementados esos archivos; el detalle de su estructura
-prevista ya está documentado en `08_despliegue_docker_servidor_docente.md`,
-secciones 3 y 4.
+En los redeploys siguientes alcanza con `git pull`, `docker compose build`,
+`docker compose up -d` y `docker compose exec app php artisan migrate --force`
+(sin `--seed`, para no volver a sembrar datos ya cargados).
+
+Verificación: `docker compose ps` debe mostrar `turnofacil_app` y
+`turnofacil_db` en ejecución, y `http://<host-del-servidor>:8084` debe cargar
+la página de inicio. Si algo falla, `docker compose logs app` muestra el error.
+
+Detalle de la estructura de los contenedores, la cuota de espacio (2 GB por
+alumno) y las decisiones tomadas: `08_despliegue_docker_servidor_docente.md`.
 
 ## 7. Problemas comunes
 
