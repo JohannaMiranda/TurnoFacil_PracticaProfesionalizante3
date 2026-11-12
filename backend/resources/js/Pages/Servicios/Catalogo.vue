@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../Components/Tarjeta.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 
 const props = defineProps({
@@ -59,10 +60,12 @@ const { hoy } = useFechaEfectiva();
                 </p>
 
                 <ul v-else class="flex w-full max-w-md flex-col gap-3">
-                    <li
+                    <Tarjeta
+                        como="li"
+                        sin-padding
                         v-for="servicio in serviciosDeCategoria"
                         :key="servicio.id"
-                        class="flex items-center justify-between rounded border border-borde bg-superficie px-4 py-3"
+                        class="flex items-center justify-between px-4 py-3"
                     >
                         <div>
                             <p class="font-medium">{{ servicio.nombre }}</p>
@@ -77,16 +80,18 @@ const { hoy } = useFechaEfectiva();
                                 Elegir
                             </a>
                         </div>
-                    </li>
+                    </Tarjeta>
                 </ul>
 
                 <h3 v-if="combosDeCategoria.length > 0" class="text-lg font-semibold">Combos</h3>
 
                 <ul v-if="combosDeCategoria.length > 0" class="flex w-full max-w-md flex-col gap-3">
-                    <li
+                    <Tarjeta
+                        como="li"
+                        sin-padding
                         v-for="combo in combosDeCategoria"
                         :key="combo.id"
-                        class="flex items-center justify-between rounded border border-borde bg-superficie px-4 py-3"
+                        class="flex items-center justify-between px-4 py-3"
                     >
                         <div>
                             <p class="font-medium">{{ combo.nombre }}</p>
@@ -101,7 +106,7 @@ const { hoy } = useFechaEfectiva();
                                 Elegir
                             </a>
                         </div>
-                    </li>
+                    </Tarjeta>
                 </ul>
             </template>
         </div>

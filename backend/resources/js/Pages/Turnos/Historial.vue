@@ -2,6 +2,8 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../Components/Tarjeta.vue';
+import Boton from '../../Components/Boton.vue';
 
 defineProps({
     turnos: Array,
@@ -34,10 +36,12 @@ function cancelar(turno) {
             <p v-if="turnos.length === 0" class="text-texto-suave">Todavía no hay turnos registrados.</p>
 
             <ul v-else class="flex w-full max-w-2xl flex-col gap-3">
-                <li
+                <Tarjeta
+                    como="li"
+                    sin-padding
                     v-for="turno in turnos"
                     :key="turno.id"
-                    class="flex items-center justify-between gap-4 rounded border border-borde bg-superficie px-4 py-3"
+                    class="flex items-center justify-between gap-4 px-4 py-3"
                 >
                     <div>
                         <p class="font-medium">{{ turno.servicio }}</p>
@@ -56,16 +60,16 @@ function cancelar(turno) {
                         >
                             Reprogramar
                         </Link>
-                        <button
+                        <Boton
                             v-if="turno.puedeCancelar"
                             type="button"
-                            class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave"
+                            variante="secundario"
                             @click="cancelar(turno)"
                         >
                             Cancelar
-                        </button>
+                        </Boton>
                     </div>
-                </li>
+                </Tarjeta>
             </ul>
         </div>
     </AuthenticatedLayout>

@@ -2,6 +2,8 @@
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Boton from '../../Components/Boton.vue';
+import Input from '../../Components/Input.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 
 const props = defineProps({
@@ -50,17 +52,15 @@ function confirmarReprogramacion() {
 
             <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
 
-            <div class="flex w-full max-w-md flex-col">
-                <label for="fecha" class="mb-1 block text-sm text-texto-suave">Nueva fecha</label>
-                <input
-                    id="fecha"
-                    :value="fecha"
-                    :min="hoy"
-                    type="date"
-                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
-                    @change="cambiarFecha"
-                />
-            </div>
+            <Input
+                class="w-full max-w-md"
+                id="fecha"
+                label="Nueva fecha"
+                :model-value="fecha"
+                :min="hoy"
+                type="date"
+                @change="cambiarFecha"
+            />
 
             <p v-if="horarios.length === 0" class="text-texto-suave">
                 No hay horarios libres para esta fecha.
@@ -68,28 +68,27 @@ function confirmarReprogramacion() {
 
             <ul v-else class="grid w-full max-w-md grid-cols-3 gap-3">
                 <li v-for="horario in horarios" :key="horario">
-                    <button
+                    <Boton
                         type="button"
-                        class="w-full rounded border px-3 py-2 text-center"
-                        :class="horarioElegido === horario ? 'border-primario bg-primario text-primario-texto' : 'border-borde'"
+                        class="w-full"
+                        :variante="horarioElegido === horario ? 'primario' : 'secundario'"
                         @click="elegir(horario)"
                     >
                         {{ horario }}
-                    </button>
+                    </Boton>
                 </li>
             </ul>
 
             <p v-if="form.errors.hora_inicio" class="text-sm text-peligro">{{ form.errors.hora_inicio }}</p>
 
-            <button
+            <Boton
                 v-if="horarioElegido"
                 type="button"
-                class="rounded bg-primario px-4 py-2 text-primario-texto disabled:opacity-50"
                 :disabled="form.processing"
                 @click="confirmarReprogramacion"
             >
                 Confirmar nuevo horario de las {{ horarioElegido }} hs
-            </button>
+            </Boton>
 
             <Link href="/mis-turnos" class="text-sm text-texto-suave underline">Volver a mis turnos</Link>
         </div>

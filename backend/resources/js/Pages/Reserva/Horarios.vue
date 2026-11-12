@@ -2,6 +2,8 @@
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Boton from '../../Components/Boton.vue';
+import Input from '../../Components/Input.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 
 const props = defineProps({
@@ -102,17 +104,15 @@ function confirmarReserva() {
                 <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-peligro">{{ form.errors.profesional_id }}</p>
             </div>
 
-            <div class="flex w-full max-w-md flex-col">
-                <label for="fecha" class="mb-1 block text-sm text-texto-suave">Fecha</label>
-                <input
-                    id="fecha"
-                    :value="fecha"
-                    :min="hoy"
-                    type="date"
-                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
-                    @change="cambiarFecha"
-                />
-            </div>
+            <Input
+                class="w-full max-w-md"
+                id="fecha"
+                label="Fecha"
+                :model-value="fecha"
+                :min="hoy"
+                type="date"
+                @change="cambiarFecha"
+            />
 
             <fieldset v-if="adicionalesDisponibles.length > 0" class="w-full max-w-md">
                 <legend class="mb-1 block text-sm text-texto-suave">Adicionales</legend>
@@ -127,16 +127,15 @@ function confirmarReserva() {
                     <input v-model="form.a_domicilio" type="checkbox" />
                     A domicilio
                 </label>
-                <div v-if="form.a_domicilio" class="mt-2">
-                    <label for="direccion" class="mb-1 block text-sm text-texto-suave">Dirección</label>
-                    <input
-                        id="direccion"
-                        v-model="form.direccion"
-                        type="text"
-                        class="w-full rounded border border-borde bg-superficie px-3 py-2"
-                    />
-                    <p v-if="form.errors.direccion" class="mt-1 text-sm text-peligro">{{ form.errors.direccion }}</p>
-                </div>
+                <Input
+                    v-if="form.a_domicilio"
+                    class="mt-2"
+                    id="direccion"
+                    label="Dirección"
+                    v-model="form.direccion"
+                    type="text"
+                    :error="form.errors.direccion"
+                />
             </div>
 
             <div class="w-full max-w-md">
@@ -156,28 +155,27 @@ function confirmarReserva() {
 
             <ul v-else class="grid w-full max-w-md grid-cols-3 gap-3">
                 <li v-for="horario in horarios" :key="horario">
-                    <button
+                    <Boton
                         type="button"
-                        class="w-full rounded border px-3 py-2 text-center"
-                        :class="horarioElegido === horario ? 'border-primario bg-primario text-primario-texto' : 'border-borde'"
+                        class="w-full"
+                        :variante="horarioElegido === horario ? 'primario' : 'secundario'"
                         @click="elegir(horario)"
                     >
                         {{ horario }}
-                    </button>
+                    </Boton>
                 </li>
             </ul>
 
             <p v-if="form.errors.hora_inicio" class="text-sm text-peligro">{{ form.errors.hora_inicio }}</p>
 
-            <button
+            <Boton
                 v-if="horarioElegido"
                 type="button"
-                class="rounded bg-primario px-4 py-2 text-primario-texto disabled:opacity-50"
                 :disabled="form.processing"
                 @click="confirmarReserva"
             >
                 Confirmar reserva de las {{ horarioElegido }} hs
-            </button>
+            </Boton>
         </div>
     </AuthenticatedLayout>
 </template>

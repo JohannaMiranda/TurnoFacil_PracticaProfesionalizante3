@@ -1,6 +1,7 @@
 <script setup>
 import { router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
+import Input from '../../../Components/Input.vue';
 
 const props = defineProps({
     desde: String,
@@ -31,15 +32,9 @@ function cambiarRango(event) {
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Resumen de actividad — TurnoFácil</h1>
 
-            <form class="flex items-center gap-3 text-sm">
-                <label>
-                    Desde
-                    <input name="desde" type="date" :value="desde" class="rounded border border-borde bg-superficie px-2 py-1" @change="cambiarRango" />
-                </label>
-                <label>
-                    Hasta
-                    <input name="hasta" type="date" :value="hasta" class="rounded border border-borde bg-superficie px-2 py-1" @change="cambiarRango" />
-                </label>
+            <form class="flex items-end gap-3 text-sm">
+                <Input id="desde" label="Desde" name="desde" type="date" :model-value="desde" @change="cambiarRango" />
+                <Input id="hasta" label="Hasta" name="hasta" type="date" :model-value="hasta" @change="cambiarRango" />
             </form>
 
             <div class="flex w-full max-w-2xl flex-col gap-6">

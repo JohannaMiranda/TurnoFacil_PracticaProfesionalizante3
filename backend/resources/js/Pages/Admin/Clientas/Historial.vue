@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../../Components/Tarjeta.vue';
 
 defineProps({
     clienta: Object,
@@ -26,14 +27,16 @@ const etiquetasEstado = {
             <p v-if="turnos.length === 0" class="text-texto-suave">Esta clienta todavía no tiene turnos registrados.</p>
 
             <ul v-else class="flex w-full max-w-2xl flex-col gap-3">
-                <li
+                <Tarjeta
+                    como="li"
+                    sin-padding
                     v-for="turno in turnos"
                     :key="turno.id"
-                    class="flex items-center justify-between gap-4 rounded border border-borde bg-superficie px-4 py-3"
+                    class="flex items-center justify-between gap-4 px-4 py-3"
                 >
                     <p class="font-medium">{{ turno.fecha }} {{ turno.hora_inicio }} · {{ turno.servicio }}</p>
                     <span class="text-sm text-texto-suave">{{ etiquetasEstado[turno.estado] }}</span>
-                </li>
+                </Tarjeta>
             </ul>
         </div>
     </AuthenticatedLayout>

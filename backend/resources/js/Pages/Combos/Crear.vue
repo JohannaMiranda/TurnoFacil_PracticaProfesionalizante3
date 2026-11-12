@@ -2,6 +2,8 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Boton from '../../Components/Boton.vue';
+import Input from '../../Components/Input.vue';
 
 const props = defineProps({
     servicios: Array,
@@ -39,11 +41,13 @@ function submit() {
             <h1 class="text-2xl font-semibold">Nuevo combo — TurnoFácil</h1>
 
             <form class="flex w-full max-w-sm flex-col gap-4" @submit.prevent="submit">
-                <div>
-                    <label for="nombre" class="mb-1 block text-sm text-texto-suave">Nombre</label>
-                    <input id="nombre" v-model="form.nombre" type="text" class="w-full rounded border border-borde bg-superficie px-3 py-2" />
-                    <p v-if="form.errors.nombre" class="mt-1 text-sm text-peligro">{{ form.errors.nombre }}</p>
-                </div>
+                <Input
+                    id="nombre"
+                    label="Nombre"
+                    v-model="form.nombre"
+                    type="text"
+                    :error="form.errors.nombre"
+                />
 
                 <fieldset v-for="categoria in categorias" :key="categoria.value">
                     <legend class="mb-1 block text-sm text-texto-suave">{{ categoria.label }}</legend>
@@ -62,13 +66,7 @@ function submit() {
                     Precio estimado (suma menos 20 %): ${{ precioEstimado }} · Duración fija: 120 min
                 </p>
 
-                <button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="rounded bg-primario px-4 py-2 text-primario-texto disabled:opacity-50"
-                >
-                    Guardar combo
-                </button>
+                <Boton type="submit" :disabled="form.processing">Guardar combo</Boton>
             </form>
         </div>
     </AuthenticatedLayout>
