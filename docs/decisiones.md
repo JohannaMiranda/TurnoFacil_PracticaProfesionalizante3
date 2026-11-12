@@ -1294,3 +1294,227 @@ otra profesional de un combo mixto) y `Admin/ResumenTest` (desglose por
 profesional, combo mixto contado para las dos). Suite completa en verde
 (195 passed, 1008 assertions). `npm run build` sin errores y
 `vendor/bin/pint --dirty` sin hallazgos.
+
+## Temas por estación (sub-rama `sprint6-estilos`, PR #184 a #191)
+
+**Fecha:** 08/11/2026 al 11/11/2026
+**Issues:** #175 a #183
+
+### Contexto
+
+La interfaz usaba colores fijos de Tailwind (`bg-gray-100`, `text-red-600`,
+etc.) repartidos por cada pantalla. Se pidió que la aplicación cambie de
+aspecto según la estación del año, de forma automática, sin perder
+legibilidad. Para ordenar el trabajo se abrió la sub-rama `sprint6-estilos`
+con nueve features, cada una en su rama y su PR.
+
+### Decisiones
+
+- **Colores definidos una sola vez, como tokens semánticos** (#175, PR
+  #184). En `resources/css/app.css`, `@theme static` define la paleta de
+  primavera (`--color-fondo`, `--color-superficie`, `--color-texto`,
+  `--color-texto-suave`, `--color-primario`, `--color-acento`,
+  `--color-peligro`, `--color-exito-*`, `--color-borde`) y cada estación la
+  redefine con `:root[data-estacion='verano' | 'otono' | 'invierno']`. Las
+  páginas usan `bg-fondo`, `text-texto-suave`, `border-borde`, etc.: nombres
+  por función, no por color, así un mismo componente sirve para las cuatro
+  paletas. Otoño e invierno son temas oscuros y declaran `color-scheme: dark`
+  para que los controles nativos del navegador acompañen.
+- **Estación según la fecha del dispositivo, hemisferio sur** (#176, PR
+  #185). Primavera 21/09–20/12, verano 21/12–20/03, otoño 21/03–20/06,
+  invierno 21/06–20/09. No hay selector manual ni se guarda nada (ni
+  `localStorage` ni cookies).
+- **Sin parpadeo al cargar.** La detección es un script inline en el
+  `<head>` (`resources/views/partials/estacion.blade.php`), incluido en
+  `app.blade.php` antes de los estilos: fija `data-estacion` en `<html>`
+  antes de que se dibuje la página. Si la fecha cambia con la página
+  abierta, el script lo revisa cada minuto y al volver a la pestaña, y los
+  colores pasan a la nueva paleta con una transición de 600 ms (clase
+  `.cambiando-estacion`, solo durante el cambio y sin transición si se
+  prefiere movimiento reducido).
+- **`?estacion=` solo en local.** Para probar y mostrar las cuatro
+  estaciones se puede forzar una con `?estacion=invierno`, únicamente con
+  `APP_ENV=local`. Lo decide el servidor al renderizar la plantilla
+  (`app()->isLocal()`), así en producción el parámetro se ignora.
+- **Contraste AA verificado de forma automática** (#177, PR #186).
+  `tests/Unit/ContrasteTemasTest.php` lee las cuatro paletas de `app.css` y
+  calcula el contraste WCAG 2.1 de cada par que la interfaz usa junto: 4,5:1
+  para texto (criterio 1.4.3) y 3:1 para el borde de los controles (1.4.11).
+  Si un color deja de cumplir, se ajusta la paleta, no el umbral.
+- **Migración pantalla por pantalla** (#178 a #181, PR #187 a #190): menú,
+  bienvenida y acceso; pantallas de la clienta; de la administradora; de la
+  profesional y el chat.
+- **Test anti colores fijos** (#181, PR #190).
+  `tests/Unit/SinColoresFijosTest.php` recorre `resources/js` y
+  `app.blade.php` y falla si aparece una utilidad de color de la paleta de
+  Tailwind, indicando archivo, línea y clase. Evita que una pantalla nueva
+  quede con colores que no cambian con la estación o sin contraste en los
+  temas oscuros.
+- **Decoración liviana en la página de inicio** (#182, PR #191). Pétalos,
+  sol, hojas o copos con los colores del tema y baja opacidad, decorativos
+  (`aria-hidden`, sin clics). Una primera versión colgaba el navegador al
+  sacar capturas: Edge headless con `--virtual-time-budget` espera a que la
+  página quede quieta y las animaciones infinitas no terminan nunca. Se
+  corrigió así: se anima solo `transform`, `will-change` solo en las piezas
+  que caen, la mitad de piezas en pantallas de menos de 640 px, pausa con la
+  pestaña oculta (`visibilitychange`) y sin animación con
+  `prefers-reduced-motion`. `tests/Unit/AnimacionesLivianasTest.php` exige
+  que los `@keyframes` animen solo `transform` y `opacity`. Las capturas se
+  sacan con `--force-prefers-reduced-motion`, sin esperar a las animaciones.
+
+### Alternativas descartadas
+
+- **Selector manual de tema guardado en `localStorage` o cookie.** El
+  pedido fue que el tema cambie solo con la fecha. Además, guardar la
+  elección exigiría leerla antes de dibujar la página y resolver qué pasa
+  cuando cambia la estación con una elección vieja guardada.
+- **Detectar la estación en el servidor.** Usaría la fecha y la zona
+  horaria del servidor, no la de quien usa la aplicación, y cambiaría la
+  respuesta según el día, lo que complica las pruebas. La fecha del
+  dispositivo no necesita configuración.
+- **Detectar la estación después de montar Vue.** La página se dibujaría
+  primero con la paleta por defecto y después cambiaría de colores: el
+  parpadeo que se quería evitar.
+- **Variante `dark:` de Tailwind en cada clase.** Solo distingue claro y
+  oscuro; con cuatro paletas habría que repetir cada color en cada
+  componente. Con tokens, una pantalla escribe `bg-superficie` una vez y
+  sirve para las cuatro estaciones.
+- **Revisar el contraste a mano.** Cualquier ajuste de color futuro podría
+  romperlo sin que nadie lo note; el test lo controla en cada corrida de CI.
+
+### Verificación
+
+Suite completa en verde al cierre de la sub-rama (280 passed, 1379
+assertions), con los casos de contraste de las cuatro paletas, el test anti
+colores fijos y el de animaciones livianas. Cada PR incluyó capturas con
+Edge headless de las pantallas tocadas en las cuatro estaciones.
+
+## Fecha y hora simuladas para la presentación (sub-rama `sprint6-fecha-simulada`)
+
+**Fecha:** 11/11/2026
+**Issues:** #217 a #221
+
+### Contexto
+
+Las reglas que dependen del calendario (días solo combos, solo combos mixtos
+los lunes, horarios ya pasados, turnos en días anteriores, estación del tema)
+no se pueden mostrar en una presentación sin esperar al día que corresponde.
+Se pidió un modo de fecha y hora simuladas, solo para la presentación. La
+guía de uso está en [`fecha-simulada.md`](./fecha-simulada.md).
+
+### Decisiones
+
+- **Apagado por defecto y atado a una variable de entorno** (`SIMULAR_FECHA`,
+  `config('app.simular_fecha')`). Con el modo apagado, las rutas responden 404
+  y el middleware no aplica nada aunque la sesión tenga un offset guardado.
+  Así, encenderlo y apagarlo depende de quien administra el servidor, no de
+  una sesión. **No debe activarse en producción.**
+- **Offset en la sesión, no una fecha fija.** Se guarda la diferencia en
+  segundos entre la fecha elegida y la real; en cada petición se aplica
+  `Carbon::setTestNow(real + offset)`. La hora sigue corriendo desde el
+  momento elegido, como en un día real.
+- **Middleware global antes de Inertia** (`AplicarFechaSimulada`). Toda la
+  lógica que usa `now()`/`today()` —disponibilidad, validación de fechas
+  pasadas, timestamps de turnos y mensajes— queda simulada sin tocarla. Va
+  antes de `HandleInertiaRequests` para que las props compartidas se calculen
+  con el reloj simulado, y al final restaura el reloj y la zona horaria.
+- **Zona horaria del negocio durante la simulación.** `config/app.php` usa
+  `UTC`, pero las franjas de atención están en hora argentina. Sin cambiar la
+  zona, "lunes 12:30" se leía como las 15:30 y se perdían como "pasados" los
+  horarios de 14 a 15:30. Con el modo activo, la petición corre en
+  `America/Argentina/Buenos_Aires`. El test
+  `test_los_horarios_pasados_se_calculan_con_la_hora_simulada` falla si se
+  quita ese cambio.
+- **El frontend usa la fecha del servidor.** La prop compartida `fecha`
+  (`ahora`, `hoy`, `simulacion`) y el composable `useFechaEfectiva`
+  reemplazan a `new Date()` en las seis pantallas que calculaban "hoy".
+  `SinFechaDelDispositivoTest` impide volver a tomar la fecha del dispositivo.
+- **Estación del tema.** El script del `<head>` recibe la fecha simulada del
+  servidor; la barra recarga la página al simular o volver, porque ese script
+  solo corre al cargar.
+- **Barra montada junto a la app de Inertia**, no dentro de un layout, para que
+  aparezca en todas las páginas, también en la bienvenida y el acceso.
+
+### Alternativas descartadas
+
+- **Guardar una fecha fija en la sesión.** La hora quedaría congelada y no se
+  podría mostrar cómo un horario pasa a ser "pasado".
+- **Simular solo en el frontend.** Las reglas se validan en el servidor; la
+  pantalla mostraría horarios que el servidor después rechazaría.
+- **Cambiar la fecha del sistema operativo o del contenedor.** Afecta a todo
+  el servidor y a todas las sesiones, y requiere permisos que no hay en el
+  servidor del docente.
+- **Activarlo por usuario o por rol.** La presentación recorre varios roles y
+  pantallas sin sesión; un interruptor por entorno es más simple y más fácil
+  de garantizar apagado en producción.
+
+### Verificación
+
+`FechaSimuladaTest` (10 tests), `FechaSimuladaEscenariosTest` (6 tests, con el
+horario real de los seeders) y `SinFechaDelDispositivoTest`. Se probó además
+contra el servidor local con `SIMULAR_FECHA=true`: simular el lunes 16/11 a las
+10:00 y volver a hoy real, y la barra en la bienvenida y en el acceso con el
+tema de otoño.
+
+## Zona horaria de la aplicación: hora argentina en vez de UTC
+
+**Fecha:** 11/11/2026
+**Rama:** `fix/zona-horaria-argentina`
+
+### Contexto
+
+`config/app.php` tenía `'timezone' => 'UTC'`, el valor por defecto de Laravel.
+Las franjas de atención (`disponibilidades.hora_inicio`/`hora_fin`) y las fechas
+de los turnos están en hora argentina, pero `now()` y `today()` devolvían la
+hora UTC, 3 horas adelantada. Se detectó al implementar la fecha simulada (ver
+la sección anterior), que tuvo que fijar la zona del negocio en cada petición
+para que los escenarios de la presentación dieran bien.
+
+### Problema concreto
+
+- **Horarios pasados:** a las 10:00 en Argentina el sistema leía las 13:00 y
+  ocultaba como "pasados" los inicios de 10:00 a 13:00 del día.
+- **"Hoy":** desde las 21:00 en Argentina, en UTC ya es el día siguiente. La
+  validación `after_or_equal:today` rechazaba consultar o reservar para el día
+  en curso, y la agenda y el resumen arrancaban en el día equivocado.
+- **Fechas guardadas:** `created_at` de turnos y mensajes quedaba en UTC, y la
+  interfaz las mostraba sin convertir: el chat mostraba la hora de cada
+  mensaje 3 horas adelantada.
+
+### Decisión
+
+`'timezone' => env('APP_TIMEZONE', 'America/Argentina/Buenos_Aires')`, con
+`APP_TIMEZONE` en `.env.example`. Todo el código ya usaba `now()`/`today()` y
+fechas sin zona explícita, así que no hizo falta tocar la lógica: alcanza con
+que la zona por defecto sea la del negocio.
+
+- No se agregó conversión en la base de datos: MySQL guarda los `timestamp`
+  tal como los manda Laravel, que ahora los formatea en hora argentina.
+- El middleware de la fecha simulada sigue fijando la misma zona; ahora
+  coincide con la de la aplicación, y queda como resguardo por si alguien
+  configurara otra.
+
+### Alternativas descartadas
+
+- **Mantener UTC y convertir en cada cálculo.** Habría que acordarse de
+  convertir en cada `now()`, `today()` y validación de fecha; un olvido vuelve
+  a producir el error.
+- **Guardar en UTC y mostrar en hora argentina.** Es lo habitual en sistemas
+  con usuarios en varias zonas. TurnoFácil atiende un solo local, y sus franjas
+  y fechas de turno ya son hora local sin zona, así que mezclar las dos
+  convenciones agregaba riesgo sin beneficio.
+
+### Impacto en datos existentes
+
+Los `created_at`/`updated_at` guardados antes de este cambio están en UTC (3
+horas adelantados). En desarrollo se resuelve con `php artisan migrate:fresh
+--seed`. El despliegue en el servidor del docente todavía no se hizo con datos
+reales, así que no hace falta migrar nada.
+
+### Verificación
+
+`tests/Feature/ZonaHorariaTest.php` fija instantes en UTC y verifica cómo se
+leen en Argentina: la zona configurada, los horarios pasados del día (10:00 AR
+= 13:00 UTC), "hoy" a las 22:30 (ya es el día siguiente en UTC) y la fecha
+compartida con el frontend. Tres de los cuatro tests fallaban con `UTC`. Suite
+completa en verde: 307 passed, 1620 assertions.

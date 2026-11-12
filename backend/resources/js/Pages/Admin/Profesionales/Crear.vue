@@ -1,6 +1,8 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
+import Boton from '../../../Components/Boton.vue';
+import Input from '../../../Components/Input.vue';
 
 const props = defineProps({
     servicios: Array,
@@ -35,41 +37,49 @@ function submit() {
             <h1 class="text-2xl font-semibold">Nueva profesional — TurnoFácil</h1>
 
             <form class="flex w-full max-w-sm flex-col gap-4" @submit.prevent="submit">
-                <div>
-                    <label for="nombre" class="mb-1 block text-sm text-gray-700">Nombre</label>
-                    <input id="nombre" v-model="form.nombre" type="text" class="w-full rounded border border-gray-300 px-3 py-2" />
-                    <p v-if="form.errors.nombre" class="mt-1 text-sm text-red-600">{{ form.errors.nombre }}</p>
-                </div>
+                <Input
+                    id="nombre"
+                    label="Nombre"
+                    v-model="form.nombre"
+                    type="text"
+                    :error="form.errors.nombre"
+                />
 
-                <div>
-                    <label for="apellido" class="mb-1 block text-sm text-gray-700">Apellido</label>
-                    <input id="apellido" v-model="form.apellido" type="text" class="w-full rounded border border-gray-300 px-3 py-2" />
-                    <p v-if="form.errors.apellido" class="mt-1 text-sm text-red-600">{{ form.errors.apellido }}</p>
-                </div>
+                <Input
+                    id="apellido"
+                    label="Apellido"
+                    v-model="form.apellido"
+                    type="text"
+                    :error="form.errors.apellido"
+                />
 
-                <div>
-                    <label for="email" class="mb-1 block text-sm text-gray-700">Email</label>
-                    <input id="email" v-model="form.email" type="email" class="w-full rounded border border-gray-300 px-3 py-2" />
-                    <p v-if="form.errors.email" class="mt-1 text-sm text-red-600">{{ form.errors.email }}</p>
-                </div>
+                <Input
+                    id="email"
+                    label="Email"
+                    v-model="form.email"
+                    type="email"
+                    :error="form.errors.email"
+                />
 
-                <div>
-                    <label for="password" class="mb-1 block text-sm text-gray-700">Contraseña inicial</label>
-                    <input id="password" v-model="form.password" type="password" class="w-full rounded border border-gray-300 px-3 py-2" />
-                    <p v-if="form.errors.password" class="mt-1 text-sm text-red-600">{{ form.errors.password }}</p>
-                </div>
+                <Input
+                    id="password"
+                    label="Contraseña inicial"
+                    v-model="form.password"
+                    type="password"
+                    :error="form.errors.password"
+                />
 
                 <fieldset>
-                    <legend class="mb-1 block text-sm text-gray-700">Especialidades</legend>
+                    <legend class="mb-1 block text-sm text-texto-suave">Especialidades</legend>
                     <label v-for="categoria in categorias" :key="categoria.value" class="flex items-center gap-2">
                         <input v-model="form.especialidades" type="checkbox" :value="categoria.value" />
                         {{ categoria.label }}
                     </label>
-                    <p v-if="form.errors.especialidades" class="mt-1 text-sm text-red-600">{{ form.errors.especialidades }}</p>
+                    <p v-if="form.errors.especialidades" class="mt-1 text-sm text-peligro">{{ form.errors.especialidades }}</p>
                 </fieldset>
 
                 <fieldset v-for="categoria in categorias" :key="categoria.value">
-                    <legend class="mb-1 block text-sm text-gray-700">Servicios que ofrece — {{ categoria.label }}</legend>
+                    <legend class="mb-1 block text-sm text-texto-suave">Servicios que ofrece — {{ categoria.label }}</legend>
                     <label
                         v-for="servicio in serviciosDeCategoria(categoria.value)"
                         :key="servicio.id"
@@ -80,13 +90,7 @@ function submit() {
                     </label>
                 </fieldset>
 
-                <button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
-                >
-                    Guardar profesional
-                </button>
+                <Boton type="submit" :disabled="form.processing">Guardar profesional</Boton>
             </form>
         </div>
     </AuthenticatedLayout>

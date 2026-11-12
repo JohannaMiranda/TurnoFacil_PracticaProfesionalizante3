@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AplicarFechaSimulada;
 use App\Http\Middleware\EnsureUserEsPersonal;
 use App\Http\Middleware\EnsureUserIsAdministradora;
 use App\Http\Middleware\EnsureUserIsProfesional;
@@ -17,7 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // AplicarFechaSimulada va antes que Inertia: las props compartidas
+        // (incluida la fecha efectiva) se calculan con el reloj ya simulado.
         $middleware->web(append: [
+            AplicarFechaSimulada::class,
             HandleInertiaRequests::class,
         ]);
 

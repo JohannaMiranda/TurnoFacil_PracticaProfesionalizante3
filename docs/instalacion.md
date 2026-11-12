@@ -100,10 +100,12 @@ según la conexión a internet disponible).
 |---|---|---|
 | `APP_KEY` | *(vacío, se completa con `key:generate`)* | Clave de cifrado de la aplicación; obligatoria. |
 | `APP_URL` | `http://localhost:8000` | URL base usada para generar enlaces absolutos. |
+| `APP_TIMEZONE` | `America/Argentina/Buenos_Aires` | Zona horaria del negocio: "hoy", los horarios ya pasados y las fechas guardadas se interpretan en hora argentina. No cambiarla a `UTC`. |
 | `DB_CONNECTION` | `sqlite` | Motor de base de datos activo (`sqlite` en desarrollo, `mysql` en producción — ver sección 6). |
 | `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | Comentadas (no se usan con `sqlite`) | Se completan solo al cambiar `DB_CONNECTION` a `mysql`. |
 | `SESSION_DRIVER` | `database` | Persistencia de sesión (autenticación, RF-02/RF-03). |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | *(vacías, a completar)* | Credenciales de la única cuenta con rol administradora, sembrada por `AdministradoraSeeder`; el email debe ser real (no de ejemplo) para que RF-18 sea funcional. Sin estas variables, el seed falla. |
+| `SIMULAR_FECHA` | `false` | Solo para la presentación: muestra la barra de fecha y hora simuladas (ver [`fecha-simulada.md`](./fecha-simulada.md)). **Nunca en `true` en producción.** |
 
 ## 6. Despliegue en producción (servidor del docente, Docker)
 

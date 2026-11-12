@@ -16,18 +16,52 @@ use Inertia\Response;
 class ServicioController extends Controller
 {
     /**
-     * Lista el catálogo de servicios activos para que la clienta elija cuál reservar (RF-07).
+     * Lista el catálogo de servicios activos para que la clienta elija cuál
+     * reservar (RF-07): primero elige la categoría y después el servicio o
+     * combo. Los adicionales no se listan: solo se suman a un servicio
+     * principal al elegir el horario (RF-S03).
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $validated = $request->validate([
+            'categoria' => ['nullable', Rule::enum(CategoriaServicio::class)],
+        ]);
+
         return Inertia::render('Servicios/Catalogo', [
+            'categoria' => $validated['categoria'] ?? null,
             'servicios' => Servicio::where('activo', true)
+                ->where('es_adicional', false)
+                ->orderBy('nombre')
+                ->get(['id', 'nombre', 'categoria', 'duracion_min', 'duracion_max', 'precio']),
+            // RF-C04: la clienta puede elegir un combo en vez de servicios
+            // sueltos. Un combo mixto aparece en las dos categorías.
+            'combos' => Combo::where('activo', true)
+                ->with('servicios:id,categoria')
+                ->orderBy('nombre')
+                ->get(['id', 'nombre', 'precio', 'duracion_minutos'])
+                ->map(fn (Combo $combo) => [
+                    'id' => $combo->id,
+                    'nombre' => $combo->nombre,
+                    'precio' => $combo->precio,
+                    'duracion_minutos' => $combo->duracion_minutos,
+                    'categorias' => $combo->servicios->pluck('categoria')->unique()->values(),
+                ]),
+        ]);
+    }
+
+    /**
+     * Listado de gestión de la administradora: todos los servicios activos,
+     * incluidos los adicionales, con acceso a editarlos y darlos de baja
+     * (RF-04 a RF-06).
+     */
+    public function gestion(): Response
+    {
+        return Inertia::render('Admin/Servicios/Index', [
+            // La vista agrupa por categoría; acá alcanza con principales antes que adicionales.
+            'servicios' => Servicio::where('activo', true)
+                ->orderBy('es_adicional')
                 ->orderBy('nombre')
                 ->get(['id', 'nombre', 'categoria', 'duracion_min', 'duracion_max', 'es_adicional', 'precio']),
-            // RF-C04: la clienta puede elegir un combo en vez de servicios sueltos.
-            'combos' => Combo::where('activo', true)
-                ->orderBy('nombre')
-                ->get(['id', 'nombre', 'precio', 'duracion_minutos']),
         ]);
     }
 
@@ -100,7 +134,7 @@ class ServicioController extends Controller
     {
         $servicio->update(['activo' => false]);
 
-        return redirect()->route('servicios.create');
+        return redirect()->route('admin.servicios.index');
     }
 
     /**

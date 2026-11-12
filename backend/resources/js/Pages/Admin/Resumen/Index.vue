@@ -1,6 +1,7 @@
 <script setup>
 import { router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
+import Input from '../../../Components/Input.vue';
 
 const props = defineProps({
     desde: String,
@@ -31,15 +32,9 @@ function cambiarRango(event) {
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Resumen de actividad — TurnoFácil</h1>
 
-            <form class="flex items-center gap-3 text-sm">
-                <label>
-                    Desde
-                    <input name="desde" type="date" :value="desde" class="rounded border border-gray-300 px-2 py-1" @change="cambiarRango" />
-                </label>
-                <label>
-                    Hasta
-                    <input name="hasta" type="date" :value="hasta" class="rounded border border-gray-300 px-2 py-1" @change="cambiarRango" />
-                </label>
+            <form class="flex items-end gap-3 text-sm">
+                <Input id="desde" label="Desde" name="desde" type="date" :model-value="desde" @change="cambiarRango" />
+                <Input id="hasta" label="Hasta" name="hasta" type="date" :model-value="hasta" @change="cambiarRango" />
             </form>
 
             <div class="flex w-full max-w-2xl flex-col gap-6">
@@ -54,12 +49,12 @@ function cambiarRango(event) {
 
                 <section>
                     <h2 class="mb-2 font-medium">Servicios más solicitados</h2>
-                    <p v-if="serviciosMasSolicitados.length === 0" class="text-sm text-gray-600">
+                    <p v-if="serviciosMasSolicitados.length === 0" class="text-sm text-texto-suave">
                         No hay turnos registrados en este rango.
                     </p>
                     <ol v-else class="flex flex-col gap-1 text-sm">
-                        <li v-for="item in serviciosMasSolicitados" :key="item.servicio_id">
-                            {{ item.servicio }} ({{ item.cantidad }})
+                        <li v-for="item in serviciosMasSolicitados" :key="item.clave">
+                            {{ item.servicio }}<span v-if="item.esCombo" class="text-texto-suave"> · combo</span> ({{ item.cantidad }})
                         </li>
                     </ol>
                 </section>
@@ -68,12 +63,12 @@ function cambiarRango(event) {
                     <h2 class="font-medium">
                         Ingreso estimado del período: <span class="font-semibold">${{ ingresoEstimado }}</span>
                     </h2>
-                    <p class="text-sm text-gray-600">Suma del precio de los turnos atendidos en el rango seleccionado.</p>
+                    <p class="text-sm text-texto-suave">Suma del precio de los turnos atendidos en el rango seleccionado.</p>
                 </section>
 
                 <section>
                     <h2 class="mb-2 font-medium">Por profesional</h2>
-                    <p v-if="resumenPorProfesional.length === 0" class="text-sm text-gray-600">
+                    <p v-if="resumenPorProfesional.length === 0" class="text-sm text-texto-suave">
                         No hay profesionales activas.
                     </p>
                     <ul v-else class="flex flex-col gap-1 text-sm">

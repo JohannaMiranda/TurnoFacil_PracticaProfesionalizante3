@@ -2,6 +2,9 @@
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Boton from '../../Components/Boton.vue';
+import Input from '../../Components/Input.vue';
+import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 
 const props = defineProps({
     servicio: Object,
@@ -10,16 +13,14 @@ const props = defineProps({
     profesionalId: [Number, String, null],
     adicionalesDisponibles: Array,
     horarios: Array,
+    recargoServicioAjeno: Number,
 });
 
 const page = usePage();
 const exito = computed(() => page.props.flash.exito);
 const horarioElegido = ref(null);
-// No usa toISOString(): convierte a UTC y corre la fecha un día en zonas
-// horarias adelantadas respecto de UTC. Se calcula a partir de los
-// componentes locales de la fecha actual, como en Admin/Agenda/Index.vue.
-const ahora = new Date();
-const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+// Hoy según el servidor (la fecha simulada si hay simulación), nunca new Date().
+const { hoy } = useFechaEfectiva();
 
 const form = useForm({
     servicio_id: props.servicio.id,
@@ -30,7 +31,6 @@ const form = useForm({
     a_domicilio: false,
     direccion: '',
     servicio_ajeno: false,
-    recargo_servicio_ajeno: '',
 });
 
 // Resumen informativo (RF-R06): precio y duración estimados con los
@@ -44,7 +44,7 @@ const duracionEstimada = computed(() => {
 
 const precioEstimado = computed(() => {
     const adicionales = props.adicionalesDisponibles.filter((a) => form.adicionales.includes(a.id));
-    const recargo = form.servicio_ajeno ? Number(form.recargo_servicio_ajeno || 0) : 0;
+    const recargo = form.servicio_ajeno ? Number(props.recargoServicioAjeno) : 0;
 
     return adicionales.reduce((total, a) => total + Number(a.precio), 0) + recargo;
 });
@@ -84,28 +84,16 @@ function confirmarReserva() {
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Horarios disponibles — TurnoFácil</h1>
 
-            <p class="text-gray-600">{{ servicio.nombre }} · {{ duracionEstimada }} min estimados</p>
+            <p class="text-texto-suave">{{ servicio.nombre }} · {{ duracionEstimada }} min estimados</p>
 
-            <p v-if="exito" class="rounded bg-green-50 px-4 py-2 text-green-800">{{ exito }}</p>
-
-            <div class="flex w-full max-w-md flex-col">
-                <label for="fecha" class="mb-1 block text-sm text-gray-700">Fecha</label>
-                <input
-                    id="fecha"
-                    :value="fecha"
-                    :min="hoy"
-                    type="date"
-                    class="w-full rounded border border-gray-300 px-3 py-2"
-                    @change="cambiarFecha"
-                />
-            </div>
+            <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
 
             <div class="flex w-full max-w-md flex-col">
-                <label for="profesional_id" class="mb-1 block text-sm text-gray-700">Profesional</label>
+                <label for="profesional_id" class="mb-1 block text-sm text-texto-suave">Profesional</label>
                 <select
                     id="profesional_id"
                     :value="profesionalId ?? ''"
-                    class="w-full rounded border border-gray-300 px-3 py-2"
+                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
                     @change="cambiarProfesional"
                 >
                     <option value="">Cualquiera disponible</option>
@@ -113,11 +101,21 @@ function confirmarReserva() {
                         {{ profesional.nombre }} {{ profesional.apellido }}
                     </option>
                 </select>
-                <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-red-600">{{ form.errors.profesional_id }}</p>
+                <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-peligro">{{ form.errors.profesional_id }}</p>
             </div>
 
+            <Input
+                class="w-full max-w-md"
+                id="fecha"
+                label="Fecha"
+                :model-value="fecha"
+                :min="hoy"
+                type="date"
+                @change="cambiarFecha"
+            />
+
             <fieldset v-if="adicionalesDisponibles.length > 0" class="w-full max-w-md">
-                <legend class="mb-1 block text-sm text-gray-700">Adicionales</legend>
+                <legend class="mb-1 block text-sm text-texto-suave">Adicionales</legend>
                 <label v-for="adicional in adicionalesDisponibles" :key="adicional.id" class="flex items-center gap-2">
                     <input v-model="form.adicionales" type="checkbox" :value="adicional.id" />
                     {{ adicional.nombre }} (+{{ adicional.duracion_max }} min, +${{ adicional.precio }})
@@ -129,71 +127,55 @@ function confirmarReserva() {
                     <input v-model="form.a_domicilio" type="checkbox" />
                     A domicilio
                 </label>
-                <div v-if="form.a_domicilio" class="mt-2">
-                    <label for="direccion" class="mb-1 block text-sm text-gray-700">Dirección</label>
-                    <input
-                        id="direccion"
-                        v-model="form.direccion"
-                        type="text"
-                        class="w-full rounded border border-gray-300 px-3 py-2"
-                    />
-                    <p v-if="form.errors.direccion" class="mt-1 text-sm text-red-600">{{ form.errors.direccion }}</p>
-                </div>
+                <Input
+                    v-if="form.a_domicilio"
+                    class="mt-2"
+                    id="direccion"
+                    label="Dirección"
+                    v-model="form.direccion"
+                    type="text"
+                    :error="form.errors.direccion"
+                />
             </div>
 
             <div class="w-full max-w-md">
                 <label class="flex items-center gap-2">
                     <input v-model="form.servicio_ajeno" type="checkbox" />
-                    Servicio ajeno (trabajo hecho en otro lugar)
+                    Vengo con un trabajo hecho en otro salón (retiro o corrección, +${{ recargoServicioAjeno }})
                 </label>
-                <div v-if="form.servicio_ajeno" class="mt-2">
-                    <label for="recargo_servicio_ajeno" class="mb-1 block text-sm text-gray-700">Recargo</label>
-                    <input
-                        id="recargo_servicio_ajeno"
-                        v-model="form.recargo_servicio_ajeno"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        class="w-full rounded border border-gray-300 px-3 py-2"
-                    />
-                    <p v-if="form.errors.recargo_servicio_ajeno" class="mt-1 text-sm text-red-600">
-                        {{ form.errors.recargo_servicio_ajeno }}
-                    </p>
-                </div>
             </div>
 
-            <p class="text-gray-700">
+            <p class="text-texto-suave">
                 Precio estimado: ${{ servicio.precio }} + ${{ precioEstimado }} de adicionales/recargo
             </p>
 
-            <p v-if="horarios.length === 0" class="text-gray-600">
+            <p v-if="horarios.length === 0" class="text-texto-suave">
                 No hay horarios libres para esta fecha.
             </p>
 
             <ul v-else class="grid w-full max-w-md grid-cols-3 gap-3">
                 <li v-for="horario in horarios" :key="horario">
-                    <button
+                    <Boton
                         type="button"
-                        class="w-full rounded border px-3 py-2 text-center"
-                        :class="horarioElegido === horario ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300'"
+                        class="w-full"
+                        :variante="horarioElegido === horario ? 'primario' : 'secundario'"
                         @click="elegir(horario)"
                     >
                         {{ horario }}
-                    </button>
+                    </Boton>
                 </li>
             </ul>
 
-            <p v-if="form.errors.hora_inicio" class="text-sm text-red-600">{{ form.errors.hora_inicio }}</p>
+            <p v-if="form.errors.hora_inicio" class="text-sm text-peligro">{{ form.errors.hora_inicio }}</p>
 
-            <button
+            <Boton
                 v-if="horarioElegido"
                 type="button"
-                class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
                 :disabled="form.processing"
                 @click="confirmarReserva"
             >
                 Confirmar reserva de las {{ horarioElegido }} hs
-            </button>
+            </Boton>
         </div>
     </AuthenticatedLayout>
 </template>

@@ -23,7 +23,7 @@ class BajaServicioTest extends TestCase
 
         $response = $this->actingAs($administradora)->delete("/servicios/{$servicio->id}");
 
-        $response->assertRedirect(route('servicios.create'));
+        $response->assertRedirect(route('admin.servicios.index'));
         $this->assertDatabaseHas('servicios', ['id' => $servicio->id, 'activo' => false]);
     }
 

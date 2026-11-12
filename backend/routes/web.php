@@ -7,7 +7,9 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\ClientaController;
 use App\Http\Controllers\ComboController;
 use App\Http\Controllers\DisponibilidadController;
+use App\Http\Controllers\FechaSimuladaController;
 use App\Http\Controllers\HorarioDisponibleController;
+use App\Http\Controllers\InicioController;
 use App\Http\Controllers\MensajeController;
 use App\Http\Controllers\ProfesionalAgendaController;
 use App\Http\Controllers\ProfesionalController;
@@ -16,13 +18,13 @@ use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\ServicioController;
 use App\Http\Controllers\TurnoController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'appName' => config('app.name'),
-    ]);
-});
+Route::get('/', InicioController::class)->name('inicio');
+
+// Fecha y hora simuladas, solo para la presentación: responden 404 salvo con
+// SIMULAR_FECHA=true (ver docs/fecha-simulada.md). Disponibles con o sin sesión.
+Route::post('/fecha-simulada', [FechaSimuladaController::class, 'store'])->name('fecha-simulada.store');
+Route::delete('/fecha-simulada', [FechaSimuladaController::class, 'destroy'])->name('fecha-simulada.destroy');
 
 Route::middleware('guest')->group(function () {
     Route::get('/registro', [RegisteredUserController::class, 'create'])->name('registro');
@@ -52,6 +54,7 @@ Route::middleware(['auth', 'personal'])->group(function () {
 });
 
 Route::middleware(['auth', 'administradora'])->group(function () {
+    Route::get('/admin/servicios', [ServicioController::class, 'gestion'])->name('admin.servicios.index');
     Route::get('/servicios/nuevo', [ServicioController::class, 'create'])->name('servicios.create');
     Route::post('/servicios', [ServicioController::class, 'store'])->name('servicios.store');
     Route::get('/servicios/{servicio}/editar', [ServicioController::class, 'edit'])->name('servicios.edit');

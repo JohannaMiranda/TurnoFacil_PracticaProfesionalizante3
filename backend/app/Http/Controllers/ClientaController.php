@@ -32,13 +32,13 @@ class ClientaController extends Controller
         abort_unless($clienta->rol === Rol::Clienta, 404);
 
         $turnos = $clienta->turnos()
-            ->with('servicio:id,nombre')
+            ->with(['servicio:id,nombre', 'combo:id,nombre'])
             ->orderByDesc('fecha')
             ->orderByDesc('hora_inicio')
             ->get()
             ->map(fn ($turno) => [
                 'id' => $turno->id,
-                'servicio' => $turno->servicio->nombre,
+                'servicio' => $turno->nombreParaMostrar(),
                 'fecha' => $turno->fecha->toDateString(),
                 'hora_inicio' => substr($turno->hora_inicio, 0, 5),
                 'estado' => $turno->estado->value,

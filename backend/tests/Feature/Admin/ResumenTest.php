@@ -103,6 +103,38 @@ class ResumenTest extends TestCase
                 ->where('serviciosMasSolicitados.1.cantidad', 1));
     }
 
+    /**
+     * RF-17/RF-C04: un turno de combo guarda en servicio_id solo un servicio
+     * de referencia; en el resumen se cuenta como el combo, no como ese
+     * servicio. El combo y el servicio comparten id 1, y aun así no se mezclan.
+     */
+    public function test_los_combos_se_cuentan_como_combos_y_no_como_su_servicio_de_referencia(): void
+    {
+        $administradora = $this->administradora();
+        $esmaltado = Servicio::factory()->create(['nombre' => 'Esmaltado semipermanente']);
+        $combo = Combo::create([
+            'nombre' => 'Combo uñas', 'precio' => 20000, 'duracion_minutos' => 120,
+            'activo' => true, 'creado_por' => $administradora->id,
+        ]);
+        $combo->servicios()->sync([$esmaltado->id]);
+
+        $this->turno($esmaltado, '2026-10-05', EstadoTurno::Atendido, 16000);
+        $this->turno($esmaltado, '2026-10-06', EstadoTurno::Atendido, 20000)->update(['combo_id' => $combo->id]);
+        $this->turno($esmaltado, '2026-10-07', EstadoTurno::Pendiente, 20000)->update(['combo_id' => $combo->id]);
+
+        $this->actingAs($administradora)
+            ->get('/admin/resumen?desde=2026-10-01&hasta=2026-10-16')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('serviciosMasSolicitados', 2)
+                ->where('serviciosMasSolicitados.0.servicio', 'Combo uñas')
+                ->where('serviciosMasSolicitados.0.esCombo', true)
+                ->where('serviciosMasSolicitados.0.cantidad', 2)
+                ->where('serviciosMasSolicitados.1.servicio', 'Esmaltado semipermanente')
+                ->where('serviciosMasSolicitados.1.esCombo', false)
+                ->where('serviciosMasSolicitados.1.servicio_id', $esmaltado->id)
+                ->where('serviciosMasSolicitados.1.cantidad', 1));
+    }
+
     public function test_el_ingreso_estimado_solo_suma_turnos_atendidos(): void
     {
         $servicio = Servicio::factory()->create();

@@ -60,12 +60,30 @@ return [
     |--------------------------------------------------------------------------
     |
     | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | will be used by the PHP date and date-time functions.
+    |
+    | TurnoFácil trabaja en hora argentina: las franjas de atención, "hoy" y
+    | los horarios ya pasados se interpretan en la zona del negocio. Con UTC
+    | el sistema iba 3 horas adelantado (ver docs/decisiones.md).
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'America/Argentina/Buenos_Aires'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Fecha y hora simuladas (solo para la presentación)
+    |--------------------------------------------------------------------------
+    |
+    | Con SIMULAR_FECHA=true aparece una barra para elegir una fecha y hora
+    | simuladas, y toda la aplicación pasa a usarlas (ver
+    | App\Support\FechaSimulada). Apagado por defecto. NUNCA activarlo en
+    | producción: cualquier visitante podría mover la fecha de su sesión.
+    | Ver docs/fecha-simulada.md.
+    |
+    */
+
+    'simular_fecha' => (bool) env('SIMULAR_FECHA', false),
 
     /*
     |--------------------------------------------------------------------------

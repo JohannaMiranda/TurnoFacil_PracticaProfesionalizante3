@@ -1,5 +1,7 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
+import Boton from '../../Components/Boton.vue';
+import Input from '../../Components/Input.vue';
 
 const form = useForm({
     email: '',
@@ -18,40 +20,28 @@ function submit() {
         <h1 class="text-2xl font-semibold">Iniciar sesión — TurnoFácil</h1>
 
         <form class="flex w-full max-w-sm flex-col gap-4" @submit.prevent="submit">
-            <div>
-                <label for="email" class="mb-1 block text-sm text-gray-700">Email</label>
-                <input
-                    id="email"
-                    v-model="form.email"
-                    type="email"
-                    autocomplete="email"
-                    class="w-full rounded border border-gray-300 px-3 py-2"
-                />
-                <p v-if="form.errors.email" class="mt-1 text-sm text-red-600">{{ form.errors.email }}</p>
-            </div>
+            <Input
+                id="email"
+                label="Email"
+                v-model="form.email"
+                type="email"
+                autocomplete="email"
+                :error="form.errors.email"
+            />
 
-            <div>
-                <label for="password" class="mb-1 block text-sm text-gray-700">Contraseña</label>
-                <input
-                    id="password"
-                    v-model="form.password"
-                    type="password"
-                    autocomplete="current-password"
-                    class="w-full rounded border border-gray-300 px-3 py-2"
-                />
-                <p v-if="form.errors.password" class="mt-1 text-sm text-red-600">{{ form.errors.password }}</p>
-            </div>
+            <Input
+                id="password"
+                label="Contraseña"
+                v-model="form.password"
+                type="password"
+                autocomplete="current-password"
+                :error="form.errors.password"
+            />
 
-            <button
-                type="submit"
-                :disabled="form.processing"
-                class="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
-            >
-                Iniciar sesión
-            </button>
+            <Boton type="submit" :disabled="form.processing">Iniciar sesión</Boton>
         </form>
 
-        <p class="text-sm text-gray-600">
+        <p class="text-sm text-texto-suave">
             ¿No tenés cuenta?
             <a href="/registro" class="underline">Crear cuenta</a>
         </p>

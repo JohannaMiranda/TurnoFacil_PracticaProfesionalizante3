@@ -1,6 +1,7 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../Components/Tarjeta.vue';
 
 defineProps({
     combos: Array,
@@ -18,28 +19,30 @@ function darDeBaja(combo) {
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Combos — TurnoFácil</h1>
 
-            <Link href="/combos/nuevo" class="rounded bg-gray-900 px-4 py-2 text-sm text-white">
+            <Link href="/combos/nuevo" class="rounded bg-primario px-4 py-2 text-sm text-primario-texto">
                 Nuevo combo
             </Link>
 
-            <p v-if="combos.length === 0" class="text-gray-600">Todavía no hay combos cargados.</p>
+            <p v-if="combos.length === 0" class="text-texto-suave">Todavía no hay combos cargados.</p>
 
             <ul v-else class="flex w-full max-w-lg flex-col gap-3">
-                <li
+                <Tarjeta
+                    como="li"
+                    sin-padding
                     v-for="combo in combos"
                     :key="combo.id"
-                    class="flex items-center justify-between rounded border border-gray-300 px-4 py-3"
+                    class="flex items-center justify-between px-4 py-3"
                     :class="{ 'opacity-50': !combo.activo }"
                 >
                     <div>
                         <p class="font-medium">
                             {{ combo.nombre }}
-                            <span v-if="!combo.activo" class="text-sm text-red-600">(dado de baja)</span>
+                            <span v-if="!combo.activo" class="text-sm text-peligro">(dado de baja)</span>
                         </p>
-                        <p class="text-sm text-gray-600">
+                        <p class="text-sm text-texto-suave">
                             {{ combo.servicios.map((s) => s.nombre).join(' + ') }} · {{ combo.duracion_minutos }} min
                         </p>
-                        <p class="text-sm text-gray-600">${{ combo.precio }}</p>
+                        <p class="text-sm text-texto-suave">${{ combo.precio }}</p>
                     </div>
                     <div class="flex items-center gap-3">
                         <Link v-if="combo.activo" :href="`/combos/${combo.id}/editar`" class="text-sm underline">
@@ -47,13 +50,13 @@ function darDeBaja(combo) {
                         </Link>
                         <button
                             v-if="combo.activo"
-                            class="text-sm text-red-600 underline"
+                            class="text-sm text-peligro underline"
                             @click="darDeBaja(combo)"
                         >
                             Dar de baja
                         </button>
                     </div>
-                </li>
+                </Tarjeta>
             </ul>
         </div>
     </AuthenticatedLayout>
