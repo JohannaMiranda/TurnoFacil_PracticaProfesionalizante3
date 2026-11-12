@@ -1,6 +1,7 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../../Components/Tarjeta.vue';
 
 const props = defineProps({
     servicios: Array,
@@ -42,10 +43,12 @@ function darDeBaja(servicio) {
                     </p>
 
                     <ul v-else class="flex flex-col gap-3">
-                        <li
+                        <Tarjeta
+                            como="li"
+                            sin-padding
                             v-for="servicio in serviciosDe(categoria.value)"
                             :key="servicio.id"
-                            class="flex items-center justify-between rounded border border-borde bg-superficie px-4 py-3"
+                            class="flex items-center justify-between px-4 py-3"
                         >
                             <div>
                                 <p class="font-medium">
@@ -60,7 +63,7 @@ function darDeBaja(servicio) {
                                 <Link :href="`/servicios/${servicio.id}/editar`" class="text-sm underline">Editar</Link>
                                 <button class="text-sm text-peligro underline" @click="darDeBaja(servicio)">Dar de baja</button>
                             </div>
-                        </li>
+                        </Tarjeta>
                     </ul>
                 </section>
             </template>

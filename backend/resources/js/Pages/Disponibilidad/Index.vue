@@ -2,6 +2,7 @@
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../Components/Tarjeta.vue';
 import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
 
@@ -162,10 +163,12 @@ function eliminar(franja) {
                 <p v-if="franjasDe(profesional).length === 0" class="text-sm text-texto-suave">Sin franjas configuradas.</p>
 
                 <ul v-else class="flex flex-col gap-3">
-                    <li
+                    <Tarjeta
+                        como="li"
+                        sin-padding
                         v-for="franja in franjasDe(profesional)"
                         :key="franja.id"
-                        class="flex items-center justify-between rounded border border-borde bg-superficie px-4 py-3"
+                        class="flex items-center justify-between px-4 py-3"
                     >
                         <div>
                             <p>{{ etiquetaDia(franja.dia_semana) }}: {{ franja.hora_inicio }} a {{ franja.hora_fin }}</p>
@@ -176,7 +179,7 @@ function eliminar(franja) {
                             </p>
                         </div>
                         <button class="text-sm text-peligro underline" @click="eliminar(franja)">Eliminar</button>
-                    </li>
+                    </Tarjeta>
                 </ul>
             </section>
         </div>

@@ -1,6 +1,7 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../../Components/Tarjeta.vue';
 
 defineProps({
     profesionales: Array,
@@ -33,10 +34,12 @@ function darDeBaja(profesional) {
             <p v-if="profesionales.length === 0" class="text-texto-suave">Todavía no hay profesionales cargadas.</p>
 
             <ul v-else class="flex w-full max-w-lg flex-col gap-3">
-                <li
+                <Tarjeta
+                    como="li"
+                    sin-padding
                     v-for="profesional in profesionales"
                     :key="profesional.id"
-                    class="flex items-center justify-between rounded border border-borde bg-superficie px-4 py-3"
+                    class="flex items-center justify-between px-4 py-3"
                     :class="{ 'opacity-50': !profesional.activo }"
                 >
                     <div>
@@ -61,7 +64,7 @@ function darDeBaja(profesional) {
                             Dar de baja
                         </button>
                     </div>
-                </li>
+                </Tarjeta>
             </ul>
         </div>
     </AuthenticatedLayout>

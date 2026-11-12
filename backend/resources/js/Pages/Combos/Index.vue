@@ -1,6 +1,7 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../Components/Tarjeta.vue';
 
 defineProps({
     combos: Array,
@@ -25,10 +26,12 @@ function darDeBaja(combo) {
             <p v-if="combos.length === 0" class="text-texto-suave">Todavía no hay combos cargados.</p>
 
             <ul v-else class="flex w-full max-w-lg flex-col gap-3">
-                <li
+                <Tarjeta
+                    como="li"
+                    sin-padding
                     v-for="combo in combos"
                     :key="combo.id"
-                    class="flex items-center justify-between rounded border border-borde bg-superficie px-4 py-3"
+                    class="flex items-center justify-between px-4 py-3"
                     :class="{ 'opacity-50': !combo.activo }"
                 >
                     <div>
@@ -53,7 +56,7 @@ function darDeBaja(combo) {
                             Dar de baja
                         </button>
                     </div>
-                </li>
+                </Tarjeta>
             </ul>
         </div>
     </AuthenticatedLayout>

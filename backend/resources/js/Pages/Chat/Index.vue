@@ -1,6 +1,7 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import Tarjeta from '../../Components/Tarjeta.vue';
 import Boton from '../../Components/Boton.vue';
 
 defineProps({
@@ -29,7 +30,7 @@ function enviar() {
             <p v-if="mensajes.length === 0" class="text-texto-suave">Todavía no hay mensajes.</p>
 
             <ul v-else class="flex w-full max-w-2xl flex-col gap-3">
-                <li v-for="mensaje in mensajes" :key="mensaje.id" class="rounded border border-borde bg-superficie px-4 py-3">
+                <Tarjeta como="li" sin-padding class="px-4 py-3" v-for="mensaje in mensajes" :key="mensaje.id">
                     <div class="flex items-baseline justify-between text-sm text-texto-suave">
                         <span class="font-semibold text-texto">
                             {{ mensaje.autor.nombre }} {{ mensaje.autor.apellido }}
@@ -38,7 +39,7 @@ function enviar() {
                         <span>{{ mensaje.fecha }} {{ mensaje.hora }} hs</span>
                     </div>
                     <p class="mt-1 whitespace-pre-wrap">{{ mensaje.texto }}</p>
-                </li>
+                </Tarjeta>
             </ul>
 
             <form class="flex w-full max-w-2xl flex-col gap-2" @submit.prevent="enviar">
