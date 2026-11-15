@@ -121,8 +121,12 @@ registro de decisiones.
 Aprendí que la ayuda de la IA no reemplaza entender lo que se incorpora. Revisar cada
 cambio, exigir pruebas y dejar por escrito las decisiones fue lo que me permitió defender
 el proyecto con conocimiento. Lo más difícil fue mantener ese criterio cuando el ritmo
-de avance era muy rápido. Lo que haría distinto es incorporar antes las pruebas
-automatizadas y las capturas de pantalla del manual, en vez de dejarlas para el cierre.
+de avance era muy rápido. Lo que haría distinto es, por un lado, incorporar antes las
+pruebas automatizadas y las capturas de pantalla del manual, en vez de dejarlas para el
+cierre. Y por otro, implementar **múltiples agentes de IA trabajando al mismo tiempo de
+manera organizada y guiada**, cada uno con una tarea acotada (por ejemplo, uno en el
+backend, otro en el frontend y otro en las pruebas y la documentación), coordinados por
+las mismas instrucciones del repositorio y revisados por mí antes de integrar.
 
 ## 9. Aporte propio
 
