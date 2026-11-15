@@ -102,16 +102,39 @@ Dificultades registradas en [`problemas-tecnicos.md`](./problemas-tecnicos.md): 
 en las transmisiones en vivo, un merge directo sin PR en el sprint 3 (incidente de
 proceso documentado) y las trampas del servidor de despliegue.
 
-`[COMPLETAR]` Reflexión personal: qué fue lo más difícil, qué aprendiste de Laravel,
-Vue/Inertia, testing y despliegue, y qué harías distinto.
+**Reflexión personal.** Este proyecto fue mi primera experiencia usando Claude como
+asistente de desarrollo, y también la primera vez que trabajé con Inertia.js y con una
+arquitectura monolítica. Hasta ahora había pensado las aplicaciones web como un backend
+y un frontend separados que se comunican por una API. Con Laravel, Inertia y Vue
+descubrí que el servidor puede entregar directamente las páginas con sus datos, sin
+mantener dos proyectos. Al principio me costó entender cómo viaja la información entre
+el controlador y el componente Vue, y varios problemas de cableado (registrados en
+[`decisiones.md`](./decisiones.md)) me sirvieron para comprender el flujo completo de una
+petición.
+
+Usé a Claude de dos maneras. De forma **libre**, para consultar dudas, explorar
+alternativas y resolver errores a medida que aparecían. Y de forma **guiada**, integrando
+su uso en el propio repositorio: el proyecto incluye archivos de instrucciones
+(`CLAUDE.md` y `AGENTS.md` en `backend/`) con las convenciones del código, el flujo de
+trabajo (una rama y un pull request por cambio) y las reglas de documentación. Eso hizo
+que el asistente trabajara con el mismo criterio en cada sesión y que su aporte quedara
+trazado como cualquier otro cambio: en ramas, pull requests, pruebas automatizadas y
+registro de decisiones.
+
+Aprendí que la ayuda de la IA no reemplaza entender lo que se incorpora. Revisar cada
+cambio, exigir pruebas y dejar por escrito las decisiones fue lo que me permitió defender
+el proyecto con conocimiento. Lo más difícil fue mantener ese criterio cuando el ritmo
+de avance era muy rápido. Lo que haría distinto es incorporar antes las pruebas
+automatizadas y las capturas de pantalla del manual, en vez de dejarlas para el cierre.
 
 ## 9. Aporte propio
 
 Proyecto individual: la totalidad del análisis, diseño, backend, frontend, pruebas,
 integración continua, despliegue y documentación fue realizada por la estudiante, con el
 uso de asistentes de inteligencia artificial permitido por el dispositivo (sin
-restricciones ni obligación de declararlo). `[COMPLETAR]` si querés precisar cómo
-usaste la asistencia.
+restricciones ni obligación de declararlo). El asistente utilizado fue Claude (Claude
+Code), tanto de manera libre como guiada por las instrucciones del repositorio (ver la
+sección 8). Cada cambio pasó por una rama, un pull request y la integración continua.
 
 ## 10. Mejoras futuras
 
@@ -124,7 +147,15 @@ usaste la asistencia.
 
 ## 11. Conclusiones
 
-`[COMPLETAR]` Valoración final: grado de cumplimiento de los objetivos y cierre.
+Se cumplieron los objetivos del anteproyecto y se los superó con la ampliación
+multi-profesional, con una aplicación desplegada, una suite de 307 pruebas automatizadas
+y documentación completa con manual de usuario. La conclusión principal es la
+**facilidad y rapidez** con la que pude construir el proyecto gracias a la ayuda de
+Claude: un trabajo de este alcance, con una arquitectura que nunca había usado, habría
+sido mucho más lento y difícil sin una herramienta así, que antes no teníamos
+disponible. Esa velocidad exige criterio, porque lo construido hay que comprenderlo,
+probarlo y poder explicarlo. Con ese cuidado, la IA fue un acelerador del aprendizaje
+y no un atajo.
 
 ## 12. Referencias
 
