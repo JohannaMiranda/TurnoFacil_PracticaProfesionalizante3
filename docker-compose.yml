@@ -24,6 +24,12 @@ services:
       # Cuenta de la administradora: la lee AdministradoraSeeder (migrate --seed).
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      PROFESIONAL_CYNTHIA_EMAIL: ${PROFESIONAL_CYNTHIA_EMAIL}
+      PROFESIONAL_CYNTHIA_PASSWORD: ${PROFESIONAL_CYNTHIA_PASSWORD}
+      PROFESIONAL_DORIS_EMAIL: ${PROFESIONAL_DORIS_EMAIL}
+      PROFESIONAL_DORIS_PASSWORD: ${PROFESIONAL_DORIS_PASSWORD}
+      PROFESIONAL_LELIA_EMAIL: ${PROFESIONAL_LELIA_EMAIL}
+      PROFESIONAL_LELIA_PASSWORD: ${PROFESIONAL_LELIA_PASSWORD}
       # Solo para la presentacion; en produccion debe quedar en false.
       SIMULAR_FECHA: ${SIMULAR_FECHA:-false}
     depends_on:
@@ -40,6 +46,10 @@ services:
       MYSQL_USER: ${DB_USERNAME:-turnofacil}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    # El disco de Docker del servidor del docente es de ~1,5 GB y las imagenes
+    # ya ocupan ~1,3 GB; con el redo log por defecto (100 MB) MySQL no llega a
+    # inicializar ("no space left on device"). Se reduce al minimo permitido.
+    command: --innodb-redo-log-capacity=8388608 --innodb-buffer-pool-size=64M --innodb-log-buffer-size=4M --skip-log-bin
     volumes:
       - turnofacil_mysql_data:/var/lib/mysql
     networks:
