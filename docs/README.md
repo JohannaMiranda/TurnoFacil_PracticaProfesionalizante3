@@ -15,6 +15,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`fundamentacion.md`](./fundamentacion.md) | Problema, usuarios destinatarios, alcance y valor esperado. |
 | [`requerimientos.md`](./requerimientos.md) | Requerimientos funcionales (RF) y no funcionales (RNF), con su historial de cambios de alcance. |
 | [`roles-y-permisos.md`](./roles-y-permisos.md) | Roles de usuario del sistema y permisos diferenciados por rol. |
+| [`manual-usuario.md`](./manual-usuario.md) | Manual de usuario: cómo usar la aplicación según el rol (clienta, profesional, administradora). |
 | [`04_arquitectura.md`](./04_arquitectura.md) | Arquitectura del sistema: capas, flujo Laravel-Inertia-Vue, estructura de carpetas y justificación técnica. |
 | [`03_modelo_de_datos.md`](./03_modelo_de_datos.md) | Modelo de datos: entidades, diagrama entidad-relación (Mermaid), diccionario de datos, reglas de integridad y normalización (3FN). Equivale al `modelo-de-datos.md` exigido por el Dispositivo; se mantiene el prefijo numérico por consistencia con el resto de los documentos de esta carpeta (`01_`, `02_`, `04_`, `08_`). |
 | [`diseno-api.md`](./diseno-api.md) | Diseño de rutas del monolito Inertia: tabla de rutas por módulo, métodos, autorización por rol y esquema de autenticación. |
