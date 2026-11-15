@@ -31,9 +31,18 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`bitacora-transmisiones.md`](./bitacora-transmisiones.md) | Registro de transmisiones en vivo por YouTube como evidencia audiovisual del avance del proyecto. |
 | [`problemas-tecnicos.md`](./problemas-tecnicos.md) | Registro de incidentes técnicos relevantes durante el desarrollo, con su evidencia. |
 | [`decisiones.md`](./decisiones.md) | Registro de decisiones técnicas relevantes, con el proceso de prueba y arreglos que las respalda. |
-| [`pruebas.md`](./pruebas.md) | Plan de pruebas, casos por módulo (caja negra), cobertura de la suite (125 tests, 592 assertions), ejecución y registro de defectos. |
+| [`pruebas.md`](./pruebas.md) | Plan de pruebas, casos por módulo (caja negra), cobertura de la suite (307 tests, 1620 assertions), ejecución y registro de defectos. |
 
 ## Estado del proyecto
+
+- **Sprint 6 (02/11 – 16/11)** — integración continua, despliegue y cierre. Integrado en `master`
+  (PR #194, CI en verde, suite de 307 tests y 1620 assertions) y trazado en el
+  [milestone Sprint 6](https://github.com/JohannaMiranda/TurnoFacil_PracticaProfesionalizante3/milestone/4)
+  (45 issues cerradas). Incluye CI con GitHub Actions, `Dockerfile` y `docker-compose.yml`, la ampliación
+  multi-profesional (varias profesionales, combos, chat interno y paneles propios), los temas por estación,
+  el modo de fecha simulada para la presentación (`fecha-simulada.md`), la zona horaria argentina y los
+  componentes base de interfaz (estilos v2). El procedimiento de despliegue en el servidor del docente
+  (puerto 8084) está en `instalacion.md`, sección 6.
 
 - **Sprint 5 (19/10 – 02/11)** — panel de administración: gestión de cualquier
   turno (confirmar, atender, cancelar, reprogramar), agenda agrupada por fecha,

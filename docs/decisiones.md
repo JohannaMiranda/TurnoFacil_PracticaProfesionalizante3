@@ -1518,3 +1518,23 @@ leen en Argentina: la zona configurada, los horarios pasados del día (10:00 AR
 = 13:00 UTC), "hoy" a las 22:30 (ya es el día siguiente en UTC) y la fecha
 compartida con el frontend. Tres de los cuatro tests fallaban con `UTC`. Suite
 completa en verde: 307 passed, 1620 assertions.
+
+## Estilos v2: tokens estructurales y componentes base (Sprint 6, issues #233 a #235)
+
+### Contexto
+
+En la demo del 11/11 se observó que la estética debía ser más profesional, moderna y liviana. Se organizó en tres pasos, cada uno con su issue.
+
+### Decisiones
+
+- **Tokens estructurales (PR #236):** `--radius-control`, `--radius-tarjeta`, `--shadow-tarjeta` y `--shadow-tarjeta-hover` en `resources/css/app.css`, definidos en los namespaces de Tailwind v4 para que generen directamente `rounded-tarjeta` y `shadow-tarjeta`. No son de color ni varían por estación, así que no afectan a `ContrasteTemasTest` ni a `SinColoresFijosTest`.
+- **Componentes base (PR #237):** `Boton.vue`, `Tarjeta.vue` e `Input.vue`, basados en esos tokens y en los tokens de color existentes.
+- **Migración de pantallas (issue #235, PR #239 a #242):** por tandas, una rama y un PR por tanda, para que cada cambio se revise y se pruebe por separado.
+
+### Revisión de código (PR #238)
+
+La revisión de los componentes base dio 8 hallazgos, todos corregidos: en `Input`, `class` y `style` van al contenedor, el error se asocia al campo con `aria-invalid` y `aria-describedby`, y el valor numérico se emite como número; en `Boton`, el hover ya no se aplica a un botón deshabilitado y todas las variantes tienen foco visible; `Tarjeta` suma las props `como` y `sinPadding`; se eliminó `--transicion-control`, que no se usaba. Se verificó que los tokens `peligro` estén definidos en los 4 temas.
+
+### Verificación
+
+Suite completa en verde (307 passed) y `npm run build` sin errores.

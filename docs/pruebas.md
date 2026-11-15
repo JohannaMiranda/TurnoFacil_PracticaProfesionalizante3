@@ -306,11 +306,24 @@ par.
 | **Total** | 27 archivos | **194 casos** |
 
 Además se mantiene, sin modificar, el `ExampleTest` por defecto de Laravel en
-`tests/Feature/` (smoke test de arranque de la aplicación), lo que da **195 tests** en total.
+`tests/Feature/` (smoke test de arranque de la aplicación), lo que daba **195 tests** al 07/11/2026. Los archivos agregados después, durante la estabilización del Sprint 6, se listan en la sección 3.1; la suite completa suma hoy **307 tests** (sección 4.2).
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
 ver [`roles-y-permisos.md`](./roles-y-permisos.md)) queda verificada en cada endpoint mutante.
+
+### 3.1. Archivos agregados durante la estabilización del Sprint 6 (08/11 al 12/11)
+
+| Tema | Archivo | Qué verifica |
+|---|---|---|
+| Servicio ajeno (RF-R05) | `Turnos/ServicioAjenoTest.php` | Recargo fijo por servicio ajeno, retiro de otro salón y monto configurado. |
+| Listado de gestión de servicios | `Servicios/GestionServiciosTest.php` | Acceso solo de la administradora; las bajas no aparecen. |
+| Redirección de la bienvenida | `InicioTest.php` | Cada rol cae en su pantalla de inicio. |
+| Temas por estación | `TemaEstacionTest.php`, `Unit/ContrasteTemasTest.php`, `Unit/SinColoresFijosTest.php`, `Unit/AnimacionesLivianasTest.php` | Detección de la estación, contraste WCAG AA de las 4 paletas, ausencia de colores fijos y animaciones livianas. |
+| Fecha y hora simuladas | `FechaSimuladaTest.php`, `FechaSimuladaEscenariosTest.php`, `Unit/SinFechaDelDispositivoTest.php` | Modo `SIMULAR_FECHA`: apagado por defecto, rutas 404 con el modo apagado y escenarios con el horario real de los seeders. |
+| Zona horaria | `ZonaHorariaTest.php` | La aplicación usa la hora argentina; 3 de sus 4 tests fallaban con UTC. |
+
+Además se ampliaron `Servicios/CatalogoServiciosTest.php` (catálogo por categoría), `Admin/ResumenTest.php` (combos contados como combos), `Admin/GestionTurnosTest.php`, `Profesional/GestionTurnosTest.php` y `Disponibilidad/ConfigurarDisponibilidadTest.php`. Las cantidades por archivo de la tabla anterior corresponden al 07/11/2026; el total vigente es el de la sección 4.2.
 
 ## 4. Ejecución
 
@@ -351,6 +364,18 @@ se verificaron con `npm run build` (compila sin errores) pero no tienen un test 
 valor de `:min` del selector de fecha ni el link de horarios en el navegador; queda como
 pendiente de cobertura si se incorpora una suite de frontend (Vitest/Playwright) en un sprint
 futuro.
+
+Corrida del 14/11/2026, en local, con `php artisan test`, sobre `master` con el Sprint 6 completo
+(ampliación multi-profesional, temas por estación, fecha simulada, zona horaria y estilos v2):
+
+```
+Tests:      307 passed (1620 assertions)
+Duration:   31.22s
+```
+
+Suite en verde, sin fallos. La misma suite corre en CI: el último run sobre `master`
+(12/11/2026, commit del PR #245) terminó en `success`, igual que el de la integración del
+Sprint 6 (PR #194).
 
 ### 4.3. Integración continua
 
