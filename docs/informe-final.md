@@ -7,9 +7,6 @@
 **Aplicación desplegada:** http://149.34.224.89:8084
 **Período de ejecución:** 24/08/2026 – 16/11/2026 (6 sprints de dos semanas)
 
-> **Borrador.** Las secciones marcadas con `[COMPLETAR]` necesitan tu mirada personal
-> (reflexiones, valoración propia). El resto está armado con datos del repositorio.
-
 ## 1. Resumen
 
 TurnoFácil es una aplicación web de gestión de turnos, clientas y servicios para un
