@@ -133,10 +133,12 @@ cp .env.example .env
 #    - APP_URL: http://<host-del-servidor>:8084
 #    - DB_PASSWORD y DB_ROOT_PASSWORD: contraseñas de MySQL
 #    - ADMIN_EMAIL y ADMIN_PASSWORD: cuenta de la administradora (email real)
+#    - PROFESIONAL_<CYNTHIA|DORIS|LELIA>_EMAIL y _PASSWORD: cuentas de las
+#      profesionales (emails reales); sin ellas el seed falla
 #    - SIMULAR_FECHA: false, salvo durante la presentación
 
 # 4. Generar APP_KEY y pegarla en el .env
-docker compose run --rm app php artisan key:generate --show
+docker compose run --rm --no-deps app php artisan key:generate --show
 
 # 5. Construir y levantar los contenedores (app y db)
 docker compose build
@@ -153,6 +155,22 @@ En los redeploys siguientes alcanza con `git pull`, `docker compose build`,
 Verificación: `docker compose ps` debe mostrar `turnofacil_app` y
 `turnofacil_db` en ejecución, y `http://<host-del-servidor>:8084` debe cargar
 la página de inicio. Si algo falla, `docker compose logs app` muestra el error.
+
+Notas del despliegue real en el servidor del docente (14 al 15/11/2026):
+
+- **Espacio:** el disco de Docker de la cuenta es de ~1,5 GB (no 2 GB), y las
+  imagenes `mysql:8.0` + `app` ya ocupan ~1,3 GB. Por eso `docker-compose.yml`
+  reduce el redo log de MySQL (`--innodb-redo-log-capacity=8388608`); con el
+  valor por defecto no llega a inicializar ("no space left on device"). Tras
+  construir la imagen conviene liberar el cache con `docker builder prune -af`
+  (ocupa ~900 MB) antes de bajar `mysql:8.0`.
+- **Docker rootless:** si ningun contenedor arranca ("unable to apply cgroup
+  configuration ... interactive authentication"), crear
+  `~/.config/docker/daemon.json` con
+  `{"exec-opts":["native.cgroupdriver=cgroupfs"]}` y correr
+  `systemctl --user restart docker`.
+- **Comandos con `docker compose run`:** el `entrypoint.sh` ahora ejecuta el
+  comando recibido; antes siempre levantaba nginx y el comando quedaba colgado.
 
 Detalle de la estructura de los contenedores, la cuota de espacio (2 GB por
 alumno) y las decisiones tomadas: `08_despliegue_docker_servidor_docente.md`.
