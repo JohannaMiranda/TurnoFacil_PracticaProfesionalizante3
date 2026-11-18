@@ -20,7 +20,8 @@ class AltaServicioTest extends TestCase
 
         $response = $this->actingAs($administradora)->post('/servicios', $this->datosValidos());
 
-        $response->assertRedirect(route('servicios.create'));
+        $response->assertRedirect(route('admin.servicios.index'));
+        $response->assertSessionHas('exito');
 
         $this->assertDatabaseHas('servicios', [
             'nombre' => 'Esmaltado tradicional',

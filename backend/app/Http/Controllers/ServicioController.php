@@ -89,7 +89,7 @@ class ServicioController extends Controller
             ]);
         });
 
-        return redirect()->route('servicios.create');
+        return redirect()->route('admin.servicios.index')->with('exito', 'El servicio se guardó correctamente.');
     }
 
     /**
@@ -122,7 +122,7 @@ class ServicioController extends Controller
             $servicio->update($validated);
         });
 
-        return redirect()->route('servicios.edit', $servicio);
+        return redirect()->route('admin.servicios.index')->with('exito', 'El servicio se guardó correctamente.');
     }
 
     /**
@@ -134,7 +134,7 @@ class ServicioController extends Controller
     {
         $servicio->update(['activo' => false]);
 
-        return redirect()->route('admin.servicios.index');
+        return redirect()->route('admin.servicios.index')->with('exito', 'El servicio se dio de baja correctamente.');
     }
 
     /**

@@ -1,11 +1,15 @@
 <script setup>
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
 
 const props = defineProps({
     servicios: Array,
 });
+
+const page = usePage();
+const exito = computed(() => page.props.flash.exito);
 
 const categorias = [
     { value: 'unas', label: 'Uñas' },
@@ -27,6 +31,8 @@ function darDeBaja(servicio) {
     <AuthenticatedLayout>
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Servicios — TurnoFácil</h1>
+
+            <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
 
             <Link href="/servicios/nuevo" class="rounded bg-primario px-4 py-2 text-sm text-primario-texto">
                 Nuevo servicio
