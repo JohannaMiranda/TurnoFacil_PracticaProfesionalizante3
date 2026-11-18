@@ -209,9 +209,9 @@ confusiones con el diseño inicial, se aclaran las diferencias:
   sincronizado con lo que envía el servidor y expone la misma interfaz a las pantallas.
   Es el único store: el resto del estado llega como props de Inertia y el estado local
   se maneja en cada componente. La lógica compartida está en
-  `resources/js/Composables/` y `resources/js/Components/`. El frontend no tiene
-  pruebas automatizadas: el store se verificó con una prueba manual de su lógica y en
-  el navegador.
+  `resources/js/Composables/` y `resources/js/Components/`. El store, el composable
+  y los componentes base tienen pruebas automatizadas con Vitest (ver
+  [`pruebas.md`](./pruebas.md), sección 4.4); las páginas no.
 
 Extender este esquema al resto de los controladores es una mejora futura (ver el
 [informe final](./informe-final.md)).

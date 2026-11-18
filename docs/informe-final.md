@@ -81,8 +81,10 @@ historial, control de concurrencia en la reserva y zona horaria argentina.
 La suite automatizada tiene **316 tests y 1640 assertions**, ejecutados en cada push
 mediante GitHub Actions. Cubre las reglas críticas: no superposición de turnos,
 transiciones de estado válidas, anticipación mínima y autorización por rol. Se hizo
-además un plan de casos por módulo con técnica de caja negra. El detalle y los cuatro
-defectos hallados y corregidos durante el desarrollo están en
+además un plan de casos por módulo con técnica de caja negra. El frontend tiene 33 pruebas
+con Vitest (store, composable y componentes base, con 100 % de cobertura en esas partes
+y 6,8 % sobre todo el código del frontend, porque las páginas no tienen pruebas). El
+detalle y los cuatro defectos hallados y corregidos durante el desarrollo están en
 [`pruebas.md`](./pruebas.md).
 
 ## 7. Despliegue
@@ -146,7 +148,7 @@ sección 8). Cada cambio pasó por una rama, un pull request y la integración c
 - Redespliegue automático desde CI al servidor.
 - Reportes con exportación (PDF o CSV).
 - Extender el esquema de Form Requests, Policies y servicios con inyección de dependencias al resto de los controladores, e incorporar un patrón Repository. El Observer de estado de turno hoy solo registra en el log; podría enviar una notificación a la clienta (correo o WhatsApp).
-- Más stores de Pinia (por ejemplo, el borrador de una reserva) y más lógica reutilizable en composables; pruebas automatizadas del frontend.
+- Más stores de Pinia (por ejemplo, el borrador de una reserva) y más lógica reutilizable en composables; pruebas del frontend para las páginas y medición de la cobertura del backend en porcentaje.
 
 ## 11. Conclusiones
 

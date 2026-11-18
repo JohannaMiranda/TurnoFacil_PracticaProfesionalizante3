@@ -359,13 +359,13 @@ El caso más antiguo sin cambios desde la corrida del 26/10/2026 es
 `test_no_mezcla_servicios_distintos_que_comparten_nombre` (RF-17, sección 2.8), agregado como
 regresión del fix de agrupación por `servicio_id`.
 
-**Cambios sin cobertura automatizada:** el proyecto no tiene suite de tests de frontend (solo
-PHPUnit sobre el backend). Los fixes de cálculo de "hoy" en `Admin/Turnos/Reprogramar.vue`,
+**Cambios sin cobertura automatizada (al 14/11):** hasta ese momento el proyecto no tenía suite
+de tests de frontend. Los fixes de cálculo de "hoy" en `Admin/Turnos/Reprogramar.vue`,
 `Turnos/Reprogramar.vue`, `Reserva/Horarios.vue` y `Servicios/Catalogo.vue` (commit `0f5a760`)
 se verificaron con `npm run build` (compila sin errores) pero no tienen un test que ejercite el
-valor de `:min` del selector de fecha ni el link de horarios en el navegador; queda como
-pendiente de cobertura si se incorpora una suite de frontend (Vitest/Playwright) en un sprint
-futuro.
+valor de `:min` del selector de fecha ni el link de horarios en el navegador. Esa suite se
+incorporó después con Vitest (sección 4.4), pero **las páginas siguen sin pruebas**, por lo que
+este pendiente sigue abierto.
 
 Corrida del 14/11/2026, en local, con `php artisan test`, sobre `master` con el Sprint 6 completo
 (ampliación multi-profesional, temas por estación, fecha simulada, zona horaria y estilos v2):
@@ -384,9 +384,36 @@ Sprint 6 (PR #194).
 Configurado en el Sprint 6 mediante GitHub Actions
 (`.github/workflows/tests.yml`): en cada `push` y `pull_request` a cualquier rama, un job sobre
 `ubuntu-latest` instala PHP 8.4 y las dependencias de Composer, genera el `APP_KEY`, instala las
-dependencias de npm, compila los assets del frontend (`npm run build`) y corre
-`php artisan test` (SQLite en memoria, igual que en local). El PR queda bloqueado para mergear
-si la suite falla.
+dependencias de npm, compila los assets del frontend (`npm run build`), corre las pruebas del
+frontend con cobertura (`npm run test:coverage`, Vitest) y corre `php artisan test` (SQLite en
+memoria, igual que en local). El PR queda bloqueado para mergear si alguna de las suites falla.
+
+### 4.4. Pruebas del frontend (Vitest)
+
+Suite de **33 tests** en `backend/tests/js/`, con Vitest, `@vue/test-utils` y jsdom. Se ejecuta con
+`npm test` (o `npm run test:coverage` para medir la cobertura con V8).
+
+| Archivo | Qué verifica |
+|---|---|
+| `Stores/fechaEfectiva.test.js` | El store de Pinia: arranque sin datos, sincronización con el servidor, reloj que avanza, simulación activa y reinicio al resincronizar. |
+| `Composables/partesDeFecha.test.js` | Conversión a la zona horaria argentina, incluidos los límites del día (01:30 UTC es el día anterior en Argentina) y la medianoche. Cubre la clase de defecto de zona horaria hallada en el Sprint 6. |
+| `Composables/useFechaEfectiva.test.js` | El composable expone el estado del store, se actualiza con las props de la página, y el reloj avanza cada segundo y se detiene al desmontar. |
+| `Components/Boton.test.js`, `Input.test.js`, `Tarjeta.test.js` | Componentes base: props, variantes, eventos (`update:modelValue`, número vs. texto), accesibilidad (`aria-invalid`, `aria-describedby`) y reparto de atributos. |
+
+**Cobertura medida del frontend** (corrida local del 18/11/2026, `npm run test:coverage`):
+
+| Parte | Líneas cubiertas |
+|---|---|
+| Store (`Stores/`) | 100 % |
+| Composable (`Composables/`) | 100 % |
+| `Boton.vue`, `Input.vue`, `Tarjeta.vue` | 100 % |
+| `Components/` completo | 24 % (faltan `BarraFechaSimulada.vue` y `ServicioForm.vue`) |
+| **Todo `resources/js`** | **6,8 %** (43 de 635 líneas) |
+
+El total es bajo porque las **26 páginas (`Pages/`), el layout y `app.js` no tienen pruebas**. Se
+reporta el total completo y no solo las partes probadas para no inflar la cifra. La cobertura
+del backend (PHP) todavía no se mide en porcentaje: el análisis de líneas requiere un driver
+(Xdebug o PCOV) que la CI actual no habilita.
 
 ## 5. Registro de defectos
 
