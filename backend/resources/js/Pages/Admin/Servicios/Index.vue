@@ -3,6 +3,8 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
+import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
+import { useConfirmacion } from '../../../Composables/useConfirmacion';
 
 const props = defineProps({
     servicios: Array,
@@ -20,10 +22,16 @@ function serviciosDe(categoria) {
     return props.servicios.filter((s) => s.categoria === categoria);
 }
 
+const { estado: confirmacion, pedir, aceptar, cerrar } = useConfirmacion();
+
 function darDeBaja(servicio) {
-    if (confirm(`¿Dar de baja el servicio "${servicio.nombre}"? Deja de ofrecerse para nuevas reservas.`)) {
-        router.delete(`/servicios/${servicio.id}`);
-    }
+    pedir({
+        titulo: `¿Dar de baja el servicio "${servicio.nombre}"?`,
+        mensaje: 'Deja de ofrecerse para nuevas reservas.',
+        textoAceptar: 'Dar de baja',
+        peligro: true,
+        alAceptar: () => router.delete(`/servicios/${servicio.id}`),
+    });
 }
 </script>
 
@@ -74,5 +82,6 @@ function darDeBaja(servicio) {
                 </section>
             </template>
         </div>
+        <ModalConfirmacion :estado="confirmacion" @aceptar="aceptar" @cerrar="cerrar" />
     </AuthenticatedLayout>
 </template>

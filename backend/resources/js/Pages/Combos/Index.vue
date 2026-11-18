@@ -3,6 +3,8 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
+import ModalConfirmacion from '../../Components/ModalConfirmacion.vue';
+import { useConfirmacion } from '../../Composables/useConfirmacion';
 
 defineProps({
     combos: Array,
@@ -11,10 +13,16 @@ defineProps({
 const page = usePage();
 const exito = computed(() => page.props.flash.exito);
 
+const { estado: confirmacion, pedir, aceptar, cerrar } = useConfirmacion();
+
 function darDeBaja(combo) {
-    if (confirm(`¿Dar de baja el combo "${combo.nombre}"?`)) {
-        router.delete(`/combos/${combo.id}`);
-    }
+    pedir({
+        titulo: `¿Dar de baja el combo "${combo.nombre}"?`,
+        mensaje: 'Deja de ofrecerse para nuevas reservas. Los turnos ya reservados no cambian.',
+        textoAceptar: 'Dar de baja',
+        peligro: true,
+        alAceptar: () => router.delete(`/combos/${combo.id}`),
+    });
 }
 </script>
 
@@ -65,5 +73,6 @@ function darDeBaja(combo) {
                 </Tarjeta>
             </ul>
         </div>
+        <ModalConfirmacion :estado="confirmacion" @aceptar="aceptar" @cerrar="cerrar" />
     </AuthenticatedLayout>
 </template>

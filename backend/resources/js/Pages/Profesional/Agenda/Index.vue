@@ -4,6 +4,8 @@ import { computed } from 'vue';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
 import Boton from '../../../Components/Boton.vue';
+import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
+import { useConfirmacion } from '../../../Composables/useConfirmacion';
 
 const props = defineProps({
     desde: String,
@@ -61,30 +63,38 @@ function semanaSiguiente() {
     irASemana(formatearComoISO(fecha));
 }
 
+const { estado: confirmacion, pedir, aceptar, cerrar } = useConfirmacion();
+
 function confirmar(turno) {
-    if (confirm('¿Confirmar este turno?')) {
-        router.put(`/profesional/turnos/${turno.id}/confirmar`, {}, { preserveScroll: true });
-    }
+    pedir({
+        titulo: '¿Confirmar este turno?',
+        textoAceptar: 'Confirmar',
+        alAceptar: () => router.put(`/profesional/turnos/${turno.id}/confirmar`, {}, { preserveScroll: true }),
+    });
 }
 
 function atender(turno) {
-    if (confirm('¿Marcar este turno como atendido?')) {
-        router.put(`/profesional/turnos/${turno.id}/atender`, {}, { preserveScroll: true });
-    }
+    pedir({
+        titulo: '¿Marcar este turno como atendido?',
+        textoAceptar: 'Marcar como atendido',
+        alAceptar: () => router.put(`/profesional/turnos/${turno.id}/atender`, {}, { preserveScroll: true }),
+    });
 }
 
 function cancelar(turno) {
-    if (!confirm('¿Cancelar este turno?')) {
-        return;
-    }
-
-    const motivo = prompt('Motivo de la cancelación (opcional):') ?? '';
-
-    router.put(
-        `/profesional/turnos/${turno.id}/cancelar`,
-        { motivo_cancelacion: motivo.trim() === '' ? null : motivo.trim() },
-        { preserveScroll: true },
-    );
+    pedir({
+        titulo: '¿Cancelar este turno?',
+        textoAceptar: 'Cancelar turno',
+        peligro: true,
+        pedirMotivo: true,
+        etiquetaMotivo: 'Motivo de la cancelación (opcional)',
+        alAceptar: (motivo) =>
+            router.put(
+                `/profesional/turnos/${turno.id}/cancelar`,
+                { motivo_cancelacion: motivo === '' ? null : motivo },
+                { preserveScroll: true },
+            ),
+    });
 }
 </script>
 
@@ -173,5 +183,6 @@ function cancelar(turno) {
                 </section>
             </div>
         </div>
+        <ModalConfirmacion :estado="confirmacion" @aceptar="aceptar" @cerrar="cerrar" />
     </AuthenticatedLayout>
 </template>
