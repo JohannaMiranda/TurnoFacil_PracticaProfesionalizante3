@@ -78,7 +78,7 @@ historial, control de concurrencia en la reserva y zona horaria argentina.
 
 ## 6. Pruebas y calidad
 
-La suite automatizada tiene **307 tests y 1620 assertions**, ejecutados en cada push
+La suite automatizada tiene **309 tests y 1625 assertions**, ejecutados en cada push
 mediante GitHub Actions. Cubre las reglas críticas: no superposición de turnos,
 transiciones de estado válidas, anticipación mínima y autorización por rol. Se hizo
 además un plan de casos por módulo con técnica de caja negra. El detalle y los cuatro
@@ -149,7 +149,7 @@ sección 8). Cada cambio pasó por una rama, un pull request y la integración c
 ## 11. Conclusiones
 
 Se cumplieron los objetivos del anteproyecto y se los superó con la ampliación
-multi-profesional, con una aplicación desplegada, una suite de 307 pruebas automatizadas
+multi-profesional, con una aplicación desplegada, una suite de 309 pruebas automatizadas
 y documentación completa con manual de usuario. La conclusión principal es la
 **facilidad y rapidez** con la que pude construir el proyecto gracias a la ayuda de
 Claude: un trabajo de este alcance, con una arquitectura que nunca había usado, habría

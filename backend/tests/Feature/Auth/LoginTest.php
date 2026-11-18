@@ -61,4 +61,52 @@ class LoginTest extends TestCase
         $response->assertSessionHasErrors('email');
         $this->assertGuest();
     }
+
+    /**
+     * Seguridad: tras 5 intentos fallidos el login se bloquea, incluso con la clave correcta.
+     */
+    public function test_bloquea_el_login_tras_demasiados_intentos_fallidos(): void
+    {
+        Usuario::factory()->create([
+            'email' => 'ana@example.com',
+            'password' => 'password123',
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['email' => 'ana@example.com', 'password' => 'incorrecta']);
+        }
+
+        $response = $this->post('/login', [
+            'email' => 'ana@example.com',
+            'password' => 'password123',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    /**
+     * Seguridad: un login correcto reinicia el contador de intentos fallidos.
+     */
+    public function test_login_correcto_reinicia_el_contador_de_intentos(): void
+    {
+        Usuario::factory()->create([
+            'email' => 'ana@example.com',
+            'password' => 'password123',
+        ]);
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->post('/login', ['email' => 'ana@example.com', 'password' => 'incorrecta']);
+        }
+        $this->post('/login', ['email' => 'ana@example.com', 'password' => 'password123']);
+        $this->assertAuthenticated();
+        $this->post('/logout');
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->post('/login', ['email' => 'ana@example.com', 'password' => 'incorrecta']);
+        }
+        $this->post('/login', ['email' => 'ana@example.com', 'password' => 'password123']);
+
+        $this->assertAuthenticated();
+    }
 }
