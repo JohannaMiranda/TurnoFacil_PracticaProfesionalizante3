@@ -146,7 +146,7 @@ sección 8). Cada cambio pasó por una rama, un pull request y la integración c
 - Redespliegue automático desde CI al servidor.
 - Reportes con exportación (PDF o CSV).
 - Extender el esquema de Form Requests, Policies y servicios con inyección de dependencias al resto de los controladores, e incorporar un patrón Repository. El Observer de estado de turno hoy solo registra en el log; podría enviar una notificación a la clienta (correo o WhatsApp).
-- Un store de estado global en el frontend y más lógica reutilizable en composables.
+- Más stores de Pinia (por ejemplo, el borrador de una reserva) y más lógica reutilizable en composables; pruebas automatizadas del frontend.
 
 ## 11. Conclusiones
 
