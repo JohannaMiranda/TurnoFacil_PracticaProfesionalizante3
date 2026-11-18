@@ -188,19 +188,25 @@ deben seguir los próximos cableados de backend y frontend.
 Este documento describe la arquitectura tal como está **implementada**. Para evitar
 confusiones con el diseño inicial, se aclaran las diferencias:
 
-- **No hay Form Requests**: la validación es inline en cada controlador
-  (`$request->validate([...])`).
-- **No hay Policies**: la autorización por instancia se resuelve con chequeos explícitos
-  en los controladores; la autorización por rol, con middleware.
-- **No hay capa de servicios, repositorios ni inyección de dependencias propia**: la
-  lógica de negocio vive en los modelos Eloquent (que además actúan como capa de acceso
-  a datos mediante el ORM) y los controladores llaman a esos métodos directamente.
+- **Reserva y reprogramación de turnos (flujo de la clienta)**: usan clases dedicadas.
+  - `App\Http\Requests\ReservarTurnoRequest` y `ReprogramarTurnoRequest` (Form Requests)
+    validan la entrada; el segundo también autoriza.
+  - `App\Policies\TurnoPolicy` (`gestionar`) define que una clienta solo opera sobre sus
+    turnos; el controlador la aplica con `Gate::authorize`.
+  - `App\Services\ReservaTurnoService` concentra el caso de uso "reservar un turno"
+    (asignación de profesional, bloqueo de agenda y alta). `TurnoController` lo recibe
+    por **inyección de dependencias** en el constructor.
+- **Resto de los controladores**: la validación sigue siendo inline
+  (`$request->validate([...])`) y la autorización por instancia, con chequeos explícitos
+  (`abort_unless(...)`). La autorización por rol se hace con middleware.
+- **No hay repositorios**: el acceso a datos es Eloquent (el ORM) y la lógica de negocio
+  restante vive en los modelos como métodos de dominio.
 - **No hay store global en el frontend**: el estado llega como props de Inertia y el
   estado local se maneja en cada componente; la lógica compartida está en
   `resources/js/composables/` y `resources/js/Components/`.
 
-Estas son mejoras posibles (ver la sección de mejoras futuras del
-[informe final](./informe-final.md)) y no forman parte de lo entregado.
+Extender este esquema al resto de los controladores es una mejora futura (ver el
+[informe final](./informe-final.md)).
 
 ## Referencias
 
