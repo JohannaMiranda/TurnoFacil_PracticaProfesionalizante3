@@ -38,7 +38,7 @@ jobs:
       - name: Configurar Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -47,6 +47,9 @@ jobs:
 
       - name: Compilar assets del frontend
         run: npm run build
+
+      - name: Ejecutar las pruebas del frontend (Vitest, con cobertura)
+        run: npm run test:coverage
 
       - name: Ejecutar la suite de tests
         run: php artisan test
