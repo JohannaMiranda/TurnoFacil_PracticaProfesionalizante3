@@ -4,6 +4,8 @@ import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
 import Boton from '../../Components/Boton.vue';
+import ModalConfirmacion from '../../Components/ModalConfirmacion.vue';
+import { useConfirmacion } from '../../Composables/useConfirmacion';
 
 defineProps({
     turnos: Array,
@@ -19,10 +21,15 @@ const etiquetasEstado = {
     atendido: 'Atendido',
 };
 
+const { estado: confirmacion, pedir, aceptar, cerrar } = useConfirmacion();
+
 function cancelar(turno) {
-    if (confirm('¿Cancelar este turno?')) {
-        router.put(`/turnos/${turno.id}/cancelar`);
-    }
+    pedir({
+        titulo: '¿Cancelar este turno?',
+        textoAceptar: 'Cancelar turno',
+        peligro: true,
+        alAceptar: () => router.put(`/turnos/${turno.id}/cancelar`),
+    });
 }
 </script>
 
@@ -72,5 +79,6 @@ function cancelar(turno) {
                 </Tarjeta>
             </ul>
         </div>
+        <ModalConfirmacion :estado="confirmacion" @aceptar="aceptar" @cerrar="cerrar" />
     </AuthenticatedLayout>
 </template>

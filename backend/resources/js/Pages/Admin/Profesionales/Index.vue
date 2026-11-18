@@ -2,6 +2,8 @@
 import { Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
+import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
+import { useConfirmacion } from '../../../Composables/useConfirmacion';
 
 defineProps({
     profesionales: Array,
@@ -12,10 +14,15 @@ const etiquetasCategoria = {
     pestanas_cejas: 'Pestañas y cejas',
 };
 
+const { estado: confirmacion, pedir, aceptar, cerrar } = useConfirmacion();
+
 function darDeBaja(profesional) {
-    if (confirm(`¿Dar de baja a ${profesional.nombre} ${profesional.apellido}?`)) {
-        router.delete(`/admin/profesionales/${profesional.id}`);
-    }
+    pedir({
+        titulo: `¿Dar de baja a ${profesional.nombre} ${profesional.apellido}?`,
+        textoAceptar: 'Dar de baja',
+        peligro: true,
+        alAceptar: () => router.delete(`/admin/profesionales/${profesional.id}`),
+    });
 }
 </script>
 
@@ -67,5 +74,6 @@ function darDeBaja(profesional) {
                 </Tarjeta>
             </ul>
         </div>
+        <ModalConfirmacion :estado="confirmacion" @aceptar="aceptar" @cerrar="cerrar" />
     </AuthenticatedLayout>
 </template>

@@ -5,6 +5,8 @@ import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
 import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
+import ModalConfirmacion from '../../Components/ModalConfirmacion.vue';
+import { useConfirmacion } from '../../Composables/useConfirmacion';
 
 const props = defineProps({
     profesionales: Array,
@@ -62,10 +64,15 @@ function submit() {
     });
 }
 
+const { estado: confirmacion, pedir, aceptar, cerrar } = useConfirmacion();
+
 function eliminar(franja) {
-    if (confirm('¿Eliminar esta franja horaria?')) {
-        router.delete(`/disponibilidad/${franja.id}`, { preserveScroll: true });
-    }
+    pedir({
+        titulo: '¿Eliminar esta franja horaria?',
+        textoAceptar: 'Eliminar',
+        peligro: true,
+        alAceptar: () => router.delete(`/disponibilidad/${franja.id}`, { preserveScroll: true }),
+    });
 }
 </script>
 
@@ -183,5 +190,6 @@ function eliminar(franja) {
                 </ul>
             </section>
         </div>
+        <ModalConfirmacion :estado="confirmacion" @aceptar="aceptar" @cerrar="cerrar" />
     </AuthenticatedLayout>
 </template>
