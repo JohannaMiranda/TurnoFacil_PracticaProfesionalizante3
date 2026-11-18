@@ -61,9 +61,9 @@ transmisiones está en [`bitacora-transmisiones.md`](./bitacora-transmisiones.md
 | Capa | Elección |
 |---|---|
 | Backend | PHP 8.3+ y Laravel 13 |
-| Frontend | Vue 3 integrado con Inertia.js (monolito) |
+| Frontend | Vue 3 integrado con Inertia.js (monolito), con un store de Pinia para el estado de la fecha |
 | Base de datos | SQLite en desarrollo y pruebas; MySQL en producción |
-| Pruebas y CI | PHPUnit y GitHub Actions |
+| Pruebas y CI | PHPUnit (backend), Vitest (frontend) y GitHub Actions con cobertura de código |
 | Despliegue | Docker (`Dockerfile` y `docker-compose.yml`) con nginx y PHP 8.4 |
 
 La arquitectura es un **monolito Laravel + Inertia + Vue**: se priorizó la simplicidad y
@@ -71,6 +71,16 @@ evitar mantener una API y un frontend separados para un proyecto individual de u
 cuatrimestre. El detalle y su justificación están en
 [`04_arquitectura.md`](./04_arquitectura.md), [`stack.md`](./stack.md),
 [`03_modelo_de_datos.md`](./03_modelo_de_datos.md) y [`diseno-api.md`](./diseno-api.md).
+
+**Patrones de diseño aplicados.** En el flujo de reserva de turnos se separaron
+responsabilidades con clases dedicadas: un **servicio** (`ReservaTurnoService`) que
+concentra el caso de uso y se recibe por **inyección de dependencias**; **Form Requests**
+para validar la entrada; una **Policy** (`TurnoPolicy`) para la autorización por
+instancia; y un **Observer** (`TurnoObserver`) que registra cada cambio de estado de un
+turno. En el frontend, un **store de Pinia** modela la fecha efectiva del negocio como un
+objeto con estado y comportamiento. El resto de los controladores conserva la validación
+inline y el acceso a datos mediante Eloquent, sin capa de repositorios: la documentación
+de arquitectura describe lo implementado, no el diseño inicial.
 
 Decisiones técnicas relevantes (completas en [`decisiones.md`](./decisiones.md)):
 MySQL como motor de producción, borrado lógico del catálogo para conservar el
