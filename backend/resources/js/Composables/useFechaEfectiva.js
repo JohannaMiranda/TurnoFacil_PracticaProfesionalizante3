@@ -7,7 +7,7 @@ import { useFechaStore } from '../Stores/fechaEfectiva';
 export const ZONA = 'America/Argentina/Buenos_Aires';
 
 /**
- * Fecha y hora efectivas compartidas por el servidor (props.fecha): la
+ * Fecha y hora efectivas compartidas por el servidor (props.fechaEfectiva): la
  * simulada si hay una simulación activa, o la real. Las pantallas la usan
  * en vez de new Date() para cualquier cálculo de fecha.
  *
@@ -23,8 +23,8 @@ export function useFechaEfectiva({ reloj = false } = {}) {
     // El estado vive en el store (Stores/fechaEfectiva.js): acá solo se lo
     // mantiene sincronizado con lo que envía el servidor en cada visita.
     watch(
-        () => page.props.fecha.ahora,
-        () => fecha.sincronizar(page.props.fecha),
+        () => page.props.fechaEfectiva.ahora,
+        () => fecha.sincronizar(page.props.fechaEfectiva),
         { immediate: true },
     );
 

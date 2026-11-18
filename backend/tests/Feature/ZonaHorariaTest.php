@@ -69,8 +69,8 @@ class ZonaHorariaTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-11-18 01:30', 'UTC'));
 
         $this->get('/')->assertInertia(fn (Assert $page) => $page
-            ->where('fecha.hoy', '2026-11-17')
-            ->where('fecha.ahora', '2026-11-17T22:30:00-03:00'));
+            ->where('fechaEfectiva.hoy', '2026-11-17')
+            ->where('fechaEfectiva.ahora', '2026-11-17T22:30:00-03:00'));
     }
 
     private function servicioConFranja(string $dia, string $horaInicio, string $horaFin): Servicio

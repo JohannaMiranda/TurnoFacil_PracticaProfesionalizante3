@@ -6,7 +6,7 @@ import Boton from './Boton.vue';
 import Input from './Input.vue';
 
 // Barra de fecha y hora simuladas, solo para la presentación: aparece en
-// todas las páginas únicamente con SIMULAR_FECHA=true (props.fecha.simulacion
+// todas las páginas únicamente con SIMULAR_FECHA=true (props.fechaEfectiva.simulacion
 // no es null). Ver docs/fecha-simulada.md.
 const page = usePage();
 const { ahora, simulacion } = useFechaEfectiva({ reloj: true });
@@ -21,7 +21,7 @@ const enviando = ref(false);
 // Al cambiar de simulación (o volver a hoy real), los selectores arrancan
 // desde la nueva fecha efectiva.
 watch(
-    () => page.props.fecha.ahora,
+    () => page.props.fechaEfectiva.ahora,
     () => {
         fecha.value = partes.value.fecha;
         hora.value = partes.value.hora;

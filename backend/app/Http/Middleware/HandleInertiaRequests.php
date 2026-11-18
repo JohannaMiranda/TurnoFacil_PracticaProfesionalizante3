@@ -50,7 +50,7 @@ class HandleInertiaRequests extends Middleware
             'chat' => [
                 'noLeidos' => fn () => $this->mensajesNoLeidos($request->user()),
             ],
-            'fecha' => $this->fechaEfectiva($request),
+            'fechaEfectiva' => $this->fechaEfectiva($request),
         ];
     }
 
