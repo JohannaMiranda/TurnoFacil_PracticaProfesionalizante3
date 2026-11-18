@@ -29,7 +29,7 @@ watch(
 <template>
     <div
         v-if="estado.abierto"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-velo p-4"
         @click.self="emit('cerrar')"
         @keydown.esc="emit('cerrar')"
     >

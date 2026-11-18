@@ -46,6 +46,9 @@
      * (Boton, Tarjeta, Input) en vez de que cada pantalla repita sus propios
      * valores a mano.
      */
+    /* Velo oscuro semitransparente detrás de los modales: igual en todas las estaciones. */
+    --color-velo: rgb(0 0 0 / 0.5);
+
     --radius-control: 0.5rem;
     --radius-tarjeta: 0.75rem;
     --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 3px rgb(0 0 0 / 0.1);
