@@ -56,7 +56,7 @@ class ComboController extends Controller
             $combo->servicios()->sync($validated['servicios']);
         });
 
-        return redirect()->route('combos.create');
+        return redirect()->route('combos.index')->with('exito', 'El combo se guardó correctamente.');
     }
 
     /**
@@ -109,7 +109,7 @@ class ComboController extends Controller
     {
         $combo->update(['activo' => false]);
 
-        return redirect()->route('combos.create');
+        return redirect()->route('combos.index')->with('exito', 'El combo se dio de baja correctamente.');
     }
 
     /**

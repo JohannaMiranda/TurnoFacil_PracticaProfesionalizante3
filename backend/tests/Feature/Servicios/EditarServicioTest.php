@@ -33,7 +33,8 @@ class EditarServicioTest extends TestCase
             'precio' => 4200,
         ]);
 
-        $response->assertRedirect(route('servicios.edit', $servicio));
+        $response->assertRedirect(route('admin.servicios.index'));
+        $response->assertSessionHas('exito');
 
         $this->assertDatabaseHas('servicios', [
             'id' => $servicio->id,

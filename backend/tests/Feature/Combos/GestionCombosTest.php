@@ -27,7 +27,8 @@ class GestionCombosTest extends TestCase
             'servicios' => [$servicioA->id, $servicioB->id],
         ]);
 
-        $response->assertRedirect(route('combos.create'));
+        $response->assertRedirect(route('combos.index'));
+        $response->assertSessionHas('exito');
 
         $combo = Combo::firstOrFail();
         $this->assertSame('Combo uñas + pestañas', $combo->nombre);
@@ -52,7 +53,7 @@ class GestionCombosTest extends TestCase
             'servicios' => [$servicioA->id, $servicioB->id],
         ]);
 
-        $response->assertRedirect(route('combos.create'));
+        $response->assertRedirect(route('combos.index'));
         $this->assertSame($profesional->id, Combo::firstOrFail()->creado_por);
     }
 
@@ -145,7 +146,8 @@ class GestionCombosTest extends TestCase
 
         $response = $this->actingAs($administradora)->delete("/combos/{$combo->id}");
 
-        $response->assertRedirect(route('combos.create'));
+        $response->assertRedirect(route('combos.index'));
+        $response->assertSessionHas('exito');
         $this->assertFalse($combo->refresh()->activo);
         $this->assertDatabaseHas('combos', ['id' => $combo->id]);
     }
