@@ -78,7 +78,7 @@ historial, control de concurrencia en la reserva y zona horaria argentina.
 
 ## 6. Pruebas y calidad
 
-La suite automatizada tiene **313 tests y 1636 assertions**, ejecutados en cada push
+La suite automatizada tiene **316 tests y 1640 assertions**, ejecutados en cada push
 mediante GitHub Actions. Cubre las reglas críticas: no superposición de turnos,
 transiciones de estado válidas, anticipación mínima y autorización por rol. Se hizo
 además un plan de casos por módulo con técnica de caja negra. El detalle y los cuatro
@@ -145,13 +145,13 @@ sección 8). Cada cambio pasó por una rama, un pull request y la integración c
 - Aplicación móvil o PWA.
 - Redespliegue automático desde CI al servidor.
 - Reportes con exportación (PDF o CSV).
-- Extender el esquema de Form Requests, Policies y servicios con inyección de dependencias al resto de los controladores, e incorporar un patrón Repository o un Observer (por ejemplo, para registrar o notificar al confirmar o cancelar un turno).
+- Extender el esquema de Form Requests, Policies y servicios con inyección de dependencias al resto de los controladores, e incorporar un patrón Repository. El Observer de estado de turno hoy solo registra en el log; podría enviar una notificación a la clienta (correo o WhatsApp).
 - Un store de estado global en el frontend y más lógica reutilizable en composables.
 
 ## 11. Conclusiones
 
 Se cumplieron los objetivos del anteproyecto y se los superó con la ampliación
-multi-profesional, con una aplicación desplegada, una suite de 313 pruebas automatizadas
+multi-profesional, con una aplicación desplegada, una suite de 316 pruebas automatizadas
 y documentación completa con manual de usuario. La conclusión principal es la
 **facilidad y rapidez** con la que pude construir el proyecto gracias a la ayuda de
 Claude: un trabajo de este alcance, con una arquitectura que nunca había usado, habría
