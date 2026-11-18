@@ -306,7 +306,7 @@ par.
 | **Total** | 27 archivos | **194 casos** |
 
 Además se mantiene, sin modificar, el `ExampleTest` por defecto de Laravel en
-`tests/Feature/` (smoke test de arranque de la aplicación), lo que daba **195 tests** al 07/11/2026. Los archivos agregados después, durante la estabilización del Sprint 6, se listan en la sección 3.1; la suite completa suma hoy **309 tests** (sección 4.2).
+`tests/Feature/` (smoke test de arranque de la aplicación), lo que daba **195 tests** al 07/11/2026. Los archivos agregados después, durante la estabilización del Sprint 6, se listan en la sección 3.1; la suite completa suma hoy **313 tests** (sección 4.2).
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -322,6 +322,7 @@ ver [`roles-y-permisos.md`](./roles-y-permisos.md)) queda verificada en cada end
 | Temas por estación | `TemaEstacionTest.php`, `Unit/ContrasteTemasTest.php`, `Unit/SinColoresFijosTest.php`, `Unit/AnimacionesLivianasTest.php` | Detección de la estación, contraste WCAG AA de las 4 paletas, ausencia de colores fijos y animaciones livianas. |
 | Fecha y hora simuladas | `FechaSimuladaTest.php`, `FechaSimuladaEscenariosTest.php`, `Unit/SinFechaDelDispositivoTest.php` | Modo `SIMULAR_FECHA`: apagado por defecto, rutas 404 con el modo apagado y escenarios con el horario real de los seeders. |
 | Zona horaria | `ZonaHorariaTest.php` | La aplicación usa la hora argentina; 3 de sus 4 tests fallaban con UTC. |
+| Reserva como servicio, Form Request y Policy | `Turnos/ReservaTurnoServiceTest.php`, `Unit/TurnoPolicyTest.php` | El controlador delega en `ReservaTurnoService` por inyección de dependencias; la validación corta antes de llamar al servicio; `TurnoPolicy` permite gestionar solo los turnos propios. |
 
 Además se ampliaron `Servicios/CatalogoServiciosTest.php` (catálogo por categoría), `Admin/ResumenTest.php` (combos contados como combos), `Admin/GestionTurnosTest.php`, `Profesional/GestionTurnosTest.php` y `Disponibilidad/ConfigurarDisponibilidadTest.php`. Las cantidades por archivo de la tabla anterior corresponden al 07/11/2026; el total vigente es el de la sección 4.2.
 
@@ -369,7 +370,7 @@ Corrida del 14/11/2026, en local, con `php artisan test`, sobre `master` con el 
 (ampliación multi-profesional, temas por estación, fecha simulada, zona horaria y estilos v2):
 
 ```
-Tests:      309 passed (1625 assertions)
+Tests:      313 passed (1636 assertions)
 Duration:   31.22s
 ```
 
