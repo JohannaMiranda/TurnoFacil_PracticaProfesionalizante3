@@ -32,8 +32,8 @@ de necesitar su propio cliente HTTP, su propio manejo de tokens o su propio rout
 |---|---|---|
 | **Presentación** | Renderizar la interfaz, capturar interacción del usuario, mostrar estado según el rol autenticado. | Vue 3 (Composition API, `<script setup>`), Tailwind CSS 4 |
 | **Puente presentación ↔ servidor** | Resolver qué componente Vue renderizar para cada ruta, pasar props desde el backend, manejar la navegación entre páginas sin recarga completa. | Inertia.js (`@inertiajs/vue3` en el cliente, `inertiajs/inertia-laravel` en el servidor) |
-| **Aplicación / HTTP** | Enrutar peticiones, autenticar y autorizar por rol, validar entrada, orquestar el caso de uso y devolver la respuesta Inertia correspondiente. | Rutas de Laravel (`routes/web.php`), Controllers, Form Requests, Middleware |
-| **Dominio** | Reglas de negocio del turnero: disponibilidad horaria, anticipación mínima para reprogramar/cancelar, estados de un turno, permisos diferenciados por rol. | Eloquent Models, Policies |
+| **Aplicación / HTTP** | Enrutar peticiones, autenticar y autorizar por rol, validar entrada, orquestar el caso de uso y devolver la respuesta Inertia correspondiente. | Rutas de Laravel (`routes/web.php`), Controllers (con validación inline, `$request->validate()`), Middleware |
+| **Dominio** | Reglas de negocio del turnero: disponibilidad horaria, anticipación mínima para reprogramar/cancelar, estados de un turno, permisos diferenciados por rol. | Eloquent Models (con la lógica de negocio como métodos de dominio), Enums, Middleware de rol |
 | **Persistencia** | Almacenar y recuperar el estado del sistema (usuarias, servicios, turnos, disponibilidad). | Migrations + Eloquent ORM; **MySQL** como motor de base de datos de producción, SQLite como motor local de desarrollo y pruebas previas al despliegue |
 
 Estas capas conviven en un mismo proceso Laravel: no hay una "capa de presentación"
@@ -134,7 +134,7 @@ backend/
 
 | Carpeta | Qué contiene | Qué NO debe contener |
 |---|---|---|
-| `app/Http/Controllers/` | Un método por caso de uso; recibe la petición, delega en el modelo/policy, llama a `Inertia::render`. | Reglas de negocio complejas (van al modelo o a una clase de dominio), HTML. |
+| `app/Http/Controllers/` | Un método por caso de uso; recibe la petición, valida la entrada, delega en el modelo, llama a `Inertia::render`. | Reglas de negocio complejas (van al modelo), HTML. |
 | `app/Http/Middleware/` | Autenticación, resolución de rol, wiring de Inertia. | Lógica específica de una sola pantalla. |
 | `app/Models/` | Reglas de negocio del dominio (p. ej. si un turno puede reprogramarse dada la anticipación mínima), relaciones Eloquent. | Lógica de presentación, formato de fecha para mostrar en pantalla. |
 | `database/migrations/` | Definición versionada del esquema. | Datos de prueba (eso es `factories/`/`seeders/`). |
@@ -148,7 +148,7 @@ La arquitectura de roles (ver [`roles-y-permisos.md`](./roles-y-permisos.md)) se
 apoya en las mismas capas descriptas arriba:
 
 - **Backend (fuente de verdad):** cada ruta/controlador que requiere un rol
-  específico lo valida con middleware y/o Policies de Laravel. Una petición de una
+  específico lo valida con middleware de rol (`administradora`, `profesional`, `personal`, `gestiona_combos`) y, para recursos propios (por ejemplo un turno), con chequeos de propiedad explícitos dentro del controlador (`abort_unless(...)`, `403`). Una petición de una
   Clienta a un recurso de otra Clienta, o a una acción reservada para la
   Administradora, se rechaza en el servidor (`403`) **antes** de que Inertia
   resuelva ningún componente Vue.
@@ -181,7 +181,26 @@ deben seguir los próximos cableados de backend y frontend.
 | Inertia.js como puente | API JSON documentada a mano (OpenAPI, versionado de contrato) | Las páginas Vue reciben props tipadas directamente del controlador Laravel; no hace falta mantener un contrato de API independiente para un frontend que solo consume el propio backend. |
 | Vue 3 (Composition API) | React u otro framework | Continuidad con el scaffolding inicial de Laravel + Inertia (que ya trae soporte de primera clase para Vue) y curva de aprendizaje más corta para un proyecto individual. |
 | MySQL como motor de producción, con SQLite como motor local durante el desarrollo (`DB_CONNECTION`) | Un único motor (SQLite o MySQL) en todos los entornos desde el inicio | El proyecto debe ser escalable y se despliega en producción sobre MySQL: es el motor definitivo, no una alternativa entre varias. SQLite se usa mientras tanto como motor local de conveniencia (cero configuración) para desarrollo y para las pruebas previas al despliegue; el cambio de motor no requiere tocar modelos ni migraciones, porque Eloquent abstrae las diferencias de dialecto SQL entre ambos. |
-| Autorización server-side (middleware + Policies) | Confiar en ocultar opciones en el frontend | El frontend puede inspeccionarse o manipularse desde el navegador; la única autorización confiable es la que valida el servidor en cada petición. |
+| Autorización server-side (middleware de rol + chequeos de propiedad en el controlador) | Confiar en ocultar opciones en el frontend | El frontend puede inspeccionarse o manipularse desde el navegador; la única autorización confiable es la que valida el servidor en cada petición. |
+
+## Alcance real de la arquitectura de capas
+
+Este documento describe la arquitectura tal como está **implementada**. Para evitar
+confusiones con el diseño inicial, se aclaran las diferencias:
+
+- **No hay Form Requests**: la validación es inline en cada controlador
+  (`$request->validate([...])`).
+- **No hay Policies**: la autorización por instancia se resuelve con chequeos explícitos
+  en los controladores; la autorización por rol, con middleware.
+- **No hay capa de servicios, repositorios ni inyección de dependencias propia**: la
+  lógica de negocio vive en los modelos Eloquent (que además actúan como capa de acceso
+  a datos mediante el ORM) y los controladores llaman a esos métodos directamente.
+- **No hay store global en el frontend**: el estado llega como props de Inertia y el
+  estado local se maneja en cada componente; la lógica compartida está en
+  `resources/js/composables/` y `resources/js/Components/`.
+
+Estas son mejoras posibles (ver la sección de mejoras futuras del
+[informe final](./informe-final.md)) y no forman parte de lo entregado.
 
 ## Referencias
 
