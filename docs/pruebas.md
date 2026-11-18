@@ -278,7 +278,7 @@ par.
 | Módulo | Archivo | Casos |
 |---|---|---|
 | Registro (RF-01) | `Auth/RegistroTest.php` | 3 |
-| Login (RF-02) | `Auth/LoginTest.php` | 3 |
+| Login (RF-02) y límite de intentos | `Auth/LoginTest.php` | 5 |
 | Logout (RF-03) | `Auth/LogoutTest.php` | 2 |
 | Alta de servicio (RF-04, RF-S01, RF-S02, RF-S05) | `Servicios/AltaServicioTest.php` | 9 |
 | Edición de servicio (RF-05) | `Servicios/EditarServicioTest.php` | 13 |
@@ -306,7 +306,7 @@ par.
 | **Total** | 27 archivos | **194 casos** |
 
 Además se mantiene, sin modificar, el `ExampleTest` por defecto de Laravel en
-`tests/Feature/` (smoke test de arranque de la aplicación), lo que daba **195 tests** al 07/11/2026. Los archivos agregados después, durante la estabilización del Sprint 6, se listan en la sección 3.1; la suite completa suma hoy **307 tests** (sección 4.2).
+`tests/Feature/` (smoke test de arranque de la aplicación), lo que daba **195 tests** al 07/11/2026. Los archivos agregados después, durante la estabilización del Sprint 6, se listan en la sección 3.1; la suite completa suma hoy **309 tests** (sección 4.2).
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -369,7 +369,7 @@ Corrida del 14/11/2026, en local, con `php artisan test`, sobre `master` con el 
 (ampliación multi-profesional, temas por estación, fecha simulada, zona horaria y estilos v2):
 
 ```
-Tests:      307 passed (1620 assertions)
+Tests:      309 passed (1625 assertions)
 Duration:   31.22s
 ```
 
