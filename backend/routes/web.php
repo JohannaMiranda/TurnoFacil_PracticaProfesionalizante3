@@ -104,4 +104,5 @@ Route::middleware(['auth', 'gestiona_combos'])->group(function () {
     Route::get('/combos/{combo}/editar', [ComboController::class, 'edit'])->name('combos.edit');
     Route::put('/combos/{combo}', [ComboController::class, 'update'])->name('combos.update');
     Route::delete('/combos/{combo}', [ComboController::class, 'destroy'])->name('combos.destroy');
+    Route::put('/combos/{combo}/habilitar', [ComboController::class, 'habilitar'])->name('combos.habilitar');
 });

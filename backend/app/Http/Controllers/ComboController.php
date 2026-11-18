@@ -113,6 +113,27 @@ class ComboController extends Controller
     }
 
     /**
+     * Vuelve a habilitar un combo dado de baja. No se habilita si alguno de
+     * sus servicios sigue dado de baja: la clienta no podría reservarlo.
+     */
+    public function habilitar(Combo $combo): RedirectResponse
+    {
+        $combo->load('servicios');
+
+        $serviciosDeBaja = $combo->servicios->where('activo', false)->pluck('nombre');
+
+        if ($serviciosDeBaja->isNotEmpty()) {
+            return redirect()->route('combos.index')->withErrors([
+                'habilitar' => 'No se puede habilitar "'.$combo->nombre.'" porque tiene servicios dados de baja: '.$serviciosDeBaja->implode(', ').'.',
+            ]);
+        }
+
+        $combo->update(['activo' => true]);
+
+        return redirect()->route('combos.index')->with('exito', 'El combo se habilitó nuevamente.');
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     private function reglasValidacion(?Combo $combo = null): array
