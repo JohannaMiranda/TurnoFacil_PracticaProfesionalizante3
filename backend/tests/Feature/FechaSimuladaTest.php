@@ -47,9 +47,9 @@ class FechaSimuladaTest extends TestCase
         $this->withSession([FechaSimulada::CLAVE_SESION => 5 * 86400])
             ->get('/')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('fecha.ahora', '2026-11-11T12:00:00-03:00')
-                ->where('fecha.hoy', '2026-11-11')
-                ->where('fecha.simulacion', null));
+                ->where('fechaEfectiva.ahora', '2026-11-11T12:00:00-03:00')
+                ->where('fechaEfectiva.hoy', '2026-11-11')
+                ->where('fechaEfectiva.simulacion', null));
     }
 
     public function test_encendido_sin_simulacion_muestra_la_fecha_real(): void
@@ -58,8 +58,8 @@ class FechaSimuladaTest extends TestCase
 
         $this->get('/')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('fecha.ahora', '2026-11-11T12:00:00-03:00')
-                ->where('fecha.simulacion.simulando', false));
+                ->where('fechaEfectiva.ahora', '2026-11-11T12:00:00-03:00')
+                ->where('fechaEfectiva.simulacion.simulando', false));
     }
 
     public function test_ir_a_un_dia_guarda_el_offset_y_la_aplicacion_usa_la_fecha_simulada(): void
@@ -75,9 +75,9 @@ class FechaSimuladaTest extends TestCase
 
         $this->get('/')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('fecha.ahora', '2026-11-16T10:00:00-03:00')
-                ->where('fecha.hoy', '2026-11-16')
-                ->where('fecha.simulacion.simulando', true));
+                ->where('fechaEfectiva.ahora', '2026-11-16T10:00:00-03:00')
+                ->where('fechaEfectiva.hoy', '2026-11-16')
+                ->where('fechaEfectiva.simulacion.simulando', true));
     }
 
     public function test_la_hora_avanza_desde_el_momento_simulado(): void
@@ -89,7 +89,7 @@ class FechaSimuladaTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-11-11 12:45', FechaSimulada::ZONA));
 
         $this->get('/')
-            ->assertInertia(fn (Assert $page) => $page->where('fecha.ahora', '2026-11-16T10:45:00-03:00'));
+            ->assertInertia(fn (Assert $page) => $page->where('fechaEfectiva.ahora', '2026-11-16T10:45:00-03:00'));
     }
 
     public function test_volver_a_hoy_real_elimina_el_offset(): void
@@ -102,8 +102,8 @@ class FechaSimuladaTest extends TestCase
         $this->assertNull(session(FechaSimulada::CLAVE_SESION));
         $this->get('/')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('fecha.ahora', '2026-11-11T12:00:00-03:00')
-                ->where('fecha.simulacion.simulando', false));
+                ->where('fechaEfectiva.ahora', '2026-11-11T12:00:00-03:00')
+                ->where('fechaEfectiva.simulacion.simulando', false));
     }
 
     public function test_valida_la_fecha_y_la_hora_en_el_servidor(): void

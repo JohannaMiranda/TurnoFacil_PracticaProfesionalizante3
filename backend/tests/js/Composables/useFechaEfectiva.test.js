@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, nextTick, reactive } from 'vue';
 
 const page = reactive({
-    props: { fecha: { hoy: '2026-11-18', ahora: '2026-11-18T13:00:00.000Z', simulacion: null } },
+    props: { fechaEfectiva: { hoy: '2026-11-18', ahora: '2026-11-18T13:00:00.000Z', simulacion: null } },
 });
 
 vi.mock('@inertiajs/vue3', () => ({ usePage: () => page }));
@@ -32,7 +32,7 @@ function montar(opciones) {
 describe('useFechaEfectiva', () => {
     beforeEach(() => {
         vi.useFakeTimers();
-        page.props.fecha = { hoy: '2026-11-18', ahora: '2026-11-18T13:00:00.000Z', simulacion: null };
+        page.props.fechaEfectiva = { hoy: '2026-11-18', ahora: '2026-11-18T13:00:00.000Z', simulacion: null };
     });
 
     afterEach(() => {
@@ -51,7 +51,7 @@ describe('useFechaEfectiva', () => {
     it('se actualiza cuando el servidor envía una nueva fecha', async () => {
         const { resultado } = montar();
 
-        page.props.fecha = { hoy: '2026-12-01', ahora: '2026-12-01T09:00:00.000Z', simulacion: { simulando: true } };
+        page.props.fechaEfectiva = { hoy: '2026-12-01', ahora: '2026-12-01T09:00:00.000Z', simulacion: { simulando: true } };
         await nextTick();
 
         expect(resultado.hoy.value).toBe('2026-12-01');

@@ -69,7 +69,7 @@ simulación guardada**: no hace falta cerrar sesiones.
   días solo combos, parejas de combos mixtos, estado de los turnos, mensajes
   del chat y fecha de creación de los turnos. Al terminar la petición restaura
   el reloj y la zona horaria.
-- La fecha efectiva llega al frontend en la prop compartida `fecha` de
+- La fecha efectiva llega al frontend en la prop compartida `fechaEfectiva` de
   Inertia, y las pantallas la leen con el composable `useFechaEfectiva` en vez
   de `new Date()`. El test `SinFechaDelDispositivoTest` impide volver a tomar
   la fecha del dispositivo.
