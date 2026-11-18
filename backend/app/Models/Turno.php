@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\DiaSemana;
 use App\Enums\EstadoTurno;
+use App\Observers\TurnoObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,6 +36,7 @@ use Illuminate\Validation\ValidationException;
     'estado',
     'motivo_cancelacion',
 ])]
+#[ObservedBy(TurnoObserver::class)]
 class Turno extends Model
 {
     use HasFactory;

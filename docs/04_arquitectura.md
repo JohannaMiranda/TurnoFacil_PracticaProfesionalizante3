@@ -196,6 +196,7 @@ confusiones con el diseño inicial, se aclaran las diferencias:
   - `App\Services\ReservaTurnoService` concentra el caso de uso "reservar un turno"
     (asignación de profesional, bloqueo de agenda y alta). `TurnoController` lo recibe
     por **inyección de dependencias** en el constructor.
+- **Observer**: `App\Observers\TurnoObserver` (registrado con `#[ObservedBy]` en el modelo `Turno`) deja en el log cada cambio de estado de un turno, sin importar desde qué controlador se origine.
 - **Resto de los controladores**: la validación sigue siendo inline
   (`$request->validate([...])`) y la autorización por instancia, con chequeos explícitos
   (`abort_unless(...)`). La autorización por rol se hace con middleware.
