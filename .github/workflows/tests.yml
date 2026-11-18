@@ -24,7 +24,7 @@ jobs:
           php-version: "8.4"
           extensions: mbstring, pdo_sqlite, sqlite3, bcmath, ctype, fileinfo, intl, xml, curl, dom, zip
           tools: composer:v2
-          coverage: none
+          coverage: pcov
 
       - name: Copiar .env
         run: cp .env.example .env
@@ -51,5 +51,5 @@ jobs:
       - name: Ejecutar las pruebas del frontend (Vitest, con cobertura)
         run: npm run test:coverage
 
-      - name: Ejecutar la suite de tests
-        run: php artisan test
+      - name: Ejecutar la suite de tests (con cobertura de código)
+        run: php artisan test --coverage

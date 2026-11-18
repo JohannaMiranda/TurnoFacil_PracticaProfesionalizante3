@@ -81,7 +81,8 @@ historial, control de concurrencia en la reserva y zona horaria argentina.
 La suite automatizada tiene **316 tests y 1640 assertions**, ejecutados en cada push
 mediante GitHub Actions. Cubre las reglas críticas: no superposición de turnos,
 transiciones de estado válidas, anticipación mínima y autorización por rol. Se hizo
-además un plan de casos por módulo con técnica de caja negra. El frontend tiene 33 pruebas
+además un plan de casos por módulo con técnica de caja negra. La cobertura de código del backend, medida en la CI
+con PCOV, es del 92,0 %. El frontend tiene 33 pruebas
 con Vitest (store, composable y componentes base, con 100 % de cobertura en esas partes
 y 6,8 % sobre todo el código del frontend, porque las páginas no tienen pruebas). El
 detalle y los cuatro defectos hallados y corregidos durante el desarrollo están en

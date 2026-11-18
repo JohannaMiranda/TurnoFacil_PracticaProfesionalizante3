@@ -275,6 +275,9 @@ par.
 
 ## 3. Cobertura de la suite
 
+> Esta sección cuenta los **tests por módulo**. El porcentaje de **líneas cubiertas** del
+> backend (92,0 %) y del frontend (6,8 %) está en las secciones 4.5 y 4.4.
+
 | Módulo | Archivo | Casos |
 |---|---|---|
 | Registro (RF-01) | `Auth/RegistroTest.php` | 3 |
@@ -385,7 +388,7 @@ Configurado en el Sprint 6 mediante GitHub Actions
 (`.github/workflows/tests.yml`): en cada `push` y `pull_request` a cualquier rama, un job sobre
 `ubuntu-latest` instala PHP 8.4 y las dependencias de Composer, genera el `APP_KEY`, instala las
 dependencias de npm, compila los assets del frontend (`npm run build`), corre las pruebas del
-frontend con cobertura (`npm run test:coverage`, Vitest) y corre `php artisan test` (SQLite en
+frontend con cobertura (`npm run test:coverage`, Vitest) y corre `php artisan test --coverage` con PCOV (SQLite en
 memoria, igual que en local). El PR queda bloqueado para mergear si alguna de las suites falla.
 
 ### 4.4. Pruebas del frontend (Vitest)
@@ -411,9 +414,31 @@ Suite de **33 tests** en `backend/tests/js/`, con Vitest, `@vue/test-utils` y js
 | **Todo `resources/js`** | **6,8 %** (43 de 635 líneas) |
 
 El total es bajo porque las **26 páginas (`Pages/`), el layout y `app.js` no tienen pruebas**. Se
-reporta el total completo y no solo las partes probadas para no inflar la cifra. La cobertura
-del backend (PHP) todavía no se mide en porcentaje: el análisis de líneas requiere un driver
-(Xdebug o PCOV) que la CI actual no habilita.
+reporta el total completo y no solo las partes probadas para no inflar la cifra.
+
+### 4.5. Cobertura de código del backend (PHP)
+
+Desde el 18/11/2026 la CI ejecuta `php artisan test --coverage` con el driver **PCOV**, que mide
+las **líneas ejecutadas** (no solo la cantidad de tests por módulo, como la sección 3). La medición
+corresponde al código de `app/` (configurado en `phpunit.xml`) con la suite completa de **316
+tests y 1640 assertions**.
+
+**Cobertura total del backend: 92,0 %.**
+
+| Parte | Cobertura |
+|---|---|
+| Enums, Policy, Observer, Form Requests, middlewares, `FechaSimulada` | 100 % |
+| `TurnoController`, `AdminTurnoController`, `AgendaController`, `ResumenController` y otros 10 controladores | 100 % |
+| `ReservaTurnoService` | 94,4 % |
+| Modelos (`Turno` 95,6 %, `Usuario` 92,3 %, `Combo` 89,5 %, `Servicio` 81,8 %) | entre 75 % y 100 % |
+| `ProfesionalController` | 75,6 % |
+| `RegisteredUserController` | 78,3 % |
+| **`ComboController`** | **49,3 %** (el punto más débil: faltan los caminos de alta, edición y baja de combos) |
+
+Para volver a medirla: `php artisan test --coverage` en un entorno con PCOV o Xdebug. La
+medición local no está disponible en la máquina de desarrollo (sin driver), por eso la cifra
+proviene de la ejecución de la CI. La CI **no impone un porcentaje mínimo**: informa el valor en
+cada corrida.
 
 ## 5. Registro de defectos
 
