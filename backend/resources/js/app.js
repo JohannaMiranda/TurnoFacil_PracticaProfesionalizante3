@@ -1,6 +1,7 @@
 import '../css/app.css';
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
+import { createPinia } from 'pinia';
 import BarraFechaSimulada from './Components/BarraFechaSimulada.vue';
 
 createInertiaApp({
@@ -13,6 +14,7 @@ createInertiaApp({
         // layout, para que aparezca en todas (también sin sesión).
         createApp({ render: () => [h(App, props), h(BarraFechaSimulada)] })
             .use(plugin)
+            .use(createPinia())
             .mount(el);
     },
 });

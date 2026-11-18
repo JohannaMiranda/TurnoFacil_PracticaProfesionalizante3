@@ -1,5 +1,7 @@
 import { usePage } from '@inertiajs/vue3';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { onMounted, onUnmounted, watch } from 'vue';
+import { useFechaStore } from '../Stores/fechaEfectiva';
 
 // Zona horaria del negocio: la misma que usa el servidor (App\Support\FechaSimulada).
 export const ZONA = 'America/Argentina/Buenos_Aires';
@@ -16,32 +18,25 @@ export const ZONA = 'America/Argentina/Buenos_Aires';
  */
 export function useFechaEfectiva({ reloj = false } = {}) {
     const page = usePage();
-    const hoy = computed(() => page.props.fecha.hoy);
-    const simulacion = computed(() => page.props.fecha.simulacion);
+    const fecha = useFechaStore();
 
-    let recibidaMs = 0;
-    let recibidaEn = 0;
-    const ahora = ref(new Date(Date.parse(page.props.fecha.ahora)));
-
+    // El estado vive en el store (Stores/fechaEfectiva.js): acá solo se lo
+    // mantiene sincronizado con lo que envía el servidor en cada visita.
     watch(
         () => page.props.fecha.ahora,
-        (iso) => {
-            recibidaMs = Date.parse(iso);
-            recibidaEn = performance.now();
-            ahora.value = new Date(recibidaMs);
-        },
+        () => fecha.sincronizar(page.props.fecha),
         { immediate: true },
     );
 
     let intervalo = null;
     if (reloj) {
         onMounted(() => {
-            intervalo = window.setInterval(() => {
-                ahora.value = new Date(recibidaMs + (performance.now() - recibidaEn));
-            }, 1000);
+            intervalo = window.setInterval(() => fecha.avanzarReloj(), 1000);
         });
         onUnmounted(() => window.clearInterval(intervalo));
     }
+
+    const { hoy, ahora, simulacion } = storeToRefs(fecha);
 
     return { hoy, ahora, simulacion };
 }

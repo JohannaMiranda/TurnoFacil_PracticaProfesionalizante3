@@ -202,9 +202,16 @@ confusiones con el diseño inicial, se aclaran las diferencias:
   (`abort_unless(...)`). La autorización por rol se hace con middleware.
 - **No hay repositorios**: el acceso a datos es Eloquent (el ORM) y la lógica de negocio
   restante vive en los modelos como métodos de dominio.
-- **No hay store global en el frontend**: el estado llega como props de Inertia y el
-  estado local se maneja en cada componente; la lógica compartida está en
-  `resources/js/composables/` y `resources/js/Components/`.
+- **Store de estado en el frontend (Pinia)**: `resources/js/Stores/fechaEfectiva.js`
+  modela la fecha y hora efectivas del negocio (la simulada o la real) como un objeto
+  de dominio con estado (`hoy`, `ahora`, `simulacion`) y comportamiento
+  (`sincronizar`, `avanzarReloj`). El composable `useFechaEfectiva` lo mantiene
+  sincronizado con lo que envía el servidor y expone la misma interfaz a las pantallas.
+  Es el único store: el resto del estado llega como props de Inertia y el estado local
+  se maneja en cada componente. La lógica compartida está en
+  `resources/js/Composables/` y `resources/js/Components/`. El frontend no tiene
+  pruebas automatizadas: el store se verificó con una prueba manual de su lógica y en
+  el navegador.
 
 Extender este esquema al resto de los controladores es una mejora futura (ver el
 [informe final](./informe-final.md)).
