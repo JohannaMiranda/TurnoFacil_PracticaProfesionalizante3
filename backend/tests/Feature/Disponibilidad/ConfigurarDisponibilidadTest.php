@@ -172,6 +172,87 @@ class ConfigurarDisponibilidadTest extends TestCase
     }
 
     /**
+     * Devolución de la demo: la administradora edita el horario de una franja.
+     */
+    public function test_la_administradora_edita_una_franja(): void
+    {
+        $franja = $this->franjaDe($this->manicurista, 'unas', '09:00', '12:00');
+
+        $response = $this->editarFranja($franja, [
+            'dia_semana' => 'martes',
+            'hora_inicio' => '10:00',
+            'hora_fin' => '13:30',
+            'solo_combos' => true,
+        ]);
+
+        $response->assertRedirect(route('disponibilidad.index'));
+        $response->assertSessionHas('exito');
+        $this->assertDatabaseHas('disponibilidades', [
+            'id' => $franja->id,
+            'profesional_id' => $this->manicurista->id,
+            'dia_semana' => 'martes',
+            'hora_inicio' => '10:00',
+            'hora_fin' => '13:30',
+            'solo_combos' => true,
+        ]);
+    }
+
+    public function test_editar_una_franja_sin_cambiar_el_horario_no_choca_consigo_misma(): void
+    {
+        $franja = $this->franjaDe($this->manicurista, 'unas', '09:00', '12:00');
+
+        $this->editarFranja($franja, ['hora_fin' => '12:30'])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('disponibilidades', ['id' => $franja->id, 'hora_fin' => '12:30']);
+    }
+
+    public function test_no_edita_una_franja_para_que_se_superponga_con_otra_de_la_misma_profesional(): void
+    {
+        $this->franjaDe($this->manicurista, 'unas', '09:00', '12:00');
+        $otra = $this->franjaDe($this->manicurista, 'unas', '14:00', '16:00');
+
+        $response = $this->editarFranja($otra, ['hora_inicio' => '11:00', 'hora_fin' => '15:00']);
+
+        $response->assertSessionHasErrors('hora_inicio');
+        $this->assertDatabaseHas('disponibilidades', ['id' => $otra->id, 'hora_inicio' => '14:00']);
+    }
+
+    public function test_no_edita_una_franja_con_hora_de_inicio_posterior_a_la_de_fin(): void
+    {
+        $franja = $this->franjaDe($this->manicurista, 'unas', '09:00', '12:00');
+
+        $this->editarFranja($franja, ['hora_inicio' => '13:00', 'hora_fin' => '12:00'])->assertSessionHasErrors('hora_fin');
+    }
+
+    public function test_no_edita_una_franja_a_una_categoria_que_la_profesional_no_ofrece(): void
+    {
+        $franja = $this->franjaDe($this->manicurista, 'unas', '09:00', '12:00');
+
+        $this->editarFranja($franja, ['categoria' => 'pestanas_cejas'])->assertSessionHasErrors('categoria');
+    }
+
+    public function test_editar_una_franja_no_cambia_la_profesional(): void
+    {
+        $otra = $this->profesionalCon(['unas']);
+        $franja = $this->franjaDe($this->manicurista, 'unas', '09:00', '12:00');
+
+        $this->editarFranja($franja, ['profesional_id' => $otra->id, 'dia_semana' => 'jueves']);
+
+        $this->assertSame($this->manicurista->id, $franja->refresh()->profesional_id);
+    }
+
+    public function test_una_profesional_no_puede_editar_una_franja(): void
+    {
+        $franja = $this->franjaDe($this->manicurista, 'unas', '09:00', '12:00');
+
+        $this->actingAs($this->manicurista)->put("/disponibilidad/{$franja->id}", [
+            'categoria' => 'unas', 'dia_semana' => 'martes', 'hora_inicio' => '10:00', 'hora_fin' => '11:00',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('disponibilidades', ['id' => $franja->id, 'dia_semana' => 'lunes']);
+    }
+
+    /**
      * La profesional no carga sus propios horarios: los pide a la
      * administradora por el chat interno.
      */
@@ -227,6 +308,20 @@ class ConfigurarDisponibilidadTest extends TestCase
             'dia_semana' => 'lunes',
             'hora_inicio' => '09:00',
             'hora_fin' => '12:00',
+            ...$datos,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $datos
+     */
+    private function editarFranja(Disponibilidad $franja, array $datos = []): TestResponse
+    {
+        return $this->actingAs($this->administradora)->put("/disponibilidad/{$franja->id}", [
+            'categoria' => $franja->categoria->value,
+            'dia_semana' => $franja->dia_semana->value,
+            'hora_inicio' => substr((string) $franja->hora_inicio, 0, 5),
+            'hora_fin' => substr((string) $franja->hora_fin, 0, 5),
             ...$datos,
         ]);
     }

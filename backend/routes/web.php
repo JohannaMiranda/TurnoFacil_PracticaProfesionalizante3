@@ -64,6 +64,7 @@ Route::middleware(['auth', 'administradora'])->group(function () {
 
     Route::get('/disponibilidad', [DisponibilidadController::class, 'index'])->name('disponibilidad.index');
     Route::post('/disponibilidad', [DisponibilidadController::class, 'store'])->name('disponibilidad.store');
+    Route::put('/disponibilidad/{disponibilidad}', [DisponibilidadController::class, 'update'])->name('disponibilidad.update');
     Route::delete('/disponibilidad/{disponibilidad}', [DisponibilidadController::class, 'destroy'])->name('disponibilidad.destroy');
 
     Route::get('/admin/profesionales', [ProfesionalController::class, 'index'])->name('admin.profesionales.index');

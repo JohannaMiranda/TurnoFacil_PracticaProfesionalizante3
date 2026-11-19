@@ -1,6 +1,6 @@
 <script setup>
-import { router, useForm } from '@inertiajs/vue3';
-import { computed, watch } from 'vue';
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
 import Boton from '../../Components/Boton.vue';
@@ -27,6 +27,12 @@ const etiquetasCategoria = {
     unas: 'Uñas',
     pestanas_cejas: 'Pestañas y cejas',
 };
+
+const page = usePage();
+const exito = computed(() => page.props.flash.exito);
+
+// Id de la franja que se está editando (null = se está agregando una nueva).
+const editando = ref(null);
 
 const form = useForm({
     profesional_id: props.profesionales[0]?.id ?? '',
@@ -57,7 +63,35 @@ function etiquetaDia(valor) {
     return dias.find((d) => d.value === valor)?.label ?? valor;
 }
 
+function editar(franja) {
+    editando.value = franja.id;
+    form.clearErrors();
+    form.profesional_id = franja.profesional_id;
+    form.categoria = franja.categoria;
+    form.dia_semana = franja.dia_semana;
+    form.hora_inicio = franja.hora_inicio.slice(0, 5);
+    form.hora_fin = franja.hora_fin.slice(0, 5);
+    form.permite_combo_mixto = Boolean(franja.permite_combo_mixto);
+    form.solo_combos = Boolean(franja.solo_combos);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelarEdicion() {
+    editando.value = null;
+    form.clearErrors();
+    form.reset('hora_inicio', 'hora_fin', 'permite_combo_mixto', 'solo_combos');
+}
+
 function submit() {
+    if (editando.value !== null) {
+        form.put(`/disponibilidad/${editando.value}`, {
+            preserveScroll: true,
+            onSuccess: () => cancelarEdicion(),
+        });
+
+        return;
+    }
+
     form.post('/disponibilidad', {
         preserveScroll: true,
         onSuccess: () => form.reset('hora_inicio', 'hora_fin', 'permite_combo_mixto', 'solo_combos'),
@@ -85,6 +119,8 @@ function eliminar(franja) {
                 Las profesionales no cargan sus propios horarios: te los piden por el chat y los configurás acá.
             </p>
 
+            <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+
             <p v-if="profesionales.length === 0" class="text-texto-suave">
                 Todavía no hay profesionales activas. Cargalas primero en "Profesionales".
             </p>
@@ -96,7 +132,8 @@ function eliminar(franja) {
                         <select
                             id="profesional_id"
                             v-model="form.profesional_id"
-                            class="w-full rounded border border-borde bg-superficie px-3 py-2"
+                            :disabled="editando !== null"
+                            class="w-full rounded border border-borde bg-superficie px-3 py-2 disabled:opacity-60"
                         >
                             <option v-for="profesional in profesionales" :key="profesional.id" :value="profesional.id">
                                 {{ profesional.nombre }} {{ profesional.apellido }}
@@ -156,12 +193,18 @@ function eliminar(franja) {
                     Solo combos (no se reservan servicios sueltos)
                 </label>
 
-                <Boton
-                    type="submit"
-                    :disabled="form.processing"
-                >
-                    Agregar franja
-                </Boton>
+                <p v-if="editando !== null" class="text-sm text-texto-suave">
+                    Estás editando una franja existente. La profesional no se puede cambiar.
+                </p>
+
+                <div class="flex gap-3">
+                    <Boton type="submit" :disabled="form.processing">
+                        {{ editando !== null ? 'Guardar cambios' : 'Agregar franja' }}
+                    </Boton>
+                    <Boton v-if="editando !== null" type="button" variante="secundario" @click="cancelarEdicion">
+                        Cancelar
+                    </Boton>
+                </div>
             </form>
 
             <section v-for="profesional in profesionales" :key="profesional.id" class="flex w-full max-w-md flex-col gap-3">
@@ -185,7 +228,10 @@ function eliminar(franja) {
                                 <span v-if="franja.solo_combos"> · solo combos</span>
                             </p>
                         </div>
-                        <button class="text-sm text-peligro underline" @click="eliminar(franja)">Eliminar</button>
+                        <div class="flex items-center gap-3">
+                            <button class="text-sm underline" @click="editar(franja)">Editar</button>
+                            <button class="text-sm text-peligro underline" @click="eliminar(franja)">Eliminar</button>
+                        </div>
                     </Tarjeta>
                 </ul>
             </section>
