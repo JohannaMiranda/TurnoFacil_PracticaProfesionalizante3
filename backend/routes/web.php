@@ -13,6 +13,7 @@ use App\Http\Controllers\InicioController;
 use App\Http\Controllers\MensajeController;
 use App\Http\Controllers\ProfesionalAgendaController;
 use App\Http\Controllers\ProfesionalController;
+use App\Http\Controllers\ProfesionalPerfilController;
 use App\Http\Controllers\ProfesionalTurnoController;
 use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\ServicioController;
@@ -88,6 +89,7 @@ Route::middleware(['auth', 'administradora'])->group(function () {
 
 Route::middleware(['auth', 'profesional'])->group(function () {
     Route::get('/mi-agenda', [ProfesionalAgendaController::class, 'index'])->name('profesional.agenda.index');
+    Route::get('/mi-perfil', ProfesionalPerfilController::class)->name('profesional.perfil');
 
     Route::put('/profesional/turnos/{turno}/confirmar', [ProfesionalTurnoController::class, 'confirmar'])->name('profesional.turnos.confirmar');
     Route::put('/profesional/turnos/{turno}/atender', [ProfesionalTurnoController::class, 'atender'])->name('profesional.turnos.atender');

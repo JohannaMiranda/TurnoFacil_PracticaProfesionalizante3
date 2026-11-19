@@ -33,6 +33,7 @@ const page = usePage();
 
                 <nav v-else-if="page.props.auth.user.rol === 'profesional'" class="flex items-center gap-4 text-sm">
                     <Link href="/mi-agenda" class="hover:underline">Mi agenda</Link>
+                    <Link href="/mi-perfil" class="hover:underline">Mi perfil</Link>
                     <Link href="/combos" class="hover:underline">Combos</Link>
                     <Link href="/chat" class="hover:underline">
                         Chat
