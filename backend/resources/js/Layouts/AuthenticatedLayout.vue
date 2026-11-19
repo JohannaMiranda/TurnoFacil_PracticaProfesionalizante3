@@ -1,5 +1,6 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
+import BotonWhatsApp from '../Components/BotonWhatsApp.vue';
 
 const page = usePage();
 </script>
@@ -58,5 +59,7 @@ const page = usePage();
         </header>
 
         <slot />
+
+        <BotonWhatsApp v-if="page.props.auth.user.rol === 'clienta'" />
     </div>
 </template>
