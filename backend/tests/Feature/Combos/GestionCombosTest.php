@@ -151,4 +151,63 @@ class GestionCombosTest extends TestCase
         $this->assertFalse($combo->refresh()->activo);
         $this->assertDatabaseHas('combos', ['id' => $combo->id]);
     }
+
+    /**
+     * Devolución de la demo: un combo dado de baja se puede volver a habilitar.
+     */
+    public function test_una_administradora_habilita_un_combo_dado_de_baja(): void
+    {
+        $administradora = Usuario::factory()->administradora()->create();
+        $combo = $this->comboDeBaja($administradora);
+
+        $response = $this->actingAs($administradora)->put("/combos/{$combo->id}/habilitar");
+
+        $response->assertRedirect(route('combos.index'));
+        $response->assertSessionHas('exito');
+        $this->assertTrue($combo->refresh()->activo);
+    }
+
+    public function test_una_profesional_habilita_un_combo_dado_de_baja(): void
+    {
+        $profesional = Usuario::factory()->profesional()->create();
+        $combo = $this->comboDeBaja($profesional);
+
+        $this->actingAs($profesional)->put("/combos/{$combo->id}/habilitar")->assertRedirect(route('combos.index'));
+
+        $this->assertTrue($combo->refresh()->activo);
+    }
+
+    public function test_no_habilita_un_combo_con_servicios_dados_de_baja(): void
+    {
+        $administradora = Usuario::factory()->administradora()->create();
+        $combo = $this->comboDeBaja($administradora);
+        $combo->servicios->first()->update(['activo' => false]);
+
+        $response = $this->actingAs($administradora)->put("/combos/{$combo->id}/habilitar");
+
+        $response->assertRedirect(route('combos.index'));
+        $response->assertSessionHasErrors('habilitar');
+        $this->assertFalse($combo->refresh()->activo);
+    }
+
+    public function test_una_clienta_no_puede_habilitar_un_combo(): void
+    {
+        $clienta = Usuario::factory()->create();
+        $combo = $this->comboDeBaja(Usuario::factory()->administradora()->create());
+
+        $this->actingAs($clienta)->put("/combos/{$combo->id}/habilitar")->assertForbidden();
+
+        $this->assertFalse($combo->refresh()->activo);
+    }
+
+    private function comboDeBaja(Usuario $creador): Combo
+    {
+        $combo = Combo::create([
+            'nombre' => 'Combo de baja', 'precio' => 10000, 'duracion_minutos' => 120,
+            'activo' => false, 'creado_por' => $creador->id,
+        ]);
+        $combo->servicios()->sync([Servicio::factory()->create()->id, Servicio::factory()->create()->id]);
+
+        return $combo->load('servicios');
+    }
 }
