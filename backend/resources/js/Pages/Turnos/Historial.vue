@@ -6,6 +6,7 @@ import Tarjeta from '../../Components/Tarjeta.vue';
 import Boton from '../../Components/Boton.vue';
 import ModalConfirmacion from '../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../Composables/useConfirmacion';
+import { formatearPrecio } from '../../Composables/formatearPrecio';
 
 defineProps({
     turnos: Array,
@@ -59,7 +60,7 @@ function cancelar(turno) {
 
                     <div class="flex items-center gap-3">
                         <span class="text-sm text-texto-suave">{{ etiquetasEstado[turno.estado] }}</span>
-                        <span class="font-semibold">${{ turno.precio_total }}</span>
+                        <span class="font-semibold">{{ formatearPrecio(turno.precio_total) }}</span>
                         <Link
                             v-if="turno.puedeCancelar"
                             :href="`/turnos/${turno.id}/reprogramar`"

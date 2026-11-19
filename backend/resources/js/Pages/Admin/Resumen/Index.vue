@@ -2,6 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Input from '../../../Components/Input.vue';
+import { formatearPrecio } from '../../../Composables/formatearPrecio';
 
 const props = defineProps({
     desde: String,
@@ -61,7 +62,7 @@ function cambiarRango(event) {
 
                 <section>
                     <h2 class="font-medium">
-                        Ingreso estimado del período: <span class="font-semibold">${{ ingresoEstimado }}</span>
+                        Ingreso estimado del período: <span class="font-semibold">{{ formatearPrecio(ingresoEstimado) }}</span>
                     </h2>
                     <p class="text-sm text-texto-suave">Suma del precio de los turnos atendidos en el rango seleccionado.</p>
                 </section>
@@ -73,7 +74,7 @@ function cambiarRango(event) {
                     </p>
                     <ul v-else class="flex flex-col gap-1 text-sm">
                         <li v-for="item in resumenPorProfesional" :key="item.profesional_id">
-                            {{ item.profesional }}: {{ item.cantidad }} turnos · ${{ item.ingresoEstimado }}
+                            {{ item.profesional }}: {{ item.cantidad }} turnos · {{ formatearPrecio(item.ingresoEstimado) }}
                         </li>
                     </ul>
                 </section>

@@ -6,6 +6,7 @@ import AvisoSinTurnos from '../../Components/AvisoSinTurnos.vue';
 import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
+import { formatearPrecio } from '../../Composables/formatearPrecio';
 
 const props = defineProps({
     combo: Object,
@@ -71,7 +72,7 @@ function confirmarReserva() {
         <div class="flex flex-col items-center gap-6 p-6">
             <h1 class="text-2xl font-semibold">Horarios disponibles — TurnoFácil</h1>
 
-            <p class="text-texto-suave">{{ combo.nombre }} · {{ combo.duracion_minutos }} min · ${{ combo.precio }}</p>
+            <p class="text-texto-suave">{{ combo.nombre }} · {{ combo.duracion_minutos }} min · {{ formatearPrecio(combo.precio) }}</p>
 
             <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
 

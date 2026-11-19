@@ -5,6 +5,7 @@ import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
 import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../../Composables/useConfirmacion';
+import { formatearPrecio } from '../../../Composables/formatearPrecio';
 
 const props = defineProps({
     servicios: Array,
@@ -70,7 +71,7 @@ function darDeBaja(servicio) {
                                     <span v-if="servicio.es_adicional" class="text-sm text-texto-suave">(adicional)</span>
                                 </p>
                                 <p class="text-sm text-texto-suave">
-                                    {{ servicio.duracion_min }} a {{ servicio.duracion_max }} min · ${{ servicio.precio }}
+                                    {{ servicio.duracion_min }} a {{ servicio.duracion_max }} min · {{ formatearPrecio(servicio.precio) }}
                                 </p>
                             </div>
                             <div class="flex items-center gap-3">

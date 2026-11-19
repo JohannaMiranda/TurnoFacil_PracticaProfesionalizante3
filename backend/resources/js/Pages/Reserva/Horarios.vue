@@ -7,6 +7,7 @@ import Boton from '../../Components/Boton.vue';
 import DireccionDomicilio from '../../Components/DireccionDomicilio.vue';
 import Input from '../../Components/Input.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
+import { formatearPrecio } from '../../Composables/formatearPrecio';
 
 const props = defineProps({
     servicio: Object,
@@ -136,7 +137,7 @@ function confirmarReserva() {
                 <legend class="mb-1 block text-sm text-texto-suave">Adicionales</legend>
                 <label v-for="adicional in adicionalesDisponibles" :key="adicional.id" class="flex items-center gap-2">
                     <input v-model="form.adicionales" type="checkbox" :value="adicional.id" />
-                    {{ adicional.nombre }} (+{{ adicional.duracion_max }} min, +${{ adicional.precio }})
+                    {{ adicional.nombre }} (+{{ adicional.duracion_max }} min, +{{ formatearPrecio(adicional.precio) }})
                 </label>
             </fieldset>
 
@@ -156,12 +157,12 @@ function confirmarReserva() {
             <div class="w-full max-w-md">
                 <label class="flex items-center gap-2">
                     <input v-model="form.servicio_ajeno" type="checkbox" />
-                    Vengo con un trabajo hecho en otro salón (retiro o corrección, +${{ recargoServicioAjeno }})
+                    Vengo con un trabajo hecho en otro salón (retiro o corrección, +{{ formatearPrecio(recargoServicioAjeno) }})
                 </label>
             </div>
 
             <p class="text-texto-suave">
-                Precio estimado: ${{ servicio.precio }} + ${{ precioEstimado }} de adicionales/recargo
+                Precio estimado: {{ formatearPrecio(servicio.precio) }} + {{ formatearPrecio(precioEstimado) }} de adicionales/recargo
             </p>
 
             <ul v-if="horarios.length > 0" class="grid w-full max-w-md grid-cols-3 gap-3">

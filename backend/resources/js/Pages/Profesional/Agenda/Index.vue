@@ -6,6 +6,7 @@ import Tarjeta from '../../../Components/Tarjeta.vue';
 import Boton from '../../../Components/Boton.vue';
 import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../../Composables/useConfirmacion';
+import { formatearPrecio } from '../../../Composables/formatearPrecio';
 
 const props = defineProps({
     desde: String,
@@ -140,7 +141,7 @@ function cancelar(turno) {
                                 </p>
                                 <p v-if="turno.a_domicilio" class="text-sm text-texto-suave">A domicilio: {{ turno.direccion }}</p>
                                 <p class="text-sm text-texto-suave">
-                                    {{ etiquetasEstado[turno.estado] }} · ${{ turno.precio_total }}
+                                    {{ etiquetasEstado[turno.estado] }} · {{ formatearPrecio(turno.precio_total) }}
                                     <span v-if="turno.motivo_cancelacion"> · {{ turno.motivo_cancelacion }}</span>
                                 </p>
                             </div>
