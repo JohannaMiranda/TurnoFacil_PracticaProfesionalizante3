@@ -14,3 +14,12 @@ backend/.env.production
 backend/.phpunit.cache
 backend/.phpunit.result.cache
 backend/storage/logs/*.log
+
+# No hacen falta en la imagen de ejecucion
+backend/tests
+backend/.claude
+backend/.ai
+backend/.git*
+backend/AGENTS.md
+backend/boost.json
+backend/.mcp.json
