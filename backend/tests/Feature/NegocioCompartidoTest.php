@@ -34,4 +34,33 @@ class NegocioCompartidoTest extends TestCase
         $this->get('/login')->assertInertia(fn (Assert $page) => $page
             ->where('negocio.whatsapp', ''));
     }
+
+    /**
+     * Devolución de la demo: las clientas ven dónde queda el local.
+     */
+    public function test_la_ubicacion_del_local_se_comparte_con_el_frontend(): void
+    {
+        config(['turnofacil.ubicacion' => ['nombre' => 'Sho@', 'latitud' => '-25.9370093', 'longitud' => '-60.603598']]);
+
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page
+            ->where('negocio.ubicacion.nombre', 'Sho@')
+            ->where('negocio.ubicacion.latitud', -25.9370093)
+            ->where('negocio.ubicacion.longitud', -60.603598));
+    }
+
+    public function test_sin_coordenadas_la_ubicacion_queda_vacia(): void
+    {
+        config(['turnofacil.ubicacion' => ['nombre' => 'Sho@', 'latitud' => '', 'longitud' => '']]);
+
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page
+            ->where('negocio.ubicacion', null));
+    }
+
+    public function test_coordenadas_fuera_de_rango_no_generan_ubicacion(): void
+    {
+        config(['turnofacil.ubicacion' => ['nombre' => 'Sho@', 'latitud' => '250', 'longitud' => '-60.6']]);
+
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page
+            ->where('negocio.ubicacion', null));
+    }
 }

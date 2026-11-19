@@ -53,7 +53,31 @@ class HandleInertiaRequests extends Middleware
             'fechaEfectiva' => $this->fechaEfectiva($request),
             'negocio' => [
                 'whatsapp' => preg_replace('/\D+/', '', (string) config('turnofacil.whatsapp')),
+                'ubicacion' => $this->ubicacionDelLocal(),
             ],
+        ];
+    }
+
+    /**
+     * Ubicación del local para el mapa; null si faltan o son inválidas las
+     * coordenadas (así el frontend no dibuja un mapa roto).
+     *
+     * @return array{nombre: string, latitud: float, longitud: float}|null
+     */
+    private function ubicacionDelLocal(): ?array
+    {
+        $latitud = config('turnofacil.ubicacion.latitud');
+        $longitud = config('turnofacil.ubicacion.longitud');
+
+        if (! is_numeric($latitud) || ! is_numeric($longitud)
+            || abs((float) $latitud) > 90 || abs((float) $longitud) > 180) {
+            return null;
+        }
+
+        return [
+            'nombre' => (string) config('turnofacil.ubicacion.nombre'),
+            'latitud' => (float) $latitud,
+            'longitud' => (float) $longitud,
         ];
     }
 
