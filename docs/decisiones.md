@@ -1538,3 +1538,26 @@ La revisión de los componentes base dio 8 hallazgos, todos corregidos: en `Inpu
 ### Verificación
 
 Suite completa en verde (307 passed) y `npm run build` sin errores.
+
+## Devolución de la demo: mejoras de la interfaz y chat con profesionales (PR #261 a #281)
+
+**Fecha:** 18/11 y 19/11/2026
+
+### Contexto
+
+Tras la demo, el docente pidió un frontend más moderno y una lista de mejoras. Se atendieron todas salvo Mercado Pago, cada una con su rama y su PR.
+
+### Decisiones
+
+- **Avisos sin ventanas del navegador (PR #262, #263):** se reemplazaron `confirm()` y `prompt()` por un modal propio (con token de tema para el velo) y los guardados y bajas redirigen al listado con un aviso.
+- **Combos Activos y Bajas (PR #264):** las bajas se muestran desplegables y se pueden volver a habilitar.
+- **Profesionales (PR #265, #266):** alta con celular en tres pasos y perfil con nombre, celular, correo y lo que realiza.
+- **Disponibilidad (PR #267):** las franjas horarias se pueden editar.
+- **Contacto y mapa (PR #268 a #270):** botón de WhatsApp, «Dónde estamos» y vista previa de la dirección a domicilio.
+- **Chat individual (PR #275):** tabla `mensajes_directos`; la clienta elige a qué profesional escribirle, la profesional solo responde, y el chat interno con la administradora no cambia. Se actualiza por sondeo cada 5 s. Requiere `php artisan migrate` al desplegar.
+- **Estética (PR #271 a #281):** componentes `EncabezadoPagina`, `FormularioReprogramar` y `MarcoAcceso`; los títulos pierden el sufijo «— TurnoFácil»; precios con formato argentino (PR #274); aviso cuando no hay turnos (PR #273).
+- **Mercado Pago:** no implementado. Falta definir el alcance (pago obligatorio, seña o botón opcional) y credenciales de prueba; el aviso de pago exige un servidor accesible desde internet.
+
+### Verificación
+
+363 tests de PHP y 72 de Vitest en verde, build correcto y revisión en un navegador real.

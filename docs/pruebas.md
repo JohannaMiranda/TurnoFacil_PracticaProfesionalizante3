@@ -382,6 +382,8 @@ Suite en verde, sin fallos. La misma suite corre en CI: el último run sobre `ma
 (12/11/2026, commit del PR #245) terminó en `success`, igual que el de la integración del
 Sprint 6 (PR #194).
 
+**Actualización del 19/11/2026:** tras la devolución de la demo (PR #261 a #281) la suite local pasa a **363 tests de PHP y 72 de Vitest**, todos en verde; se agregaron 19 tests del chat individual clienta–profesional.
+
 ### 4.3. Integración continua
 
 Configurado en el Sprint 6 mediante GitHub Actions

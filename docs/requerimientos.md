@@ -712,6 +712,20 @@ implementar.
   notificación por un canal externo (misma exclusión que el punto 4.2 de
   `fundamentacion.md`).
 
+#### RF-CH03 — Chat individual entre clienta y profesional
+- **Actor**: Clienta y Profesional.
+- **Disparador / precondición**: la clienta quiere consultar algo a la profesional que elija; la profesional solo responde a clientas que ya le escribieron.
+- **Resultado esperado**: una conversación por par clienta–profesional, con mensajes leídos ("Visto") y un contador de no leídos en el menú. La administradora no participa de este chat.
+- **Reglas de negocio y validaciones**: la clienta solo escribe a profesionales activas; un par inválido responde 404; máximo 2000 caracteres.
+- **Prioridad**: Media.
+- **Trazabilidad**: devolución de la demo («agregar chats a clientes»); PR #275.
+
+#### RF-W01 — Contacto y ubicación del local
+- **Actor**: Clienta.
+- **Resultado esperado**: botón de WhatsApp (número configurable con `NEGOCIO_WHATSAPP`), sección «Dónde estamos» con el mapa del local y, en la reserva a domicilio, vista previa de la dirección en el mapa.
+- **Prioridad**: Media.
+- **Trazabilidad**: devolución de la demo; PR #268 a #270.
+
 #### RF-P01 — Agenda propia de la profesional
 - **Actor**: Profesional.
 - **Disparador / precondición**: La profesional quiere ver su trabajo del
@@ -844,6 +858,7 @@ Los ajustes de alcance solicitados por el docente en su rol de Product Owner (pu
 | 07/11/2026 | Ampliación multi-profesional (módulo nuevo, sección 1): de una única profesional a varias, con categorías, catálogo real, combos, chat interno y panel propio. | Usuaria (dueña del negocio, revisión y mejora propia — no un pedido del docente como Product Owner; se documenta igual aquí para que el alcance real del sistema quede trazado). |
 | 08/11/2026 | RF-R05: la clienta ya no carga el monto del recargo por servicio ajeno; solo marca la opción y el sistema aplica un recargo fijo configurable. | Usuaria (prueba local del sistema). |
 | 08/11/2026 | RF-D01: la pantalla de disponibilidad pasa a cargar franjas por profesional y categoría (antes las guardaba a nombre de la administradora y no tenían efecto en las reservas). Solo la administradora carga horarios; la profesional se los pide por el chat. | Usuaria (prueba local del sistema). |
+| 18/11/2026 | RF-CH03 y RF-W01: chat individual clienta–profesional, WhatsApp y mapa; además, combos Activos/Bajas, alta de profesional con celular, franjas horarias editables, aviso sin turnos y precios en formato argentino. Mercado Pago queda pendiente. | Docente (devolución de la demo). |
 
 ## 4. Estado del documento
 
