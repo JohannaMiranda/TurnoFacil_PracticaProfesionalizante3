@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
+import UbicacionLocal from '../../Components/UbicacionLocal.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 
 const props = defineProps({
@@ -109,6 +110,8 @@ const { hoy } = useFechaEfectiva();
                     </Tarjeta>
                 </ul>
             </template>
+
+            <UbicacionLocal v-if="!categoriaElegida" />
         </div>
     </AuthenticatedLayout>
 </template>

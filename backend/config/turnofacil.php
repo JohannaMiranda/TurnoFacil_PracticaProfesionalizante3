@@ -28,4 +28,21 @@ return [
 
     'whatsapp' => env('NEGOCIO_WHATSAPP', '543644683988'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Ubicación del local
+    |--------------------------------------------------------------------------
+    |
+    | Lugar de atención que ven las clientas en el mapa de "Dónde estamos".
+    | Se carga con las coordenadas (en Google Maps: clic derecho sobre el punto
+    | y copiar los números). Sin latitud y longitud, el mapa no se muestra.
+    |
+    */
+
+    'ubicacion' => [
+        'nombre' => env('NEGOCIO_UBICACION_NOMBRE', 'Sho@'),
+        'latitud' => env('NEGOCIO_UBICACION_LATITUD', '-25.9370093'),
+        'longitud' => env('NEGOCIO_UBICACION_LONGITUD', '-60.603598'),
+    ],
+
 ];

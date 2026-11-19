@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue';
 import BotonWhatsApp from '../Components/BotonWhatsApp.vue';
+import UbicacionLocal from '../Components/UbicacionLocal.vue';
 
 defineProps({
     appName: {
@@ -59,6 +60,8 @@ onUnmounted(() => {
             <a href="/login" class="rounded bg-primario px-4 py-2 text-primario-texto">Iniciar sesión</a>
             <a href="/registro" class="rounded border border-borde bg-superficie px-4 py-2 hover:bg-superficie-suave">Crear cuenta</a>
         </div>
+
+        <UbicacionLocal class="relative z-10" />
 
         <BotonWhatsApp />
     </div>
