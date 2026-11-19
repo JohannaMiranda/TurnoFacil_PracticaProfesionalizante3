@@ -5,8 +5,10 @@ import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import AvisoSinTurnos from '../../Components/AvisoSinTurnos.vue';
 import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
+import PasoReserva from '../../Components/PasoReserva.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 import { formatearPrecio } from '../../Composables/formatearPrecio';
+import { fechaLarga } from '../../Composables/fechasDeReserva';
 
 const props = defineProps({
     combo: Object,
@@ -69,75 +71,82 @@ function confirmarReserva() {
 
 <template>
     <AuthenticatedLayout>
-        <div class="flex flex-col items-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Horarios disponibles — TurnoFácil</h1>
+        <div class="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4 sm:p-6">
+            <header>
+                <p class="text-sm text-texto-suave">Reservar combo</p>
+                <h1 class="text-3xl font-semibold">{{ combo.nombre }}</h1>
+                <p class="text-texto-suave">{{ combo.duracion_minutos }} min estimados</p>
+            </header>
 
-            <p class="text-texto-suave">{{ combo.nombre }} · {{ combo.duracion_minutos }} min · {{ formatearPrecio(combo.precio) }}</p>
+            <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
 
-            <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+            <PasoReserva :numero="1" :titulo="mixto ? 'Fecha' : 'Profesional y fecha'">
+                <p v-if="mixto" class="text-sm text-texto-suave">
+                    Este combo lo atienden dos profesionales a la vez; el sistema asigna la pareja disponible.
+                </p>
 
-            <Input
-                class="w-full max-w-md"
-                id="fecha"
-                label="Fecha"
-                :model-value="fecha"
-                :min="hoy"
-                type="date"
-                @change="cambiarFecha"
-            />
-
-            <p v-if="mixto" class="text-sm text-texto-suave">
-                Este combo lo atienden dos profesionales a la vez; el sistema asigna la pareja disponible.
-            </p>
-
-            <div v-else class="flex w-full max-w-md flex-col">
-                <label for="profesional_id" class="mb-1 block text-sm text-texto-suave">Profesional</label>
-                <select
-                    id="profesional_id"
-                    :value="profesionalId ?? ''"
-                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
-                    @change="cambiarProfesional"
-                >
-                    <option value="">Cualquiera disponible</option>
-                    <option v-for="profesional in profesionales" :key="profesional.id" :value="profesional.id">
-                        {{ profesional.nombre }} {{ profesional.apellido }}
-                    </option>
-                </select>
-                <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-peligro">{{ form.errors.profesional_id }}</p>
-            </div>
-
-            <AvisoSinTurnos
-                v-if="horarios.length === 0"
-                :fecha="fecha"
-                :detalle="combo.nombre"
-                :con-profesional="Boolean(profesionalId)"
-                @otra-fecha="verOtraFecha"
-                @cualquier-profesional="cambiarProfesional({ target: { value: '' } })"
-            />
-
-            <ul v-else class="grid w-full max-w-md grid-cols-3 gap-3">
-                <li v-for="horario in horarios" :key="horario">
-                    <Boton
-                        type="button"
-                        class="w-full"
-                        :variante="horarioElegido === horario ? 'primario' : 'secundario'"
-                        @click="elegir(horario)"
+                <div v-else class="flex flex-col">
+                    <label for="profesional_id" class="mb-1 block text-sm text-texto-suave">Profesional</label>
+                    <select
+                        id="profesional_id"
+                        :value="profesionalId ?? ''"
+                        class="w-full rounded-control border border-borde bg-superficie px-3 py-2"
+                        @change="cambiarProfesional"
                     >
-                        {{ horario }}
-                    </Boton>
-                </li>
-            </ul>
+                        <option value="">Cualquiera disponible</option>
+                        <option v-for="profesional in profesionales" :key="profesional.id" :value="profesional.id">
+                            {{ profesional.nombre }} {{ profesional.apellido }}
+                        </option>
+                    </select>
+                    <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-peligro">{{ form.errors.profesional_id }}</p>
+                </div>
 
-            <p v-if="form.errors.hora_inicio" class="text-sm text-peligro">{{ form.errors.hora_inicio }}</p>
+                <Input id="fecha" label="Fecha" :model-value="fecha" :min="hoy" type="date" @change="cambiarFecha" />
+            </PasoReserva>
 
-            <Boton
-                v-if="horarioElegido"
-                type="button"
-                :disabled="form.processing"
-                @click="confirmarReserva"
+            <PasoReserva :numero="2" titulo="Elegí el horario">
+                <p class="-mt-2 text-sm text-texto-suave first-letter:uppercase">{{ fechaLarga(fecha) }}</p>
+
+                <AvisoSinTurnos
+                    v-if="horarios.length === 0"
+                    :fecha="fecha"
+                    :detalle="combo.nombre"
+                    :con-profesional="Boolean(profesionalId)"
+                    @otra-fecha="verOtraFecha"
+                    @cualquier-profesional="cambiarProfesional({ target: { value: '' } })"
+                />
+
+                <ul v-else class="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                    <li v-for="horario in horarios" :key="horario">
+                        <Boton
+                            type="button"
+                            class="w-full"
+                            :variante="horarioElegido === horario ? 'primario' : 'secundario'"
+                            :aria-pressed="horarioElegido === horario"
+                            @click="elegir(horario)"
+                        >
+                            {{ horario }}
+                        </Boton>
+                    </li>
+                </ul>
+
+                <p v-if="form.errors.hora_inicio" class="text-sm text-peligro">{{ form.errors.hora_inicio }}</p>
+            </PasoReserva>
+
+            <section
+                class="sticky bottom-20 flex flex-wrap sm:bottom-2 items-center justify-between gap-4 rounded-tarjeta border border-borde bg-superficie p-4 shadow-tarjeta"
+                aria-label="Resumen de la reserva"
             >
-                Confirmar reserva de las {{ horarioElegido }} hs
-            </Boton>
+                <div>
+                    <p class="text-sm text-texto-suave">Precio del combo</p>
+                    <p class="text-2xl font-semibold">{{ formatearPrecio(combo.precio) }}</p>
+                </div>
+
+                <Boton v-if="horarioElegido" type="button" :disabled="form.processing" @click="confirmarReserva">
+                    Confirmar reserva de las {{ horarioElegido }} hs
+                </Boton>
+                <p v-else class="text-sm text-texto-suave">Elegí un horario para confirmar.</p>
+            </section>
         </div>
     </AuthenticatedLayout>
 </template>
