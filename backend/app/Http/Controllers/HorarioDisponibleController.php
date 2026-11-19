@@ -49,7 +49,7 @@ class HorarioDisponibleController extends Controller
 
         return Inertia::render('Reserva/Horarios', [
             // 'duracion_minutos' expone duracion_max: ver nota en TurnoController.
-            'servicio' => ['id' => $servicio->id, 'nombre' => $servicio->nombre, 'duracion_minutos' => $servicio->duracion_max],
+            'servicio' => ['id' => $servicio->id, 'nombre' => $servicio->nombre, 'duracion_minutos' => $servicio->duracion_max, 'precio' => $servicio->precio],
             'fecha' => $validated['fecha'],
             'profesionales' => $profesionalesElegibles,
             'profesionalId' => $profesionalId,

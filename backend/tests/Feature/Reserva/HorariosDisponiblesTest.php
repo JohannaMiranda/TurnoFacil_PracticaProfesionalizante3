@@ -34,6 +34,20 @@ class HorariosDisponiblesTest extends TestCase
     }
 
     /**
+     * La pantalla muestra el precio base del servicio junto al de los adicionales.
+     */
+    public function test_envia_el_precio_del_servicio_para_el_resumen_de_la_reserva(): void
+    {
+        $clienta = Usuario::factory()->create();
+        $servicio = Servicio::factory()->create(['precio' => 16000]);
+        $fecha = Carbon::parse('next monday')->toDateString();
+
+        $this->actingAs($clienta)
+            ->get("/reservar/{$servicio->id}/horarios?fecha={$fecha}")
+            ->assertInertia(fn (Assert $page) => $page->where('servicio.precio', '16000.00'));
+    }
+
+    /**
      * RF-09: ningún horario ofrecido se superpone con un turno vigente.
      */
     public function test_excluye_los_horarios_que_se_superponen_con_un_turno_vigente(): void
