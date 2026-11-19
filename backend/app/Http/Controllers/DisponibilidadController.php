@@ -69,30 +69,7 @@ class DisponibilidadController extends Controller
             // franjas, para que la verificación de superposición sea confiable.
             $profesional = Usuario::lockForUpdate()->findOrFail($validated['profesional_id']);
 
-            $ofreceLaCategoria = $profesional->especialidades()
-                ->where('categoria', $validated['categoria'])
-                ->exists();
-
-            if (! $ofreceLaCategoria) {
-                throw ValidationException::withMessages([
-                    'categoria' => 'La profesional no tiene esta categoría entre sus especialidades.',
-                ]);
-            }
-
-            // Una profesional no puede estar en dos franjas a la vez, aunque
-            // sean de categorías distintas; dos profesionales distintas sí
-            // pueden coincidir (RF-T01).
-            $seSuperpone = $profesional->disponibilidades()
-                ->where('dia_semana', $validated['dia_semana'])
-                ->where('hora_inicio', '<', $validated['hora_fin'])
-                ->where('hora_fin', '>', $validated['hora_inicio'])
-                ->exists();
-
-            if ($seSuperpone) {
-                throw ValidationException::withMessages([
-                    'hora_inicio' => 'La franja se superpone con otra ya configurada para esa profesional ese día.',
-                ]);
-            }
+            $this->asegurarFranjaValida($profesional, $validated);
 
             $profesional->disponibilidades()->create([
                 ...$validated,
@@ -105,6 +82,39 @@ class DisponibilidadController extends Controller
     }
 
     /**
+     * Edita una franja horaria existente: día, horario, categoría y las
+     * marcas de combo mixto y solo combos. La profesional no se puede cambiar
+     * (para eso se elimina la franja y se crea otra).
+     *
+     * Los turnos ya reservados no dependen de la franja: conservan su fecha y hora.
+     */
+    public function update(Request $request, Disponibilidad $disponibilidad): RedirectResponse
+    {
+        $validated = $request->validate([
+            'categoria' => ['required', Rule::enum(CategoriaServicio::class)],
+            'dia_semana' => ['required', Rule::enum(DiaSemana::class)],
+            'hora_inicio' => ['required', 'date_format:H:i'],
+            'hora_fin' => ['required', 'date_format:H:i', 'after:hora_inicio'],
+            'permite_combo_mixto' => ['boolean'],
+            'solo_combos' => ['boolean'],
+        ]);
+
+        DB::transaction(function () use ($validated, $disponibilidad) {
+            $profesional = Usuario::lockForUpdate()->findOrFail($disponibilidad->profesional_id);
+
+            $this->asegurarFranjaValida($profesional, $validated, $disponibilidad);
+
+            $disponibilidad->update([
+                ...$validated,
+                'permite_combo_mixto' => $validated['permite_combo_mixto'] ?? false,
+                'solo_combos' => $validated['solo_combos'] ?? false,
+            ]);
+        });
+
+        return redirect()->route('disponibilidad.index')->with('exito', 'La franja horaria se actualizó correctamente.');
+    }
+
+    /**
      * Elimina una franja horaria de atención de cualquier profesional (RF-08).
      */
     public function destroy(Disponibilidad $disponibilidad): RedirectResponse
@@ -112,5 +122,42 @@ class DisponibilidadController extends Controller
         $disponibilidad->delete();
 
         return redirect()->route('disponibilidad.index');
+    }
+
+    /**
+     * Verifica que la profesional ofrezca la categoría y que la franja no se
+     * superponga con otra suya (se ignora `$ignorar`, la franja que se edita).
+     *
+     * @param  array<string, mixed>  $validated
+     *
+     * @throws ValidationException
+     */
+    private function asegurarFranjaValida(Usuario $profesional, array $validated, ?Disponibilidad $ignorar = null): void
+    {
+        $ofreceLaCategoria = $profesional->especialidades()
+            ->where('categoria', $validated['categoria'])
+            ->exists();
+
+        if (! $ofreceLaCategoria) {
+            throw ValidationException::withMessages([
+                'categoria' => 'La profesional no tiene esta categoría entre sus especialidades.',
+            ]);
+        }
+
+        // Una profesional no puede estar en dos franjas a la vez, aunque
+        // sean de categorías distintas; dos profesionales distintas sí
+        // pueden coincidir (RF-T01).
+        $seSuperpone = $profesional->disponibilidades()
+            ->when($ignorar, fn ($query) => $query->whereKeyNot($ignorar->getKey()))
+            ->where('dia_semana', $validated['dia_semana'])
+            ->where('hora_inicio', '<', $validated['hora_fin'])
+            ->where('hora_fin', '>', $validated['hora_inicio'])
+            ->exists();
+
+        if ($seSuperpone) {
+            throw ValidationException::withMessages([
+                'hora_inicio' => 'La franja se superpone con otra ya configurada para esa profesional ese día.',
+            ]);
+        }
     }
 }
