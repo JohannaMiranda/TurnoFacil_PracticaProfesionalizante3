@@ -117,7 +117,7 @@ function submit() {
 <template>
     <AuthenticatedLayout>
         <div class="flex flex-col items-center justify-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Nueva profesional — TurnoFácil</h1>
+            <h1 class="text-3xl font-semibold">Nueva profesional</h1>
 
             <p class="text-sm text-texto-suave" aria-live="polite">Paso {{ paso }} de 3</p>
 

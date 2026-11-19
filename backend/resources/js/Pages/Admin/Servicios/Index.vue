@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
+import EncabezadoPagina from '../../../Components/EncabezadoPagina.vue';
 import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../../Composables/useConfirmacion';
 import { formatearPrecio } from '../../../Composables/formatearPrecio';
@@ -38,19 +39,17 @@ function darDeBaja(servicio) {
 
 <template>
     <AuthenticatedLayout>
-        <div class="flex flex-col items-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Servicios — TurnoFácil</h1>
+        <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6">
+            <EncabezadoPagina titulo="Servicios" subtitulo="Lo que se ofrece para reservar, por categoría.">
+                <Link href="/servicios/nuevo" class="rounded-control bg-primario px-4 py-2 text-sm font-medium text-primario-texto">Nuevo servicio</Link>
+            </EncabezadoPagina>
 
-            <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+            <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
 
-            <Link href="/servicios/nuevo" class="rounded bg-primario px-4 py-2 text-sm text-primario-texto">
-                Nuevo servicio
-            </Link>
-
-            <p v-if="servicios.length === 0" class="text-texto-suave">Todavía no hay servicios cargados.</p>
+            <p v-if="servicios.length === 0" class="py-8 text-center text-texto-suave">Todavía no hay servicios cargados.</p>
 
             <template v-else>
-                <section v-for="categoria in categorias" :key="categoria.value" class="flex w-full max-w-lg flex-col gap-3">
+                <section v-for="categoria in categorias" :key="categoria.value" class="flex w-full flex-col gap-3">
                     <h2 class="text-lg font-semibold">{{ categoria.label }}</h2>
 
                     <p v-if="serviciosDe(categoria.value).length === 0" class="text-sm text-texto-suave">
@@ -63,12 +62,17 @@ function darDeBaja(servicio) {
                             sin-padding
                             v-for="servicio in serviciosDe(categoria.value)"
                             :key="servicio.id"
-                            class="flex items-center justify-between px-4 py-3"
+                            class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                         >
                             <div>
-                                <p class="font-medium">
+                                <p class="font-semibold">
                                     {{ servicio.nombre }}
-                                    <span v-if="servicio.es_adicional" class="text-sm text-texto-suave">(adicional)</span>
+                                    <span
+                                        v-if="servicio.es_adicional"
+                                        class="ml-1 rounded-full border border-borde bg-superficie-suave px-2 py-0.5 text-xs font-semibold"
+                                    >
+                                        Adicional
+                                    </span>
                                 </p>
                                 <p class="text-sm text-texto-suave">
                                     {{ servicio.duracion_min }} a {{ servicio.duracion_max }} min · {{ formatearPrecio(servicio.precio) }}

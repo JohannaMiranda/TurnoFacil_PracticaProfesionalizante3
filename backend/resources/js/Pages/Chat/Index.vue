@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
 import Boton from '../../Components/Boton.vue';
+import EncabezadoPagina from '../../Components/EncabezadoPagina.vue';
 
 defineProps({
     mensajes: Array,
@@ -21,15 +22,15 @@ function enviar() {
 
 <template>
     <AuthenticatedLayout>
-        <div class="flex flex-col items-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Chat interno — TurnoFácil</h1>
-            <p class="text-sm text-texto-suave">
-                Un solo grupo entre la administradora y las profesionales, para acordar combos y precios antes de cargarlos.
-            </p>
+        <div class="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6">
+            <EncabezadoPagina
+                titulo="Chat interno"
+                subtitulo="Un solo grupo entre la administradora y las profesionales, para acordar combos y precios antes de cargarlos."
+            />
 
-            <p v-if="mensajes.length === 0" class="text-texto-suave">Todavía no hay mensajes.</p>
+            <p v-if="mensajes.length === 0" class="py-8 text-center text-texto-suave">Todavía no hay mensajes.</p>
 
-            <ul v-else class="flex w-full max-w-2xl flex-col gap-3">
+            <ul v-else class="flex w-full flex-col gap-3">
                 <Tarjeta como="li" sin-padding class="px-4 py-3" v-for="mensaje in mensajes" :key="mensaje.id">
                     <div class="flex items-baseline justify-between text-sm text-texto-suave">
                         <span class="font-semibold text-texto">
@@ -42,11 +43,11 @@ function enviar() {
                 </Tarjeta>
             </ul>
 
-            <form class="flex w-full max-w-2xl flex-col gap-2" @submit.prevent="enviar">
+            <form class="flex w-full flex-col gap-2" @submit.prevent="enviar">
                 <textarea
                     v-model="form.texto"
                     rows="3"
-                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
+                    class="w-full rounded-control border border-borde bg-superficie px-3 py-2"
                     placeholder="Escribir un mensaje..."
                 ></textarea>
                 <p v-if="form.errors.texto" class="text-sm text-peligro">{{ form.errors.texto }}</p>
