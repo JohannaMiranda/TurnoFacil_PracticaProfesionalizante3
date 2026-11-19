@@ -26,6 +26,7 @@ class ProfesionalesTest extends TestCase
             'nombre' => 'Cynthia',
             'apellido' => 'Miranda',
             'email' => 'cynthia@test.com',
+            'telefono' => '3815551234',
             'password' => 'password123',
             'especialidades' => ['unas'],
             'servicios' => [$servicioUnas->id],
@@ -37,6 +38,60 @@ class ProfesionalesTest extends TestCase
         $this->assertSame(Rol::Profesional, $profesional->rol);
         $this->assertTrue($profesional->activo);
         $this->assertSame(['unas'], $profesional->especialidades->pluck('categoria.value')->all());
+        $this->assertSame([$servicioUnas->id], $profesional->serviciosOfrecidos->pluck('id')->all());
+        $this->assertSame('3815551234', $profesional->telefono);
+    }
+
+    /**
+     * Devolución de la demo: el alta pide el número de celular.
+     */
+    public function test_no_da_de_alta_una_profesional_sin_celular(): void
+    {
+        $response = $this->actingAs($this->administradora())->post('/admin/profesionales', [
+            'nombre' => 'Romina',
+            'apellido' => 'Gómez',
+            'email' => 'gomez.romy@gmail.com',
+            'password' => 'password123',
+            'especialidades' => ['unas'],
+        ]);
+
+        $response->assertSessionHasErrors('telefono');
+        $this->assertDatabaseMissing('usuarios', ['email' => 'gomez.romy@gmail.com']);
+    }
+
+    public function test_no_da_de_alta_una_profesional_con_un_celular_invalido(): void
+    {
+        $response = $this->actingAs($this->administradora())->post('/admin/profesionales', [
+            'nombre' => 'Romina',
+            'apellido' => 'Gómez',
+            'email' => 'gomez.romy@gmail.com',
+            'telefono' => 'no-es-un-numero',
+            'password' => 'password123',
+            'especialidades' => ['unas'],
+        ]);
+
+        $response->assertSessionHasErrors('telefono');
+    }
+
+    /**
+     * Solo se guardan los servicios del rubro (especialidad) elegido.
+     */
+    public function test_ignora_los_servicios_de_una_especialidad_no_elegida(): void
+    {
+        $servicioUnas = Servicio::factory()->create(['categoria' => 'unas']);
+        $servicioPestanas = Servicio::factory()->create(['categoria' => 'pestanas_cejas']);
+
+        $this->actingAs($this->administradora())->post('/admin/profesionales', [
+            'nombre' => 'Romina',
+            'apellido' => 'Gómez',
+            'email' => 'gomez.romy@gmail.com',
+            'telefono' => '3815551234',
+            'password' => 'password123',
+            'especialidades' => ['unas'],
+            'servicios' => [$servicioUnas->id, $servicioPestanas->id],
+        ])->assertRedirect(route('admin.profesionales.index'));
+
+        $profesional = Usuario::where('email', 'gomez.romy@gmail.com')->firstOrFail();
         $this->assertSame([$servicioUnas->id], $profesional->serviciosOfrecidos->pluck('id')->all());
     }
 
@@ -51,6 +106,7 @@ class ProfesionalesTest extends TestCase
             'nombre' => 'Cynthia',
             'apellido' => 'Miranda',
             'email' => 'cynthia@test.com',
+            'telefono' => '3815551234',
             'password' => 'password123',
             'especialidades' => [],
         ]);
@@ -71,6 +127,7 @@ class ProfesionalesTest extends TestCase
             'nombre' => 'Cynthia',
             'apellido' => 'Miranda',
             'email' => 'cynthia@test.com',
+            'telefono' => '3815551234',
             'password' => 'password123',
             'especialidades' => ['unas'],
         ]);
@@ -92,6 +149,7 @@ class ProfesionalesTest extends TestCase
             'nombre' => 'Doris',
             'apellido' => 'Miranda',
             'email' => $profesional->email,
+            'telefono' => '3815557890',
             'especialidades' => ['unas', 'pestanas_cejas'],
             'servicios' => [$servicioPestanas->id],
         ]);
@@ -100,6 +158,7 @@ class ProfesionalesTest extends TestCase
 
         $profesional->refresh()->load(['especialidades', 'serviciosOfrecidos']);
         $this->assertSame('Doris', $profesional->nombre);
+        $this->assertSame('3815557890', $profesional->telefono);
         $this->assertSame(['pestanas_cejas', 'unas'], $profesional->especialidades->pluck('categoria.value')->sort()->values()->all());
         $this->assertSame([$servicioPestanas->id], $profesional->serviciosOfrecidos->pluck('id')->all());
     }
@@ -147,6 +206,7 @@ class ProfesionalesTest extends TestCase
             'nombre' => 'Cynthia',
             'apellido' => 'Miranda',
             'email' => 'cynthia@test.com',
+            'telefono' => '3815551234',
             'password' => 'password123',
             'especialidades' => ['unas'],
         ]);
