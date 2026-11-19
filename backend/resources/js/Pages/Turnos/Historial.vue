@@ -16,6 +16,7 @@ defineProps({
 
 const page = usePage();
 const exito = computed(() => page.props.flash.exito);
+const error = computed(() => page.props.flash.error);
 
 const { estado: confirmacion, pedir, aceptar, cerrar } = useConfirmacion();
 
@@ -38,6 +39,8 @@ function cancelar(turno) {
             </header>
 
             <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+
+            <p v-if="error" class="rounded-control bg-peligro px-4 py-2 text-peligro-texto">{{ error }}</p>
 
             <div v-if="turnos.length === 0" class="flex flex-col items-center gap-3 py-10 text-center">
                 <p class="text-texto-suave">Todavía no hay turnos registrados.</p>
@@ -65,6 +68,16 @@ function cancelar(turno) {
 
                     <div class="flex flex-wrap items-center gap-3">
                         <span class="text-lg font-semibold">{{ formatearPrecio(turno.precio_total) }}</span>
+                        <span v-if="turno.pagado" class="rounded-control bg-exito-fondo px-3 py-1 text-sm text-exito-texto">
+                            Pagado
+                        </span>
+                        <Boton
+                            v-if="turno.puedePagar"
+                            type="button"
+                            @click="router.post(`/turnos/${turno.id}/pagar`)"
+                        >
+                            Pagar ahora
+                        </Boton>
                         <Link
                             v-if="turno.puedeCancelar"
                             :href="`/turnos/${turno.id}/reprogramar`"
