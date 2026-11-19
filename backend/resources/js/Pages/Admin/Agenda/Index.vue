@@ -4,7 +4,9 @@ import { computed } from 'vue';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
 import Boton from '../../../Components/Boton.vue';
+import InsigniaEstado from '../../../Components/InsigniaEstado.vue';
 import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
+import NavegadorSemana from '../../../Components/NavegadorSemana.vue';
 import { useConfirmacion } from '../../../Composables/useConfirmacion';
 
 const props = defineProps({
@@ -17,13 +19,6 @@ const props = defineProps({
 
 const page = usePage();
 const exito = computed(() => page.props.flash.exito);
-
-const etiquetasEstado = {
-    pendiente: 'Pendiente',
-    confirmado: 'Confirmado',
-    atendido: 'Atendido',
-    cancelado: 'Cancelado',
-};
 
 const fechas = computed(() => Object.keys(props.turnosPorFecha).sort());
 
@@ -106,41 +101,38 @@ function cancelar(turno) {
 
 <template>
     <AuthenticatedLayout>
-        <div class="flex flex-col items-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Agenda — TurnoFácil</h1>
+        <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6">
+            <header>
+                <h1 class="text-3xl font-semibold">Agenda</h1>
+                <p class="text-texto-suave">Los turnos de la semana, día por día.</p>
+            </header>
 
-            <p v-if="exito" class="rounded bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+            <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
 
-            <div class="flex w-full max-w-2xl flex-col">
-                <label for="profesional_id" class="mb-1 block text-sm text-texto-suave">Profesional</label>
-                <select
-                    id="profesional_id"
-                    :value="profesionalId ?? ''"
-                    class="w-full rounded border border-borde bg-superficie px-3 py-2"
-                    @change="cambiarProfesional"
-                >
-                    <option value="">Todas</option>
-                    <option v-for="profesional in profesionales" :key="profesional.id" :value="profesional.id">
-                        {{ profesional.nombre }} {{ profesional.apellido }}
-                    </option>
-                </select>
-            </div>
+            <Tarjeta class="flex flex-col gap-4">
+                <div class="flex flex-col">
+                    <label for="profesional_id" class="mb-1 block text-sm text-texto-suave">Profesional</label>
+                    <select
+                        id="profesional_id"
+                        :value="profesionalId ?? ''"
+                        class="w-full rounded-control border border-borde bg-superficie px-3 py-2"
+                        @change="cambiarProfesional"
+                    >
+                        <option value="">Todas</option>
+                        <option v-for="profesional in profesionales" :key="profesional.id" :value="profesional.id">
+                            {{ profesional.nombre }} {{ profesional.apellido }}
+                        </option>
+                    </select>
+                </div>
 
-            <div class="flex w-full max-w-2xl items-center justify-between">
-                <Boton type="button" variante="secundario" @click="semanaAnterior">
-                    ‹ Semana anterior
-                </Boton>
-                <p class="text-sm text-texto-suave">Semana del {{ desde }} al {{ hasta }}</p>
-                <Boton type="button" variante="secundario" @click="semanaSiguiente">
-                    Semana siguiente ›
-                </Boton>
-            </div>
+                <NavegadorSemana :desde="desde" :hasta="hasta" @anterior="semanaAnterior" @siguiente="semanaSiguiente" />
+            </Tarjeta>
 
-            <p v-if="fechas.length === 0" class="text-texto-suave">No hay turnos en esta semana.</p>
+            <p v-if="fechas.length === 0" class="py-8 text-center text-texto-suave">No hay turnos en esta semana.</p>
 
-            <div v-else class="flex w-full max-w-2xl flex-col gap-6">
+            <div v-else class="flex flex-col gap-6">
                 <section v-for="fecha in fechas" :key="fecha" class="flex flex-col gap-3">
-                    <h2 class="font-medium">{{ formatearFecha(fecha) }}</h2>
+                    <h2 class="border-b border-borde/40 pb-1 text-lg font-semibold">{{ formatearFecha(fecha) }}</h2>
 
                     <ul class="flex flex-col gap-3">
                         <Tarjeta
@@ -148,23 +140,31 @@ function cancelar(turno) {
                             sin-padding
                             v-for="turno in turnosPorFecha[fecha]"
                             :key="turno.id"
-                            class="flex items-center justify-between gap-4 px-4 py-3"
-                            :class="{ 'opacity-60': turno.estado === 'cancelado' }"
+                            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3"
+                            :class="{ 'opacity-70': turno.estado === 'cancelado' }"
                         >
-                            <div :class="{ 'line-through': turno.estado === 'cancelado' }">
-                                <p class="font-medium">
-                                    {{ turno.hora_inicio }} {{ turno.clienta.nombre }} {{ turno.clienta.apellido }} · {{ turno.servicio }}
-                                    <span v-if="turno.profesional" class="font-normal text-texto-suave">
-                                        · {{ turno.profesional.nombre }} {{ turno.profesional.apellido }}
-                                    </span>
-                                </p>
-                                <p class="text-sm text-texto-suave">
-                                    {{ etiquetasEstado[turno.estado] }}
-                                    <span v-if="turno.motivo_cancelacion"> · {{ turno.motivo_cancelacion }}</span>
-                                </p>
+                            <div class="flex min-w-0 items-start gap-4">
+                                <p class="w-14 shrink-0 text-xl font-semibold">{{ turno.hora_inicio }}</p>
+                                <div class="flex min-w-0 flex-col gap-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <p class="font-semibold" :class="{ 'line-through': turno.estado === 'cancelado' }">
+                                            {{ turno.clienta.nombre }} {{ turno.clienta.apellido }}
+                                        </p>
+                                        <InsigniaEstado :estado="turno.estado" />
+                                    </div>
+                                    <p class="text-sm" :class="{ 'line-through': turno.estado === 'cancelado' }">
+                                        {{ turno.servicio }}
+                                        <span v-if="turno.profesional" class="text-texto-suave">
+                                            · con {{ turno.profesional.nombre }} {{ turno.profesional.apellido }}
+                                        </span>
+                                    </p>
+                                    <p v-if="turno.motivo_cancelacion" class="text-sm text-texto-suave">
+                                        Motivo: {{ turno.motivo_cancelacion }}
+                                    </p>
+                                </div>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <Boton
                                     v-if="turno.puedeConfirmar"
                                     type="button"
@@ -184,7 +184,7 @@ function cancelar(turno) {
                                 <Link
                                     v-if="turno.puedeReprogramar"
                                     :href="`/admin/turnos/${turno.id}/reprogramar`"
-                                    class="rounded border border-borde px-3 py-1 text-sm hover:bg-superficie-suave"
+                                    class="rounded-control border border-borde px-3 py-2 text-sm hover:bg-superficie-suave"
                                 >
                                     Reprogramar
                                 </Link>
