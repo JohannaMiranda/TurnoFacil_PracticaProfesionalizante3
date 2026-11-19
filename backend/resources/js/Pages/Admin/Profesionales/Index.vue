@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
+import EncabezadoPagina from '../../../Components/EncabezadoPagina.vue';
 import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../../Composables/useConfirmacion';
 
@@ -28,31 +29,33 @@ function darDeBaja(profesional) {
 
 <template>
     <AuthenticatedLayout>
-        <div class="flex flex-col items-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Profesionales — TurnoFácil</h1>
+        <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6">
+            <EncabezadoPagina titulo="Profesionales" subtitulo="El equipo que atiende en TurnoFácil.">
+                <Link href="/admin/profesionales/nuevo" class="rounded-control bg-primario px-4 py-2 text-sm font-medium text-primario-texto">Nueva profesional</Link>
+            </EncabezadoPagina>
 
-            <Link
-                href="/admin/profesionales/nuevo"
-                class="rounded bg-primario px-4 py-2 text-sm text-primario-texto"
-            >
-                Nueva profesional
-            </Link>
+            <p v-if="profesionales.length === 0" class="py-8 text-center text-texto-suave">
+                Todavía no hay profesionales cargadas.
+            </p>
 
-            <p v-if="profesionales.length === 0" class="text-texto-suave">Todavía no hay profesionales cargadas.</p>
-
-            <ul v-else class="flex w-full max-w-lg flex-col gap-3">
+            <ul v-else class="flex w-full flex-col gap-3">
                 <Tarjeta
                     como="li"
                     sin-padding
                     v-for="profesional in profesionales"
                     :key="profesional.id"
-                    class="flex items-center justify-between px-4 py-3"
-                    :class="{ 'opacity-50': !profesional.activo }"
+                    class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                    :class="{ 'opacity-60': !profesional.activo }"
                 >
                     <div>
-                        <p class="font-medium">
+                        <p class="font-semibold">
                             {{ profesional.nombre }} {{ profesional.apellido }}
-                            <span v-if="!profesional.activo" class="text-sm text-peligro">(dada de baja)</span>
+                            <span
+                                v-if="!profesional.activo"
+                                class="ml-1 rounded-full border border-peligro px-2 py-0.5 text-xs font-semibold text-peligro"
+                            >
+                                Dada de baja
+                            </span>
                         </p>
                         <p class="text-sm text-texto-suave">{{ profesional.email }}</p>
                         <p class="text-sm text-texto-suave">

@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
+import EncabezadoPagina from '../../Components/EncabezadoPagina.vue';
 
 defineProps({
     perfil: Object,
@@ -14,10 +15,10 @@ const etiquetasCategoria = {
 
 <template>
     <AuthenticatedLayout>
-        <div class="flex flex-col items-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Mi perfil — TurnoFácil</h1>
+        <div class="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6">
+            <EncabezadoPagina titulo="Mi perfil" subtitulo="Así te ven las clientas." />
 
-            <Tarjeta class="flex w-full max-w-lg flex-col gap-6">
+            <Tarjeta class="flex w-full flex-col gap-6">
                 <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <dt class="text-sm text-texto-suave">Nombre</dt>

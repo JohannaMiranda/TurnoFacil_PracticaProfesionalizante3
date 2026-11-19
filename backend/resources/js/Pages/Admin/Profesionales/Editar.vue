@@ -2,7 +2,9 @@
 import { useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Boton from '../../../Components/Boton.vue';
+import EncabezadoPagina from '../../../Components/EncabezadoPagina.vue';
 import Input from '../../../Components/Input.vue';
+import Tarjeta from '../../../Components/Tarjeta.vue';
 import { computed, watch } from 'vue';
 
 const props = defineProps({
@@ -47,10 +49,15 @@ function submit() {
 
 <template>
     <AuthenticatedLayout>
-        <div class="flex flex-col items-center justify-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Editar profesional — TurnoFácil</h1>
+        <div class="mx-auto flex w-full max-w-lg flex-col gap-5 p-4 sm:p-6">
+            <EncabezadoPagina
+                titulo="Editar profesional"
+                :subtitulo="`${profesional.nombre} ${profesional.apellido}`"
+                volver-href="/admin/profesionales"
+                volver-texto="Volver a las profesionales"
+            />
 
-            <form class="flex w-full max-w-sm flex-col gap-4" @submit.prevent="submit">
+            <Tarjeta como="form" class="flex w-full flex-col gap-5" @submit.prevent="submit">
                 <Input
                     id="nombre"
                     label="Nombre"
@@ -84,29 +91,29 @@ function submit() {
                     :error="form.errors.telefono"
                 />
 
-                <fieldset>
-                    <legend class="mb-1 block text-sm text-texto-suave">Especialidades</legend>
-                    <label v-for="categoria in categorias" :key="categoria.value" class="flex items-center gap-2">
-                        <input v-model="form.especialidades" type="checkbox" :value="categoria.value" />
+                <fieldset class="flex flex-col gap-2">
+                    <legend class="mb-1 font-semibold">Especialidades</legend>
+                    <label v-for="categoria in categorias" :key="categoria.value" class="flex cursor-pointer items-start gap-3 rounded-control border border-borde p-3 has-[:checked]:border-primario has-[:checked]:bg-superficie-suave">
+                        <input v-model="form.especialidades" type="checkbox" :value="categoria.value" class="mt-1 h-4 w-4 accent-primario" />
                         {{ categoria.label }}
                     </label>
                     <p v-if="form.errors.especialidades" class="mt-1 text-sm text-peligro">{{ form.errors.especialidades }}</p>
                 </fieldset>
 
-                <fieldset v-for="categoria in categoriasElegidas" :key="categoria.value">
-                    <legend class="mb-1 block text-sm text-texto-suave">Servicios que ofrece — {{ categoria.label }}</legend>
+                <fieldset v-for="categoria in categoriasElegidas" :key="categoria.value" class="flex flex-col gap-2">
+                    <legend class="mb-1 font-semibold">Servicios que ofrece · {{ categoria.label }}</legend>
                     <label
                         v-for="servicio in serviciosDeCategoria(categoria.value)"
                         :key="servicio.id"
-                        class="flex items-center gap-2"
+                        class="flex cursor-pointer items-start gap-3 rounded-control border border-borde p-3 has-[:checked]:border-primario has-[:checked]:bg-superficie-suave"
                     >
-                        <input v-model="form.servicios" type="checkbox" :value="servicio.id" />
+                        <input v-model="form.servicios" type="checkbox" :value="servicio.id" class="mt-1 h-4 w-4 accent-primario" />
                         {{ servicio.nombre }}
                     </label>
                 </fieldset>
 
-                <Boton type="submit" :disabled="form.processing">Guardar cambios</Boton>
-            </form>
+                <Boton type="submit" :disabled="form.processing" class="self-end">Guardar cambios</Boton>
+            </Tarjeta>
         </div>
     </AuthenticatedLayout>
 </template>
