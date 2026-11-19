@@ -2,6 +2,7 @@
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import AvisoSinTurnos from '../../Components/AvisoSinTurnos.vue';
 import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
@@ -31,6 +32,13 @@ const form = useForm({
 function cambiarFecha(event) {
     router.get(`/reservar/combo/${props.combo.id}/horarios`, {
         fecha: event.target.value,
+        profesional_id: form.profesional_id || undefined,
+    });
+}
+
+function verOtraFecha(nuevaFecha) {
+    router.get(`/reservar/combo/${props.combo.id}/horarios`, {
+        fecha: nuevaFecha,
         profesional_id: form.profesional_id || undefined,
     });
 }
@@ -97,9 +105,14 @@ function confirmarReserva() {
                 <p v-if="form.errors.profesional_id" class="mt-1 text-sm text-peligro">{{ form.errors.profesional_id }}</p>
             </div>
 
-            <p v-if="horarios.length === 0" class="text-texto-suave">
-                No hay horarios libres para esta fecha.
-            </p>
+            <AvisoSinTurnos
+                v-if="horarios.length === 0"
+                :fecha="fecha"
+                :detalle="combo.nombre"
+                :con-profesional="Boolean(profesionalId)"
+                @otra-fecha="verOtraFecha"
+                @cualquier-profesional="cambiarProfesional({ target: { value: '' } })"
+            />
 
             <ul v-else class="grid w-full max-w-md grid-cols-3 gap-3">
                 <li v-for="horario in horarios" :key="horario">
