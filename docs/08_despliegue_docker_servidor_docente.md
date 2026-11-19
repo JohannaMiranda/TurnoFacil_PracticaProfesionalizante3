@@ -189,6 +189,19 @@ El detalle paso a paso, reproducible desde cero, está en
 (`requerimientos.md`): instalación reproducible en un entorno limpio en ≤ 15
 minutos.
 
+## 5.1 Registro de imágenes desplegadas
+
+| N.º | Fecha | Imagen | Tamaño | Contenido | Estado |
+|---|---|---|---|---|---|
+| 1 | 14-15/11/2026 | `app` (compose), base `php:8.4-fpm-alpine` + Nginx | ~233 MB | Primera imagen subida al servidor `149.34.224.89:8084` (usuario `miranda`, código en `~/turnofacil`). Entrega final al docente. Incluye `git`, `unzip` y Composer dentro de la imagen y tiene el *entrypoint* viejo (hay que usar `--entrypoint php` con `compose run`). | Reemplazada por la imagen 2 |
+| 2 | 19/11/2026 | `app` (compose), misma base | ~213 MB (medida con `docker images`, 20 MB menos) | Agrega el pago opcional con Mercado Pago, el chat clienta↔profesional y el rediseño de pantallas. Imagen más compacta: Composer, `git` y `unzip` se descartan tras instalar las dependencias y se excluyen del contexto `tests`, `.claude` y archivos de desarrollo. | A desplegar |
+
+Disco de Docker del servidor: ~1,5 GB. Con `mysql:8.0` (~1,1 GB) la imagen `app`
+nueva y la anterior no caben juntas: tras construir la nueva se elimina la
+anterior (`docker image prune -f`) y el caché de construcción
+(`docker builder prune -af`). Los datos de MySQL están en el volumen
+`turnofacil_mysql_data`, que no se toca al borrar imágenes.
+
 ## 6. Próximos pasos
 
 - ~~Escribir el `Dockerfile` y el `docker-compose.yml` reales del proyecto~~:
