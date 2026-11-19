@@ -3,6 +3,7 @@ import { router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Boton from '../../Components/Boton.vue';
+import DireccionDomicilio from '../../Components/DireccionDomicilio.vue';
 import Input from '../../Components/Input.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 
@@ -127,13 +128,10 @@ function confirmarReserva() {
                     <input v-model="form.a_domicilio" type="checkbox" />
                     A domicilio
                 </label>
-                <Input
+                <DireccionDomicilio
                     v-if="form.a_domicilio"
                     class="mt-2"
-                    id="direccion"
-                    label="Dirección"
                     v-model="form.direccion"
-                    type="text"
                     :error="form.errors.direccion"
                 />
             </div>
