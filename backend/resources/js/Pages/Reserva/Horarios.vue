@@ -2,6 +2,7 @@
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import AvisoSinTurnos from '../../Components/AvisoSinTurnos.vue';
 import Boton from '../../Components/Boton.vue';
 import DireccionDomicilio from '../../Components/DireccionDomicilio.vue';
 import Input from '../../Components/Input.vue';
@@ -53,6 +54,13 @@ const precioEstimado = computed(() => {
 function cambiarFecha(event) {
     router.get(`/reservar/${props.servicio.id}/horarios`, {
         fecha: event.target.value,
+        profesional_id: form.profesional_id || undefined,
+    });
+}
+
+function verOtraFecha(nuevaFecha) {
+    router.get(`/reservar/${props.servicio.id}/horarios`, {
+        fecha: nuevaFecha,
         profesional_id: form.profesional_id || undefined,
     });
 }
@@ -115,6 +123,15 @@ function confirmarReserva() {
                 @change="cambiarFecha"
             />
 
+            <AvisoSinTurnos
+                v-if="horarios.length === 0"
+                :fecha="fecha"
+                :detalle="servicio.nombre"
+                :con-profesional="Boolean(profesionalId)"
+                @otra-fecha="verOtraFecha"
+                @cualquier-profesional="cambiarProfesional({ target: { value: '' } })"
+            />
+
             <fieldset v-if="adicionalesDisponibles.length > 0" class="w-full max-w-md">
                 <legend class="mb-1 block text-sm text-texto-suave">Adicionales</legend>
                 <label v-for="adicional in adicionalesDisponibles" :key="adicional.id" class="flex items-center gap-2">
@@ -147,11 +164,7 @@ function confirmarReserva() {
                 Precio estimado: ${{ servicio.precio }} + ${{ precioEstimado }} de adicionales/recargo
             </p>
 
-            <p v-if="horarios.length === 0" class="text-texto-suave">
-                No hay horarios libres para esta fecha.
-            </p>
-
-            <ul v-else class="grid w-full max-w-md grid-cols-3 gap-3">
+            <ul v-if="horarios.length > 0" class="grid w-full max-w-md grid-cols-3 gap-3">
                 <li v-for="horario in horarios" :key="horario">
                     <Boton
                         type="button"
