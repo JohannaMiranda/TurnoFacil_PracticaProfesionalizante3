@@ -1,7 +1,8 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
+import MarcoAcceso from '../../Components/MarcoAcceso.vue';
 
 const form = useForm({
     email: '',
@@ -16,10 +17,8 @@ function submit() {
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
-        <h1 class="text-2xl font-semibold">Iniciar sesión — TurnoFácil</h1>
-
-        <form class="flex w-full max-w-sm flex-col gap-4" @submit.prevent="submit">
+    <MarcoAcceso titulo="Iniciar sesión" subtitulo="Entrá para reservar y ver tus turnos.">
+        <form class="flex flex-col gap-4" @submit.prevent="submit">
             <Input
                 id="email"
                 label="Email"
@@ -38,12 +37,12 @@ function submit() {
                 :error="form.errors.password"
             />
 
-            <Boton type="submit" :disabled="form.processing">Iniciar sesión</Boton>
+            <Boton type="submit" :disabled="form.processing" class="w-full py-3">Iniciar sesión</Boton>
         </form>
 
-        <p class="text-sm text-texto-suave">
+        <template #pie>
             ¿No tenés cuenta?
-            <a href="/registro" class="underline">Crear cuenta</a>
-        </p>
-    </div>
+            <Link href="/registro" class="font-medium text-primario underline">Crear cuenta</Link>
+        </template>
+    </MarcoAcceso>
 </template>

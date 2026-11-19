@@ -1,7 +1,8 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
+import MarcoAcceso from '../../Components/MarcoAcceso.vue';
 
 const form = useForm({
     nombre: '',
@@ -19,13 +20,10 @@ function submit() {
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
-        <h1 class="text-2xl font-semibold">Crear cuenta — TurnoFácil</h1>
-
-        <form class="flex w-full max-w-sm flex-col gap-4" @submit.prevent="submit">
-            <div class="flex gap-4">
+    <MarcoAcceso titulo="Crear cuenta" subtitulo="Registrate para reservar tus turnos online.">
+        <form class="flex flex-col gap-4" @submit.prevent="submit">
+            <div class="grid gap-4 sm:grid-cols-2">
                 <Input
-                    class="flex-1"
                     id="nombre"
                     label="Nombre"
                     v-model="form.nombre"
@@ -34,7 +32,6 @@ function submit() {
                     :error="form.errors.nombre"
                 />
                 <Input
-                    class="flex-1"
                     id="apellido"
                     label="Apellido"
                     v-model="form.apellido"
@@ -71,12 +68,12 @@ function submit() {
                 :error="form.errors.password"
             />
 
-            <Boton type="submit" :disabled="form.processing">Registrarme</Boton>
+            <Boton type="submit" :disabled="form.processing" class="w-full py-3">Registrarme</Boton>
         </form>
 
-        <p class="text-sm text-texto-suave">
+        <template #pie>
             ¿Ya tenés cuenta?
-            <a href="/login" class="underline">Iniciar sesión</a>
-        </p>
-    </div>
+            <Link href="/login" class="font-medium text-primario underline">Iniciar sesión</Link>
+        </template>
+    </MarcoAcceso>
 </template>
