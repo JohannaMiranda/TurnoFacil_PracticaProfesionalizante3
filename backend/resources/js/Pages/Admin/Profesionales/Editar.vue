@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Boton from '../../../Components/Boton.vue';
 import Input from '../../../Components/Input.vue';
+import { computed, watch } from 'vue';
 
 const props = defineProps({
     profesional: Object,
@@ -18,9 +19,22 @@ const form = useForm({
     nombre: props.profesional.nombre,
     apellido: props.profesional.apellido,
     email: props.profesional.email,
+    telefono: props.profesional.telefono ?? '',
     especialidades: [...props.profesional.especialidades],
     servicios: [...props.profesional.servicios_ofrecidos],
 });
+
+const categoriasElegidas = computed(() => categorias.filter((categoria) => form.especialidades.includes(categoria.value)));
+
+// Solo se ofrecen servicios de las especialidades marcadas.
+watch(
+    () => [...form.especialidades],
+    (elegidas) => {
+        const permitidos = props.servicios.filter((s) => elegidas.includes(s.categoria)).map((s) => s.id);
+
+        form.servicios = form.servicios.filter((id) => permitidos.includes(id));
+    },
+);
 
 function serviciosDeCategoria(categoria) {
     return props.servicios.filter((servicio) => servicio.categoria === categoria);
@@ -61,6 +75,15 @@ function submit() {
                     :error="form.errors.email"
                 />
 
+                <Input
+                    id="telefono"
+                    label="Celular"
+                    v-model="form.telefono"
+                    type="tel"
+                    autocomplete="tel"
+                    :error="form.errors.telefono"
+                />
+
                 <fieldset>
                     <legend class="mb-1 block text-sm text-texto-suave">Especialidades</legend>
                     <label v-for="categoria in categorias" :key="categoria.value" class="flex items-center gap-2">
@@ -70,7 +93,7 @@ function submit() {
                     <p v-if="form.errors.especialidades" class="mt-1 text-sm text-peligro">{{ form.errors.especialidades }}</p>
                 </fieldset>
 
-                <fieldset v-for="categoria in categorias" :key="categoria.value">
+                <fieldset v-for="categoria in categoriasElegidas" :key="categoria.value">
                     <legend class="mb-1 block text-sm text-texto-suave">Servicios que ofrece — {{ categoria.label }}</legend>
                     <label
                         v-for="servicio in serviciosDeCategoria(categoria.value)"

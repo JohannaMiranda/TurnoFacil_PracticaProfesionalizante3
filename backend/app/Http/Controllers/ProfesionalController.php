@@ -17,6 +17,11 @@ use Inertia\Response;
 class ProfesionalController extends Controller
 {
     /**
+     * Celular: dígitos, espacios y los símbolos habituales (+, -, paréntesis).
+     */
+    private const PATRON_TELEFONO = '/^[0-9+()\s-]{6,30}$/';
+
+    /**
      * Lista todas las profesionales (activas e inactivas) con sus especialidades (RF-M01).
      */
     public function index(): Response
@@ -55,6 +60,7 @@ class ProfesionalController extends Controller
                 'nombre' => $validated['nombre'],
                 'apellido' => $validated['apellido'],
                 'email' => $validated['email'],
+                'telefono' => $validated['telefono'],
                 'password' => $validated['password'],
                 'rol' => Rol::Profesional,
             ]);
@@ -98,6 +104,7 @@ class ProfesionalController extends Controller
                 'nombre' => $validated['nombre'],
                 'apellido' => $validated['apellido'],
                 'email' => $validated['email'],
+                'telefono' => $validated['telefono'] ?? null,
             ]);
 
             $this->sincronizarEspecialidadesYServicios($profesional, $validated);
@@ -128,6 +135,7 @@ class ProfesionalController extends Controller
             'nombre' => ['required', 'string', 'max:255'],
             'apellido' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('usuarios', 'email')],
+            'telefono' => ['required', 'string', 'regex:'.self::PATRON_TELEFONO],
             'password' => ['required', 'string', 'min:8'],
             ...$this->reglasEspecialidadesYServicios(),
         ];
@@ -142,6 +150,7 @@ class ProfesionalController extends Controller
             'nombre' => ['required', 'string', 'max:255'],
             'apellido' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('usuarios', 'email')->ignore($profesional)],
+            'telefono' => ['nullable', 'string', 'regex:'.self::PATRON_TELEFONO],
             ...$this->reglasEspecialidadesYServicios(),
         ];
     }
@@ -169,7 +178,12 @@ class ProfesionalController extends Controller
             collect($validated['especialidades'])->map(fn ($categoria) => ['categoria' => $categoria])->all()
         );
 
-        $profesional->serviciosOfrecidos()->sync($validated['servicios'] ?? []);
+        $profesional->serviciosOfrecidos()->sync(
+            Servicio::whereIn('id', $validated['servicios'] ?? [])
+                ->whereIn('categoria', $validated['especialidades'])
+                ->pluck('id')
+                ->all()
+        );
     }
 
     /**
@@ -182,6 +196,7 @@ class ProfesionalController extends Controller
             'nombre' => $profesional->nombre,
             'apellido' => $profesional->apellido,
             'email' => $profesional->email,
+            'telefono' => $profesional->telefono,
             'activo' => $profesional->activo,
             'especialidades' => $profesional->especialidades->pluck('categoria')->map(fn ($categoria) => $categoria->value),
         ];
