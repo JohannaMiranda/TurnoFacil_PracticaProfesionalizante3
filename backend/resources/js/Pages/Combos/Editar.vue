@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
+import { formatearPrecio } from '../../Composables/formatearPrecio';
 
 const props = defineProps({
     combo: Object,
@@ -57,13 +58,13 @@ function submit() {
                         class="flex items-center gap-2"
                     >
                         <input v-model="form.servicios" type="checkbox" :value="servicio.id" />
-                        {{ servicio.nombre }} (${{ servicio.precio }})
+                        {{ servicio.nombre }} ({{ formatearPrecio(servicio.precio) }})
                     </label>
                 </fieldset>
                 <p v-if="form.errors.servicios" class="text-sm text-peligro">{{ form.errors.servicios }}</p>
 
                 <p class="text-texto-suave">
-                    Precio estimado (suma menos 20 %): ${{ precioEstimado }} · Duración fija: 120 min
+                    Precio estimado (suma menos 20 %): {{ formatearPrecio(precioEstimado) }} · Duración fija: 120 min
                 </p>
 
                 <Boton type="submit" :disabled="form.processing">Guardar cambios</Boton>

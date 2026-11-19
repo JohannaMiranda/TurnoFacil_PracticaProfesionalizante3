@@ -5,6 +5,7 @@ import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
 import ModalConfirmacion from '../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../Composables/useConfirmacion';
+import { formatearPrecio } from '../../Composables/formatearPrecio';
 
 const props = defineProps({
     combos: Array,
@@ -66,7 +67,7 @@ function habilitar(combo) {
                             <p class="text-sm text-texto-suave">
                                 {{ combo.servicios.map((s) => s.nombre).join(' + ') }} · {{ combo.duracion_minutos }} min
                             </p>
-                            <p class="text-sm text-texto-suave">${{ combo.precio }}</p>
+                            <p class="text-sm text-texto-suave">{{ formatearPrecio(combo.precio) }}</p>
                         </div>
                         <div class="flex items-center gap-3">
                             <Link :href="`/combos/${combo.id}/editar`" class="text-sm underline">Editar</Link>
@@ -94,7 +95,7 @@ function habilitar(combo) {
                             <p class="text-sm text-texto-suave">
                                 {{ combo.servicios.map((s) => s.nombre).join(' + ') }} · {{ combo.duracion_minutos }} min
                             </p>
-                            <p class="text-sm text-texto-suave">${{ combo.precio }}</p>
+                            <p class="text-sm text-texto-suave">{{ formatearPrecio(combo.precio) }}</p>
                         </div>
                         <button class="text-sm text-primario underline" @click="habilitar(combo)">Habilitar</button>
                     </Tarjeta>
