@@ -249,3 +249,25 @@
         }
     }
 }
+
+/*
+ * Aparición suave de las secciones de la página de inicio (Welcome.vue): al
+ * llegar a pantalla entran con un fundido y un leve desplazamiento. Solo se
+ * oculta mientras la página tiene la clase .animar (la pone Welcome.vue al
+ * montarse y si hay IntersectionObserver), así que sin JavaScript todo se ve.
+ * Con prefers-reduced-motion no hay ninguna animación.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    .animar .aparecer {
+        opacity: 0;
+        transform: translateY(1rem);
+        transition:
+            opacity 600ms ease-out,
+            transform 600ms ease-out;
+    }
+
+    .animar .aparecer.visible {
+        opacity: 1;
+        transform: none;
+    }
+}
