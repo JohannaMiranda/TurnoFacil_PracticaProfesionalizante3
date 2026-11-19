@@ -35,6 +35,8 @@ use Illuminate\Validation\ValidationException;
     'duracion_total',
     'estado',
     'motivo_cancelacion',
+    'pagado_en',
+    'mp_payment_id',
 ])]
 #[ObservedBy(TurnoObserver::class)]
 class Turno extends Model
@@ -64,6 +66,7 @@ class Turno extends Model
             'precio_total' => 'decimal:2',
             'duracion_total' => 'integer',
             'estado' => EstadoTurno::class,
+            'pagado_en' => 'datetime',
         ];
     }
 
@@ -310,6 +313,16 @@ class Turno extends Model
     public function estaActivo(): bool
     {
         return in_array($this->estado, [EstadoTurno::Pendiente, EstadoTurno::Confirmado], true);
+    }
+
+    /**
+     * Se puede pagar online (Mercado Pago) un turno activo, con precio y sin pago previo.
+     */
+    public function puedePagarseOnline(): bool
+    {
+        return $this->estaActivo()
+            && $this->pagado_en === null
+            && (float) $this->precio_total > 0;
     }
 
     /**

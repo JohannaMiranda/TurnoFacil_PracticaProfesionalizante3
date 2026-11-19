@@ -30,6 +30,9 @@ services:
       PROFESIONAL_DORIS_PASSWORD: ${PROFESIONAL_DORIS_PASSWORD}
       PROFESIONAL_LELIA_EMAIL: ${PROFESIONAL_LELIA_EMAIL}
       PROFESIONAL_LELIA_PASSWORD: ${PROFESIONAL_LELIA_PASSWORD}
+      # Mercado Pago (pago opcional). Sin token no se muestra el boton "Pagar ahora".
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_SANDBOX: ${MP_SANDBOX:-true}
       # Solo para la presentacion; en produccion debe quedar en false.
       SIMULAR_FECHA: ${SIMULAR_FECHA:-false}
     depends_on:

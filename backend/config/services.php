@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    // Checkout Pro de Mercado Pago (pago opcional de un turno). Sin token no se
+    // ofrece el botón. MP_SANDBOX=true usa el checkout de prueba.
+    'mercadopago' => [
+        'access_token' => env('MP_ACCESS_TOKEN'),
+        'sandbox' => env('MP_SANDBOX', true),
+    ],
+
     // Cuenta única con rol administradora, sembrada por AdministradoraSeeder
     // (ver docs/roles-y-permisos.md).
     'admin' => [

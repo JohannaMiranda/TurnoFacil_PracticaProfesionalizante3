@@ -6,6 +6,7 @@ use App\Enums\EstadoTurno;
 use App\Http\Requests\ReprogramarTurnoRequest;
 use App\Http\Requests\ReservarTurnoRequest;
 use App\Models\Turno;
+use App\Services\MercadoPagoService;
 use App\Services\ReservaTurnoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ use Inertia\Response;
 
 class TurnoController extends Controller
 {
-    public function __construct(private ReservaTurnoService $reservas) {}
+    public function __construct(private ReservaTurnoService $reservas, private MercadoPagoService $mercadoPago) {}
 
     /**
      * Historial propio de turnos de la clienta, del más reciente al más antiguo (RF-16).
@@ -40,6 +41,8 @@ class TurnoController extends Controller
                 'precio_total' => $turno->precio_total,
                 'estado' => $turno->estado->value,
                 'puedeCancelar' => $turno->esModificable(),
+                'pagado' => $turno->pagado_en !== null,
+                'puedePagar' => $this->mercadoPago->habilitado() && $turno->puedePagarseOnline(),
             ]);
 
         return Inertia::render('Turnos/Historial', [

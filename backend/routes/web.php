@@ -12,6 +12,7 @@ use App\Http\Controllers\FechaSimuladaController;
 use App\Http\Controllers\HorarioDisponibleController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\MensajeController;
+use App\Http\Controllers\PagoController;
 use App\Http\Controllers\ProfesionalAgendaController;
 use App\Http\Controllers\ProfesionalController;
 use App\Http\Controllers\ProfesionalPerfilController;
@@ -22,6 +23,9 @@ use App\Http\Controllers\TurnoController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', InicioController::class)->name('inicio');
+
+// Aviso de pagos de Mercado Pago (público: el pago se verifica contra su API).
+Route::post('/webhooks/mercadopago', [PagoController::class, 'webhook'])->name('mercadopago.webhook');
 
 // Fecha y hora simuladas, solo para la presentación: responden 404 salvo con
 // SIMULAR_FECHA=true (ver docs/fecha-simulada.md). Disponibles con o sin sesión.
@@ -47,6 +51,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/turnos/{turno}/reprogramar', [TurnoController::class, 'formularioReprogramar'])->name('turnos.reprogramar.formulario');
     Route::put('/turnos/{turno}/reprogramar', [TurnoController::class, 'reprogramar'])->name('turnos.reprogramar');
     Route::put('/turnos/{turno}/cancelar', [TurnoController::class, 'cancelar'])->name('turnos.cancelar');
+    Route::post('/turnos/{turno}/pagar', [PagoController::class, 'pagar'])->name('turnos.pagar');
     Route::get('/mis-turnos', [TurnoController::class, 'misTurnos'])->name('turnos.historial');
 });
 
