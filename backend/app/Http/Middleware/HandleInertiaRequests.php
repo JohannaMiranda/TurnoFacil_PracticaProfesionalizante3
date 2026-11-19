@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\Rol;
 use App\Models\Mensaje;
+use App\Models\MensajeDirecto;
 use App\Models\Usuario;
 use App\Support\FechaSimulada;
 use Illuminate\Http\Request;
@@ -49,6 +50,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'chat' => [
                 'noLeidos' => fn () => $this->mensajesNoLeidos($request->user()),
+            ],
+            'mensajes' => [
+                'noLeidos' => fn () => $this->mensajesDirectosNoLeidos($request->user()),
             ],
             'fechaEfectiva' => $this->fechaEfectiva($request),
             'negocio' => [
@@ -106,6 +110,28 @@ class HandleInertiaRequests extends Middleware
      * usuaria lo vio, sin contar los suyos propios (RF-CH02). Siempre 0 para
      * una clienta, que no tiene acceso al chat.
      */
+    /**
+     * Mensajes de chats individuales que la clienta o la profesional todavía
+     * no leyó (el contador del menú). La administradora no tiene.
+     */
+    private function mensajesDirectosNoLeidos(?Usuario $usuario): int
+    {
+        $columna = match ($usuario?->rol) {
+            Rol::Clienta => 'clienta_id',
+            Rol::Profesional => 'profesional_id',
+            default => null,
+        };
+
+        if ($columna === null) {
+            return 0;
+        }
+
+        return MensajeDirecto::where($columna, $usuario->id)
+            ->where('autor_id', '!=', $usuario->id)
+            ->whereNull('leido_en')
+            ->count();
+    }
+
     private function mensajesNoLeidos(?Usuario $usuario): int
     {
         if (! $usuario || ! in_array($usuario->rol, [Rol::Administradora, Rol::Profesional], true)) {

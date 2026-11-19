@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\ClientaController;
 use App\Http\Controllers\ComboController;
+use App\Http\Controllers\ConversacionController;
 use App\Http\Controllers\DisponibilidadController;
 use App\Http\Controllers\FechaSimuladaController;
 use App\Http\Controllers\HorarioDisponibleController;
@@ -52,6 +53,13 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'personal'])->group(function () {
     Route::get('/chat', [MensajeController::class, 'index'])->name('chat.index');
     Route::post('/chat', [MensajeController::class, 'store'])->name('chat.store');
+});
+
+// Chats individuales entre clientas y profesionales (la administradora no participa).
+Route::middleware(['auth', 'conversa'])->group(function () {
+    Route::get('/mensajes', [ConversacionController::class, 'index'])->name('mensajes.index');
+    Route::get('/mensajes/{usuario}', [ConversacionController::class, 'show'])->name('mensajes.show');
+    Route::post('/mensajes/{usuario}', [ConversacionController::class, 'store'])->name('mensajes.store');
 });
 
 Route::middleware(['auth', 'administradora'])->group(function () {

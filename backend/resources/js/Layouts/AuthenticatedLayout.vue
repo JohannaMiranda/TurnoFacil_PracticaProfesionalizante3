@@ -7,11 +7,12 @@ const page = usePage();
 
 const rol = computed(() => page.props.auth.user.rol);
 
-// Enlaces del menú según el rol. `chat` muestra el contador de no leídos.
+// Enlaces del menú según el rol. `contador` (chat o mensajes) muestra los no leídos.
 const enlacesPorRol = {
     clienta: [
         { href: '/servicios', etiqueta: 'Catálogo' },
         { href: '/mis-turnos', etiqueta: 'Mis turnos' },
+        { href: '/mensajes', etiqueta: 'Mensajes', contador: 'mensajes' },
     ],
     administradora: [
         { href: '/admin/profesionales', etiqueta: 'Profesionales' },
@@ -21,17 +22,24 @@ const enlacesPorRol = {
         { href: '/disponibilidad', etiqueta: 'Disponibilidad' },
         { href: '/admin/clientas', etiqueta: 'Clientas' },
         { href: '/admin/resumen', etiqueta: 'Resumen' },
-        { href: '/chat', etiqueta: 'Chat', chat: true },
+        { href: '/chat', etiqueta: 'Chat', contador: 'chat' },
     ],
     profesional: [
         { href: '/mi-agenda', etiqueta: 'Mi agenda' },
         { href: '/mi-perfil', etiqueta: 'Mi perfil' },
         { href: '/combos', etiqueta: 'Combos' },
-        { href: '/chat', etiqueta: 'Chat', chat: true },
+        { href: '/mensajes', etiqueta: 'Mensajes', contador: 'mensajes' },
+        { href: '/chat', etiqueta: 'Chat interno', contador: 'chat' },
     ],
 };
 
 const enlaces = computed(() => enlacesPorRol[rol.value] ?? []);
+
+// Cantidad de no leídos que muestra el enlace: 'chat' es el chat interno
+// (administradora y profesionales) y 'mensajes' los chats con clientas.
+function noLeidos(enlace) {
+    return enlace.contador ? (page.props[enlace.contador]?.noLeidos ?? 0) : 0;
+}
 
 // El enlace de la sección actual se resalta (ignora el query string).
 function esActual(href) {
@@ -52,28 +60,28 @@ const menuAbierto = ref(false);
                 <div class="flex items-center gap-6">
                     <span class="text-lg font-semibold">TurnoFácil</span>
 
-                    <nav class="hidden items-center gap-1 text-sm md:flex" aria-label="Principal">
+                    <nav class="hidden items-center gap-1 text-sm lg:flex" aria-label="Principal">
                         <Link
                             v-for="enlace in enlaces"
                             :key="enlace.href"
                             :href="enlace.href"
-                            class="rounded-control px-3 py-2 transition-colors duration-150 hover:bg-superficie-suave"
+                            class="whitespace-nowrap rounded-control px-3 py-2 transition-colors duration-150 hover:bg-superficie-suave"
                             :class="esActual(enlace.href) ? 'bg-superficie-suave font-medium' : ''"
                             :aria-current="esActual(enlace.href) ? 'page' : undefined"
                         >
                             {{ enlace.etiqueta }}
                             <span
-                                v-if="enlace.chat && page.props.chat.noLeidos > 0"
+                                v-if="noLeidos(enlace) > 0"
                                 class="ml-1 rounded-full bg-peligro px-2 py-0.5 text-xs text-peligro-texto"
                             >
-                                {{ page.props.chat.noLeidos }}
+                                {{ noLeidos(enlace) }}
                             </span>
                         </Link>
                     </nav>
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <span class="hidden text-sm text-texto-suave sm:inline">
+                    <span class="hidden text-sm text-texto-suave xl:inline">
                         {{ page.props.auth.user.nombre }} {{ page.props.auth.user.apellido }} ·
                         <span class="capitalize">{{ rol }}</span>
                     </span>
@@ -84,7 +92,7 @@ const menuAbierto = ref(false);
 
                     <button
                         type="button"
-                        class="rounded-control border border-borde p-2 md:hidden"
+                        class="rounded-control border border-borde p-2 lg:hidden"
                         :aria-expanded="menuAbierto"
                         aria-controls="menu-movil"
                         aria-label="Menú"
@@ -101,10 +109,10 @@ const menuAbierto = ref(false);
             <nav
                 v-if="menuAbierto"
                 id="menu-movil"
-                class="flex flex-col gap-1 border-t border-borde px-4 py-3 text-sm md:hidden"
+                class="flex flex-col gap-1 border-t border-borde px-4 py-3 text-sm lg:hidden"
                 aria-label="Principal"
             >
-                <p class="px-3 py-1 text-texto-suave sm:hidden">
+                <p class="px-3 py-1 text-texto-suave xl:hidden">
                     {{ page.props.auth.user.nombre }} {{ page.props.auth.user.apellido }}
                     · <span class="capitalize">{{ rol }}</span>
                 </p>
@@ -118,10 +126,10 @@ const menuAbierto = ref(false);
                 >
                     {{ enlace.etiqueta }}
                     <span
-                        v-if="enlace.chat && page.props.chat.noLeidos > 0"
+                        v-if="noLeidos(enlace) > 0"
                         class="ml-1 rounded-full bg-peligro px-2 py-0.5 text-xs text-peligro-texto"
                     >
-                        {{ page.props.chat.noLeidos }}
+                        {{ noLeidos(enlace) }}
                     </span>
                 </Link>
             </nav>
