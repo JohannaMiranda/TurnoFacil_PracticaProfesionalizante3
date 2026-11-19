@@ -23,12 +23,14 @@ function submit() {
 
 <template>
     <AuthenticatedLayout>
-        <div class="flex flex-col items-center justify-center gap-6 p-6">
-            <h1 class="text-2xl font-semibold">Editar servicio — TurnoFácil</h1>
+        <div class="mx-auto flex w-full max-w-lg flex-col gap-5 p-4 sm:p-6">
+            <header>
+                <Link href="/admin/servicios" class="text-sm underline">&larr; Volver a los servicios</Link>
+                <h1 class="mt-2 text-3xl font-semibold">Editar servicio</h1>
+                <p class="text-texto-suave">{{ servicio.nombre }}</p>
+            </header>
 
             <ServicioForm :form="form" submit-label="Guardar cambios" @submit="submit" />
-
-            <Link href="/admin/servicios" class="text-sm underline">Volver al listado de servicios</Link>
         </div>
     </AuthenticatedLayout>
 </template>
