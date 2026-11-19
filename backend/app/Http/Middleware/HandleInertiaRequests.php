@@ -51,6 +51,9 @@ class HandleInertiaRequests extends Middleware
                 'noLeidos' => fn () => $this->mensajesNoLeidos($request->user()),
             ],
             'fechaEfectiva' => $this->fechaEfectiva($request),
+            'negocio' => [
+                'whatsapp' => preg_replace('/\D+/', '', (string) config('turnofacil.whatsapp')),
+            ],
         ];
     }
 
