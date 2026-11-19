@@ -17,7 +17,7 @@ const urlComoLlegar = computed(
 </script>
 
 <template>
-    <section v-if="ubicacion" class="flex w-full max-w-md flex-col gap-3" aria-labelledby="ubicacion-titulo">
+    <section v-if="ubicacion" class="flex w-full max-w-2xl flex-col items-center gap-3 text-center" aria-labelledby="ubicacion-titulo">
         <h2 id="ubicacion-titulo" class="text-lg font-semibold">Dónde estamos</h2>
 
         <p v-if="ubicacion.nombre" class="text-texto-suave">{{ ubicacion.nombre }}</p>
@@ -35,7 +35,7 @@ const urlComoLlegar = computed(
             :href="urlComoLlegar"
             target="_blank"
             rel="noopener noreferrer"
-            class="self-start rounded-control bg-primario px-4 py-2 text-sm font-medium text-primario-texto transition-colors duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primario"
+            class="rounded-control bg-primario px-4 py-2 text-sm font-medium text-primario-texto transition-colors duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primario"
         >
             Cómo llegar
         </a>
