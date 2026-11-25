@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GuardarComboRequest;
 use App\Models\Combo;
 use App\Models\Servicio;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,9 +37,9 @@ class ComboController extends Controller
      * Da de alta un combo: precio = suma de sus servicios menos 20 %,
      * duración fija de 2 horas (RF-C02).
      */
-    public function store(Request $request): RedirectResponse
+    public function store(GuardarComboRequest $request): RedirectResponse
     {
-        $validated = $request->validate($this->reglasValidacion());
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated, $request) {
             $servicios = Servicio::whereIn('id', $validated['servicios'])->get();
@@ -81,11 +80,11 @@ class ComboController extends Controller
      * Los turnos ya reservados con este combo conservan su propio
      * precio_total y duracion_total, calculados al momento de la reserva.
      */
-    public function update(Request $request, Combo $combo): RedirectResponse
+    public function update(GuardarComboRequest $request, Combo $combo): RedirectResponse
     {
         abort_unless($combo->activo, 404);
 
-        $validated = $request->validate($this->reglasValidacion($combo));
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated, $combo) {
             $servicios = Servicio::whereIn('id', $validated['servicios'])->get();
@@ -131,24 +130,6 @@ class ComboController extends Controller
         $combo->update(['activo' => true]);
 
         return redirect()->route('combos.index')->with('exito', 'El combo se habilitó nuevamente.');
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function reglasValidacion(?Combo $combo = null): array
-    {
-        $nombreUnico = Rule::unique('combos', 'nombre');
-
-        if ($combo) {
-            $nombreUnico = $nombreUnico->ignore($combo);
-        }
-
-        return [
-            'nombre' => ['required', 'string', 'max:255', $nombreUnico],
-            'servicios' => ['required', 'array', 'min:2'],
-            'servicios.*' => [Rule::exists('servicios', 'id')->where('activo', true)],
-        ];
     }
 
     /**

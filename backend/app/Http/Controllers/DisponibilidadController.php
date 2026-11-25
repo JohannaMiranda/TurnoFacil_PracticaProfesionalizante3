@@ -2,15 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\CategoriaServicio;
-use App\Enums\DiaSemana;
 use App\Enums\Rol;
+use App\Http\Requests\ActualizarDisponibilidadRequest;
+use App\Http\Requests\GuardarDisponibilidadRequest;
 use App\Models\Disponibilidad;
 use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -52,17 +50,9 @@ class DisponibilidadController extends Controller
      * Da de alta una franja horaria de atención para una profesional, en una
      * de sus categorías (RF-08, RF-D01, RF-D02, RF-D04).
      */
-    public function store(Request $request): RedirectResponse
+    public function store(GuardarDisponibilidadRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'profesional_id' => ['required', Rule::exists('usuarios', 'id')->where('rol', Rol::Profesional->value)->where('activo', true)],
-            'categoria' => ['required', Rule::enum(CategoriaServicio::class)],
-            'dia_semana' => ['required', Rule::enum(DiaSemana::class)],
-            'hora_inicio' => ['required', 'date_format:H:i'],
-            'hora_fin' => ['required', 'date_format:H:i', 'after:hora_inicio'],
-            'permite_combo_mixto' => ['boolean'],
-            'solo_combos' => ['boolean'],
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated) {
             // Bloquea a la profesional: serializa las altas concurrentes de sus
@@ -88,16 +78,9 @@ class DisponibilidadController extends Controller
      *
      * Los turnos ya reservados no dependen de la franja: conservan su fecha y hora.
      */
-    public function update(Request $request, Disponibilidad $disponibilidad): RedirectResponse
+    public function update(ActualizarDisponibilidadRequest $request, Disponibilidad $disponibilidad): RedirectResponse
     {
-        $validated = $request->validate([
-            'categoria' => ['required', Rule::enum(CategoriaServicio::class)],
-            'dia_semana' => ['required', Rule::enum(DiaSemana::class)],
-            'hora_inicio' => ['required', 'date_format:H:i'],
-            'hora_fin' => ['required', 'date_format:H:i', 'after:hora_inicio'],
-            'permite_combo_mixto' => ['boolean'],
-            'solo_combos' => ['boolean'],
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated, $disponibilidad) {
             $profesional = Usuario::lockForUpdate()->findOrFail($disponibilidad->profesional_id);

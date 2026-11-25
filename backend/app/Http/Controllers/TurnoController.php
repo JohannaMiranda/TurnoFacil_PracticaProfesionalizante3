@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoTurno;
+use App\Http\Requests\FechaReprogramacionRequest;
 use App\Http\Requests\ReprogramarTurnoRequest;
 use App\Http\Requests\ReservarTurnoRequest;
 use App\Models\Turno;
@@ -75,13 +76,11 @@ class TurnoController extends Controller
     /**
      * Formulario para elegir el nuevo horario al reprogramar un turno propio (RF-11).
      */
-    public function formularioReprogramar(Request $request, Turno $turno): Response
+    public function formularioReprogramar(FechaReprogramacionRequest $request, Turno $turno): Response
     {
         Gate::authorize('gestionar', $turno);
 
-        $validated = $request->validate([
-            'fecha' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
-        ]);
+        $validated = $request->validated();
 
         $servicio = $turno->servicio;
         $fecha = Turno::fechaFormularioReprogramar($turno, $validated['fecha'] ?? null);

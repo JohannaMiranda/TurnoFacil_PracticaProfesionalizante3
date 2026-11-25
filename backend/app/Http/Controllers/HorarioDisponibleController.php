@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\FechaDisponibleRequest;
 use App\Models\Combo;
 use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\Usuario;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,14 +20,11 @@ class HorarioDisponibleController extends Controller
      * disponible"), la unión de los horarios libres de todas las que
      * ofrecen ese servicio (RF-09, RF-R01 a RF-R03).
      */
-    public function index(Request $request, Servicio $servicio): Response
+    public function index(FechaDisponibleRequest $request, Servicio $servicio): Response
     {
         abort_unless($servicio->activo, 404);
 
-        $validated = $request->validate([
-            'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'profesional_id' => ['nullable', Rule::exists('usuarios', 'id')],
-        ]);
+        $validated = $request->validated();
 
         $fecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
 
@@ -85,14 +81,11 @@ class HorarioDisponibleController extends Controller
      * la profesional elegida o "cualquiera disponible" entre las que ofrecen
      * **todos** los servicios del combo (RF-C04).
      */
-    public function combo(Request $request, Combo $combo): Response
+    public function combo(FechaDisponibleRequest $request, Combo $combo): Response
     {
         abort_unless($combo->activo, 404);
 
-        $validated = $request->validate([
-            'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'profesional_id' => ['nullable', Rule::exists('usuarios', 'id')],
-        ]);
+        $validated = $request->validated();
 
         $fecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
         $combo->loadMissing('servicios');

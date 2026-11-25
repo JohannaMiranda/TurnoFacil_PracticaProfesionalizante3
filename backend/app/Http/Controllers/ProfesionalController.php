@@ -2,15 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\CategoriaServicio;
 use App\Enums\Rol;
+use App\Http\Requests\GuardarProfesionalRequest;
 use App\Models\Servicio;
 use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,9 +49,9 @@ class ProfesionalController extends Controller
      * existir una profesional sin usuario: es la misma fila (ver
      * docs/decisiones.md, "Ampliación multi-profesional — modelo de datos").
      */
-    public function store(Request $request): RedirectResponse
+    public function store(GuardarProfesionalRequest $request): RedirectResponse
     {
-        $validated = $request->validate($this->reglasValidacionAlta());
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated) {
             $profesional = Usuario::create([
@@ -93,11 +91,11 @@ class ProfesionalController extends Controller
      * Actualiza los datos, especialidades y servicios ofrecidos de una
      * profesional (RF-M01, RF-M05).
      */
-    public function update(Request $request, Usuario $profesional): RedirectResponse
+    public function update(GuardarProfesionalRequest $request, Usuario $profesional): RedirectResponse
     {
         abort_unless($profesional->rol === Rol::Profesional, 404);
 
-        $validated = $request->validate($this->reglasValidacionEdicion($profesional));
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated, $profesional) {
             $profesional->update([
@@ -124,48 +122,6 @@ class ProfesionalController extends Controller
         $profesional->update(['activo' => false]);
 
         return redirect()->route('admin.profesionales.index');
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function reglasValidacionAlta(): array
-    {
-        return [
-            'nombre' => ['required', 'string', 'max:255'],
-            'apellido' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('usuarios', 'email')],
-            'telefono' => ['required', 'string', 'regex:'.self::PATRON_TELEFONO],
-            'password' => ['required', 'string', 'min:8'],
-            ...$this->reglasEspecialidadesYServicios(),
-        ];
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function reglasValidacionEdicion(Usuario $profesional): array
-    {
-        return [
-            'nombre' => ['required', 'string', 'max:255'],
-            'apellido' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('usuarios', 'email')->ignore($profesional)],
-            'telefono' => ['nullable', 'string', 'regex:'.self::PATRON_TELEFONO],
-            ...$this->reglasEspecialidadesYServicios(),
-        ];
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function reglasEspecialidadesYServicios(): array
-    {
-        return [
-            'especialidades' => ['required', 'array', 'min:1'],
-            'especialidades.*' => [Rule::enum(CategoriaServicio::class)],
-            'servicios' => ['array'],
-            'servicios.*' => [Rule::exists('servicios', 'id')->where('activo', true)],
-        ];
     }
 
     /**

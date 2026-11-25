@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoTurno;
+use App\Http\Requests\CancelarTurnoRequest;
+use App\Http\Requests\FechaReprogramacionRequest;
+use App\Http\Requests\ReprogramarTurnoPersonalRequest;
 use App\Models\Turno;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -59,11 +61,9 @@ class AdminTurnoController extends Controller
      * de la cancelación de la propia clienta (RF-12), no exige anticipación
      * mínima.
      */
-    public function cancelar(Request $request, Turno $turno): RedirectResponse
+    public function cancelar(CancelarTurnoRequest $request, Turno $turno): RedirectResponse
     {
-        $validated = $request->validate([
-            'motivo_cancelacion' => ['nullable', 'string', 'max:255'],
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($turno, $validated) {
             $turno->bloquearFila();
@@ -86,11 +86,9 @@ class AdminTurnoController extends Controller
     /**
      * Formulario para elegir el nuevo horario al reprogramar cualquier turno (RF-13).
      */
-    public function formularioReprogramar(Request $request, Turno $turno): Response
+    public function formularioReprogramar(FechaReprogramacionRequest $request, Turno $turno): Response
     {
-        $validated = $request->validate([
-            'fecha' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
-        ]);
+        $validated = $request->validated();
 
         $servicio = $turno->servicio;
         $fecha = Turno::fechaFormularioReprogramar($turno, $validated['fecha'] ?? null);
@@ -114,12 +112,9 @@ class AdminTurnoController extends Controller
      * diferencia de la reprogramación de la propia clienta (RF-11), no exige
      * anticipación mínima respecto del horario original.
      */
-    public function reprogramar(Request $request, Turno $turno): RedirectResponse
+    public function reprogramar(ReprogramarTurnoPersonalRequest $request, Turno $turno): RedirectResponse
     {
-        $validated = $request->validate([
-            'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'hora_inicio' => ['required', 'date_format:H:i'],
-        ]);
+        $validated = $request->validated();
 
         $nuevaFecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
 

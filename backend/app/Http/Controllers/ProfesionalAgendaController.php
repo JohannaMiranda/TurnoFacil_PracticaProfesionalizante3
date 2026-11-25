@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoTurno;
+use App\Http\Requests\RangoFechasRequest;
 use App\Models\Turno;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -17,12 +17,9 @@ class ProfesionalAgendaController extends Controller
      * los turnos de una semana (por defecto la actual) — incluye los de un
      * combo mixto donde atiende la otra categoría (RF-P01).
      */
-    public function index(Request $request): Response
+    public function index(RangoFechasRequest $request): Response
     {
-        $validated = $request->validate([
-            'desde' => ['nullable', 'date_format:Y-m-d'],
-            'hasta' => ['nullable', 'date_format:Y-m-d'],
-        ]);
+        $validated = $request->validated();
 
         $desde = isset($validated['desde'])
             ? Carbon::createFromFormat('Y-m-d', $validated['desde'])->startOfDay()

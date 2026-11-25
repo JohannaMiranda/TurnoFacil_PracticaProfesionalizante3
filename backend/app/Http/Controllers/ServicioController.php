@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\CategoriaServicio;
+use App\Http\Requests\FiltroCatalogoRequest;
+use App\Http\Requests\GuardarServicioRequest;
 use App\Models\Combo;
 use App\Models\Servicio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,11 +21,9 @@ class ServicioController extends Controller
      * combo. Los adicionales no se listan: solo se suman a un servicio
      * principal al elegir el horario (RF-S03).
      */
-    public function index(Request $request): Response
+    public function index(FiltroCatalogoRequest $request): Response
     {
-        $validated = $request->validate([
-            'categoria' => ['nullable', Rule::enum(CategoriaServicio::class)],
-        ]);
+        $validated = $request->validated();
 
         return Inertia::render('Servicios/Catalogo', [
             'categoria' => $validated['categoria'] ?? null,
@@ -76,9 +74,9 @@ class ServicioController extends Controller
     /**
      * Da de alta un nuevo servicio en el catálogo (RF-04, RF-S01, RF-S02).
      */
-    public function store(Request $request): RedirectResponse
+    public function store(GuardarServicioRequest $request): RedirectResponse
     {
-        $validated = $request->validate($this->reglasValidacion());
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated) {
             $this->asegurarNombreUnicoEntreActivos($validated['nombre']);
@@ -110,11 +108,11 @@ class ServicioController extends Controller
      * Los turnos ya reservados conservan su propio precio_servicio y hora_fin,
      * calculados al momento de la reserva, por lo que no se ven afectados.
      */
-    public function update(Request $request, Servicio $servicio): RedirectResponse
+    public function update(GuardarServicioRequest $request, Servicio $servicio): RedirectResponse
     {
         abort_unless($servicio->activo, 404);
 
-        $validated = $request->validate($this->reglasValidacion($servicio));
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated, $servicio) {
             $this->asegurarNombreUnicoEntreActivos($validated['nombre'], $servicio);
@@ -135,31 +133,6 @@ class ServicioController extends Controller
         $servicio->update(['activo' => false]);
 
         return redirect()->route('admin.servicios.index')->with('exito', 'El servicio se dio de baja correctamente.');
-    }
-
-    /**
-     * Reglas de validación compartidas entre alta y edición (RF-04/RF-05,
-     * RF-S01/RF-S02). La duración es un rango (mínimo y máximo, p. ej. "45 a
-     * 60 minutos"): la agenda bloquea el máximo del rango (RF-S05).
-     *
-     * @return array<string, array<int, mixed>>
-     */
-    private function reglasValidacion(?Servicio $servicio = null): array
-    {
-        $nombreUnico = Rule::unique('servicios', 'nombre')->where('activo', true);
-
-        if ($servicio) {
-            $nombreUnico = $nombreUnico->ignore($servicio);
-        }
-
-        return [
-            'nombre' => ['required', 'string', 'max:255', $nombreUnico],
-            'categoria' => ['required', Rule::enum(CategoriaServicio::class)],
-            'duracion_min' => ['required', 'integer', 'min:1'],
-            'duracion_max' => ['required', 'integer', 'gte:duracion_min'],
-            'es_adicional' => ['boolean'],
-            'precio' => ['required', 'numeric', 'min:0'],
-        ];
     }
 
     /**

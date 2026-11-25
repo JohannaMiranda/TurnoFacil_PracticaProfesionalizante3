@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Enums\Rol;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RegistroRequest;
 use App\Models\Usuario;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -27,15 +27,9 @@ class RegisteredUserController extends Controller
     /**
      * Registra una nueva clienta, inicia su sesión y la redirige (RF-01).
      */
-    public function store(Request $request): RedirectResponse
+    public function store(RegistroRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'nombre' => ['required', 'string', 'max:255'],
-            'apellido' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:usuarios,email'],
-            'telefono' => ['nullable', 'string', 'max:30'],
-            'password' => ['required', 'string', 'min:8'],
-        ]);
+        $validated = $request->validated();
 
         try {
             $usuario = Usuario::create([
