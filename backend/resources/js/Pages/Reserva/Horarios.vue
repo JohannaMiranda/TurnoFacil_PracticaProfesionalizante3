@@ -1,5 +1,5 @@
 <script setup>
-import { router, useForm, usePage } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import AvisoSinTurnos from '../../Components/AvisoSinTurnos.vue';
@@ -10,6 +10,7 @@ import PasoReserva from '../../Components/PasoReserva.vue';
 import { useFechaEfectiva } from '../../Composables/useFechaEfectiva';
 import { formatearPrecio } from '../../Composables/formatearPrecio';
 import { fechaLarga } from '../../Composables/fechasDeReserva';
+import AvisosFlash from '../../Components/AvisosFlash.vue';
 
 const props = defineProps({
     servicio: Object,
@@ -21,8 +22,6 @@ const props = defineProps({
     recargoServicioAjeno: Number,
 });
 
-const page = usePage();
-const exito = computed(() => page.props.flash.exito);
 const horarioElegido = ref(null);
 // Hoy según el servidor (la fecha simulada si hay simulación), nunca new Date().
 const { hoy } = useFechaEfectiva();
@@ -107,7 +106,7 @@ const claseOpcion =
                 <p class="text-texto-suave">{{ duracionEstimada }} min estimados</p>
             </header>
 
-            <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+            <AvisosFlash />
 
             <PasoReserva :numero="1" titulo="Profesional y fecha">
                 <div class="flex flex-col">

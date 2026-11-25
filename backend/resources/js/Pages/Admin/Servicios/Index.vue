@@ -1,19 +1,16 @@
 <script setup>
-import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
 import EncabezadoPagina from '../../../Components/EncabezadoPagina.vue';
 import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../../Composables/useConfirmacion';
 import { formatearPrecio } from '../../../Composables/formatearPrecio';
+import AvisosFlash from '../../../Components/AvisosFlash.vue';
 
 const props = defineProps({
     servicios: Array,
 });
-
-const page = usePage();
-const exito = computed(() => page.props.flash.exito);
 
 const categorias = [
     { value: 'unas', label: 'Uñas' },
@@ -44,7 +41,7 @@ function darDeBaja(servicio) {
                 <Link href="/servicios/nuevo" class="rounded-control bg-primario px-4 py-2 text-sm font-medium text-primario-texto">Nuevo servicio</Link>
             </EncabezadoPagina>
 
-            <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+            <AvisosFlash />
 
             <p v-if="servicios.length === 0" class="py-8 text-center text-texto-suave">Todavía no hay servicios cargados.</p>
 

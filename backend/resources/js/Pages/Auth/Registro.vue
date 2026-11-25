@@ -1,21 +1,20 @@
 <script setup>
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
 import MarcoAcceso from '../../Components/MarcoAcceso.vue';
+import { useFormulario } from '../../Composables/useFormulario';
 
-const form = useForm({
+const { form, enviar } = useFormulario({
     nombre: '',
     apellido: '',
     email: '',
     telefono: '',
     password: '',
-});
+}, { reiniciarAlTerminar: ['password'] });
 
 function submit() {
-    form.post('/registro', {
-        onFinish: () => form.reset('password'),
-    });
+    enviar('post', '/registro');
 }
 </script>
 
