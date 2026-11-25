@@ -63,10 +63,7 @@ class Usuario extends Authenticatable
   necesite — no se crean todos los métodos si el recurso no los usa (por ejemplo,
   `DisponibilidadController` no tiene `edit`/`update` porque el flujo real es
   alta/baja de franjas, no edición).
-- La validación de request se hace **inline** con `$request->validate([...])` dentro del
-  controlador (no se usan Form Requests todavía). Cuando las reglas se repiten entre
-  métodos del mismo controlador (alta y edición de un servicio, por ejemplo), se extraen a
-  un método privado del propio controlador (`reglasValidacion()`), no a una clase aparte.
+- La validación de request se hace con **Form Requests** (`app/Http/Requests/`), no inline. Cuando una misma validación sirve para varios métodos o controladores se reutiliza la clase (`RangoFechasRequest`, `CancelarTurnoRequest`) y, para alta y edición de una entidad, una sola clase distingue el caso por el parámetro de la ruta (`GuardarServicioRequest`).
 - Las validaciones de negocio que requieren una consulta a la base de datos y no alcanzan
   con las reglas declarativas de Laravel (por ejemplo, unicidad de nombre solo entre
   servicios activos) se resuelven dentro de una transacción con bloqueo pesimista

@@ -1,5 +1,5 @@
 <script setup>
-import { router, useForm, usePage } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
@@ -8,6 +8,7 @@ import Boton from '../../Components/Boton.vue';
 import Input from '../../Components/Input.vue';
 import ModalConfirmacion from '../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../Composables/useConfirmacion';
+import AvisosFlash from '../../Components/AvisosFlash.vue';
 
 const props = defineProps({
     profesionales: Array,
@@ -28,9 +29,6 @@ const etiquetasCategoria = {
     unas: 'Uñas',
     pestanas_cejas: 'Pestañas y cejas',
 };
-
-const page = usePage();
-const exito = computed(() => page.props.flash.exito);
 
 // Id de la franja que se está editando (null = se está agregando una nueva).
 const editando = ref(null);
@@ -119,7 +117,7 @@ function eliminar(franja) {
                 subtitulo="Las profesionales no cargan sus propios horarios: te los piden por el chat y los configurás acá."
             />
 
-            <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+            <AvisosFlash />
 
             <p v-if="profesionales.length === 0" class="py-8 text-center text-texto-suave">
                 Todavía no hay profesionales activas. Cargalas primero en "Profesionales".

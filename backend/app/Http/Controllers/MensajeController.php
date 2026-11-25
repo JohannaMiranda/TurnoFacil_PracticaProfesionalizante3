@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GuardarMensajeRequest;
 use App\Models\Mensaje;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,11 +35,9 @@ class MensajeController extends Controller
      * ni combos directamente — la administradora los carga a mano después
      * de acordarlos por este chat.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(GuardarMensajeRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'texto' => ['required', 'string', 'max:2000'],
-        ]);
+        $validated = $request->validated();
 
         $request->user()->mensajes()->create($validated);
         $request->user()->update(['chat_visto_en' => now()]);

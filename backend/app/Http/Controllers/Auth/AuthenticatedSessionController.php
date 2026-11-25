@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,12 +30,9 @@ class AuthenticatedSessionController extends Controller
     /**
      * Autentica a la usuaria y la redirige (RF-02).
      */
-    public function store(Request $request): RedirectResponse
+    public function store(LoginRequest $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
-        ]);
+        $credentials = $request->validated();
 
         // Límite de intentos fallidos por email + IP, contra fuerza bruta.
         $clave = Str::transliterate(Str::lower($credentials['email']).'|'.$request->ip());

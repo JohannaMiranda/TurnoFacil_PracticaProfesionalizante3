@@ -7,6 +7,7 @@ use App\Models\Combo;
 use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\Usuario;
+use App\Repositories\TurnoRepositoryInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ReservaTurnoService
 {
+    public function __construct(private TurnoRepositoryInterface $turnos) {}
+
     /**
      * Reserva un turno pendiente para la clienta con los datos ya validados
      * por ReservarTurnoRequest.
@@ -64,7 +67,7 @@ class ReservaTurnoService
             // Bloqueo de la agenda de esa fecha, para cada profesional candidata:
             // serializa las reservas concurrentes de ese día, de modo que la
             // verificación y el alta se hagan de a una.
-            $candidatas->each(fn ($candidata) => Turno::bloquearAgenda($fecha, $candidata));
+            $candidatas->each(fn ($candidata) => $this->turnos->bloquearAgenda($fecha, $candidata));
 
             $profesionalAsignada = $candidatas->first(
                 fn ($candidata) => in_array(
@@ -87,7 +90,16 @@ class ReservaTurnoService
             $precioTotal = $servicio->precio + $adicionales->sum('precio') + ($recargo ?? 0);
             $inicio = $fecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
 
-            $turno = Turno::create([
+            // Última verificación, con la agenda ya bloqueada: ningún turno vigente puede pisar el bloque.
+            $fin = $inicio->copy()->addMinutes($duracionTotal);
+
+            if ($this->turnos->haySuperposicion($profesionalAsignada, $fecha, $inicio->format('H:i'), $fin->format('H:i'))) {
+                throw ValidationException::withMessages([
+                    'hora_inicio' => 'El horario seleccionado ya no está disponible.',
+                ]);
+            }
+
+            $turno = $this->turnos->crear([
                 'clienta_id' => $clienta->id,
                 'profesional_id' => $profesionalAsignada->id,
                 'servicio_id' => $servicio->id,
@@ -148,7 +160,7 @@ class ReservaTurnoService
         }
 
         DB::transaction(function () use ($clienta, $combo, $servicioReferencia, $fecha, $validated, $candidatas) {
-            $candidatas->each(fn ($candidata) => Turno::bloquearAgenda($fecha, $candidata));
+            $candidatas->each(fn ($candidata) => $this->turnos->bloquearAgenda($fecha, $candidata));
 
             $profesionalAsignada = $candidatas->first(
                 fn ($candidata) => in_array(
@@ -166,7 +178,7 @@ class ReservaTurnoService
 
             $inicio = $fecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
 
-            Turno::create([
+            $this->turnos->crear([
                 'clienta_id' => $clienta->id,
                 'profesional_id' => $profesionalAsignada->id,
                 'servicio_id' => $servicioReferencia->id,
@@ -209,7 +221,7 @@ class ReservaTurnoService
             $candidatasA->merge($candidatasB)
                 ->unique('id')
                 ->sortBy('id')
-                ->each(fn ($candidata) => Turno::bloquearAgenda($fecha, $candidata));
+                ->each(fn ($candidata) => $this->turnos->bloquearAgenda($fecha, $candidata));
 
             $par = null;
 
@@ -237,7 +249,7 @@ class ReservaTurnoService
             $servicioReferencia = $combo->servicios->first();
             $inicio = $fecha->copy()->setTimeFromTimeString($validated['hora_inicio']);
 
-            $turno = Turno::create([
+            $turno = $this->turnos->crear([
                 'clienta_id' => $clienta->id,
                 'profesional_id' => $profesionalReferencia->id,
                 'servicio_id' => $servicioReferencia->id,

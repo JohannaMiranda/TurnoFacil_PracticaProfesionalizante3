@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoTurno;
+use App\Http\Requests\RangoFechasRequest;
 use App\Models\Turno;
 use App\Models\Usuario;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -19,12 +19,9 @@ class ResumenController extends Controller
      * servicios más solicitados, ingreso estimado y desglose por profesional
      * (RF-17, RF-A02).
      */
-    public function index(Request $request): Response
+    public function index(RangoFechasRequest $request): Response
     {
-        $validated = $request->validate([
-            'desde' => ['nullable', 'date_format:Y-m-d'],
-            'hasta' => ['nullable', 'date_format:Y-m-d'],
-        ]);
+        $validated = $request->validated();
 
         $desde = isset($validated['desde'])
             ? Carbon::createFromFormat('Y-m-d', $validated['desde'])->startOfDay()

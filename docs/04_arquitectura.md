@@ -32,9 +32,9 @@ de necesitar su propio cliente HTTP, su propio manejo de tokens o su propio rout
 |---|---|---|
 | **Presentación** | Renderizar la interfaz, capturar interacción del usuario, mostrar estado según el rol autenticado. | Vue 3 (Composition API, `<script setup>`), Tailwind CSS 4 |
 | **Puente presentación ↔ servidor** | Resolver qué componente Vue renderizar para cada ruta, pasar props desde el backend, manejar la navegación entre páginas sin recarga completa. | Inertia.js (`@inertiajs/vue3` en el cliente, `inertiajs/inertia-laravel` en el servidor) |
-| **Aplicación / HTTP** | Enrutar peticiones, autenticar y autorizar por rol, validar entrada, orquestar el caso de uso y devolver la respuesta Inertia correspondiente. | Rutas de Laravel (`routes/web.php`), Controllers (con validación inline, `$request->validate()`), Middleware |
-| **Dominio** | Reglas de negocio del turnero: disponibilidad horaria, anticipación mínima para reprogramar/cancelar, estados de un turno, permisos diferenciados por rol. | Eloquent Models (con la lógica de negocio como métodos de dominio), Enums, Middleware de rol |
-| **Persistencia** | Almacenar y recuperar el estado del sistema (usuarias, servicios, turnos, disponibilidad). | Migrations + Eloquent ORM; **MySQL** como motor de base de datos de producción, SQLite como motor local de desarrollo y pruebas previas al despliegue |
+| **Aplicación / HTTP** | Enrutar peticiones, autenticar y autorizar por rol, validar entrada, orquestar el caso de uso y devolver la respuesta Inertia correspondiente. | Rutas de Laravel (`routes/web.php`), Controllers (reciben sus servicios por constructor), Form Requests (validación de la entrada), Policies (autorización por instancia, con `Gate::authorize`), Middleware de rol |
+| **Dominio** | Reglas de negocio del turnero: disponibilidad horaria, anticipación mínima para reprogramar/cancelar, estados de un turno, casos de uso de reserva y de gestión del catálogo. | Eloquent Models (con parte de la lógica de negocio como métodos de dominio, p. ej. los horarios libres en `Turno`), Services (`ReservaTurnoService`, `ServicioService`, `ComboService`, `ProfesionalService`, `MercadoPagoService`), Enums, Observer de turnos |
+| **Persistencia** | Almacenar y recuperar el estado del sistema (usuarias, servicios, turnos, disponibilidad). | Migrations + Eloquent ORM; un Repository solo para los turnos (`TurnoRepositoryInterface` / `EloquentTurnoRepository`); **MySQL** como motor de base de datos de producción, SQLite como motor local de desarrollo y pruebas previas al despliegue |
 
 Estas capas conviven en un mismo proceso Laravel: no hay una "capa de presentación"
 desplegada por separado, sino un directorio (`resources/js/`) compilado por Vite y
@@ -101,9 +101,14 @@ backend/
 ├── app/
 │   ├── Http/
 │   │   ├── Controllers/     # Orquestan cada caso de uso HTTP
-│   │   └── Middleware/      # HandleInertiaRequests, autenticación, autorización por rol
-│   ├── Models/               # Entidades de dominio (Eloquent): User, Servicio, Turno, Disponibilidad
-│   └── Providers/
+│   │   ├── Middleware/      # HandleInertiaRequests, autenticación, autorización por rol
+│   │   └── Requests/        # Form Requests: validación de la entrada
+│   ├── Models/               # Entidades de dominio (Eloquent): Usuario, Servicio, Combo, Turno, Disponibilidad, …
+│   ├── Observers/            # TurnoObserver: registra los cambios de estado de un turno
+│   ├── Policies/             # TurnoPolicy, ServicioPolicy, ComboPolicy, ProfesionalPolicy
+│   ├── Providers/            # AppServiceProvider: enlaza el repositorio y asocia ProfesionalPolicy a Usuario
+│   ├── Repositories/         # TurnoRepositoryInterface y EloquentTurnoRepository
+│   └── Services/             # Casos de uso: reserva, catálogo, combos, profesionales, Mercado Pago
 ├── bootstrap/
 │   └── app.php                # Registro de middleware, rutas y manejo de excepciones
 ├── config/                    # Configuración de la app (auth, database, session, …)
@@ -117,6 +122,8 @@ backend/
 │   │   ├── app.js             # Bootstrap de Inertia + Vue (createInertiaApp)
 │   │   ├── Pages/             # Un componente .vue por pantalla/ruta (resuelto por nombre desde el backend)
 │   │   ├── Components/        # Componentes Vue reutilizables entre páginas
+│   │   ├── Composables/       # Lógica reutilizable: fechas, precios, confirmaciones, formularios
+│   │   ├── Stores/            # Stores de Pinia: fechaEfectiva y avisos
 │   │   └── Layouts/           # Layouts compartidos (p. ej. shell con navegación por rol)
 │   └── views/
 │       └── app.blade.php      # Única vista Blade raíz: monta el `<div id="app">` de Inertia
@@ -134,7 +141,11 @@ backend/
 
 | Carpeta | Qué contiene | Qué NO debe contener |
 |---|---|---|
-| `app/Http/Controllers/` | Un método por caso de uso; recibe la petición, valida la entrada, delega en el modelo, llama a `Inertia::render`. | Reglas de negocio complejas (van al modelo), HTML. |
+| `app/Http/Controllers/` | Un método por caso de uso; recibe la petición (ya validada por un Form Request), autoriza, delega en un servicio o en el modelo y llama a `Inertia::render`. | Reglas de negocio complejas (van a un servicio o al modelo), HTML. |
+| `app/Http/Requests/` | Reglas de validación de la entrada. | Lógica de negocio. |
+| `app/Services/` | Casos de uso con varias escrituras o reglas de negocio (reserva de un turno, alta y edición de servicios, combos y profesionales). Se reciben por constructor. | Acceso a la `Request` o a la respuesta HTTP. |
+| `app/Repositories/` | Acceso a datos de los turnos detrás de una interfaz. | Reglas de negocio. |
+| `app/Policies/` | Autorización por instancia (quién puede gestionar qué recurso). | Validación de datos. |
 | `app/Http/Middleware/` | Autenticación, resolución de rol, wiring de Inertia. | Lógica específica de una sola pantalla. |
 | `app/Models/` | Reglas de negocio del dominio (p. ej. si un turno puede reprogramarse dada la anticipación mínima), relaciones Eloquent. | Lógica de presentación, formato de fecha para mostrar en pantalla. |
 | `database/migrations/` | Definición versionada del esquema. | Datos de prueba (eso es `factories/`/`seeders/`). |
@@ -148,7 +159,7 @@ La arquitectura de roles (ver [`roles-y-permisos.md`](./roles-y-permisos.md)) se
 apoya en las mismas capas descriptas arriba:
 
 - **Backend (fuente de verdad):** cada ruta/controlador que requiere un rol
-  específico lo valida con middleware de rol (`administradora`, `profesional`, `personal`, `gestiona_combos`) y, para recursos propios (por ejemplo un turno), con chequeos de propiedad explícitos dentro del controlador (`abort_unless(...)`, `403`). Una petición de una
+  específico lo valida con middleware de rol (`administradora`, `profesional`, `personal`, `gestiona_combos`) y, para recursos propios (por ejemplo un turno), con una Policy (`Gate::authorize`, p. ej. `TurnoPolicy`) o, donde no hay policy, con chequeos explícitos dentro del controlador (`abort_unless(...)`, `403`). Una petición de una
   Clienta a un recurso de otra Clienta, o a una acción reservada para la
   Administradora, se rechaza en el servidor (`403`) **antes** de que Inertia
   resuelva ningún componente Vue.
@@ -188,32 +199,59 @@ deben seguir los próximos cableados de backend y frontend.
 Este documento describe la arquitectura tal como está **implementada**. Para evitar
 confusiones con el diseño inicial, se aclaran las diferencias:
 
-- **Reserva y reprogramación de turnos (flujo de la clienta)**: usan clases dedicadas.
-  - `App\Http\Requests\ReservarTurnoRequest` y `ReprogramarTurnoRequest` (Form Requests)
-    validan la entrada; el segundo también autoriza.
-  - `App\Policies\TurnoPolicy` (`gestionar`) define que una clienta solo opera sobre sus
-    turnos; el controlador la aplica con `Gate::authorize`.
-  - `App\Services\ReservaTurnoService` concentra el caso de uso "reservar un turno"
-    (asignación de profesional, bloqueo de agenda y alta). `TurnoController` lo recibe
-    por **inyección de dependencias** en el constructor.
-- **Observer**: `App\Observers\TurnoObserver` (registrado con `#[ObservedBy]` en el modelo `Turno`) deja en el log cada cambio de estado de un turno, sin importar desde qué controlador se origine.
-- **Resto de los controladores**: la validación sigue siendo inline
-  (`$request->validate([...])`) y la autorización por instancia, con chequeos explícitos
-  (`abort_unless(...)`). La autorización por rol se hace con middleware.
-- **No hay repositorios**: el acceso a datos es Eloquent (el ORM) y la lógica de negocio
-  restante vive en los modelos como métodos de dominio.
-- **Store de estado en el frontend (Pinia)**: `resources/js/Stores/fechaEfectiva.js`
-  modela la fecha y hora efectivas del negocio (la simulada o la real) como un objeto
-  de dominio con estado (`hoy`, `ahora`, `simulacion`) y comportamiento
-  (`sincronizar`, `avanzarReloj`). El composable `useFechaEfectiva` lo mantiene
-  sincronizado con lo que envía el servidor y expone la misma interfaz a las pantallas.
-  Es el único store: el resto del estado llega como props de Inertia y el estado local
-  se maneja en cada componente. La lógica compartida está en
-  `resources/js/Composables/` y `resources/js/Components/`. El store, el composable
-  y los componentes base tienen pruebas automatizadas con Vitest (ver
-  [`pruebas.md`](./pruebas.md), sección 4.4); las páginas no.
+- **Validación (Form Requests).** Ningún controlador valida inline: toda la entrada se
+  valida con clases de `App\Http\Requests`. Algunas son específicas (`ReservarTurnoRequest`,
+  `ReprogramarTurnoRequest`, `LoginRequest`, `RegistroRequest`, `GuardarServicioRequest`,
+  `GuardarComboRequest`, `GuardarProfesionalRequest`, `GuardarDisponibilidadRequest`,
+  `SimularFechaRequest`) y otras se reutilizan entre controladores (`CancelarTurnoRequest`,
+  `FechaReprogramacionRequest`, `ReprogramarTurnoPersonalRequest`, `RangoFechasRequest`,
+  `FechaDisponibleRequest`, `GuardarMensajeRequest`). Las que sirven para alta y edición
+  (`GuardarServicioRequest`, `GuardarComboRequest`, `GuardarProfesionalRequest`) distinguen el caso por
+  el parámetro de la ruta. Solo `ReprogramarTurnoRequest` también autoriza (con `TurnoPolicy`); en
+  el resto, `authorize()` devuelve `true` porque el acceso por rol lo resuelve el middleware.
+- **Policies.** `TurnoPolicy` (`gestionar`: la clienta solo opera sobre sus turnos) se aplica con
+  `Gate::authorize` en `TurnoController` y `PagoController`. `ServicioPolicy` (solo la
+  administradora), `ComboPolicy` (administradora y profesionales) y `ProfesionalPolicy` (solo la
+  administradora; se asocia al modelo `Usuario` en `AppServiceProvider`) se aplican con
+  `Gate::authorize` en `ServicioController`, `ComboController` y `ProfesionalController`. El middleware
+  de rol se mantiene en las rutas: las policies agregan la autorización dentro del controlador. Siguen
+  como chequeos explícitos, sin policy: que un turno pertenezca a la profesional
+  (`abort_unless($turno->perteneceA(...), 403)` en `ProfesionalTurnoController`), las reglas de
+  quién puede escribirle a quién en `ConversacionController`, y los `abort_unless(..., 404)` que
+  verifican el estado del recurso (servicio o combo dado de baja, usuaria que no es profesional).
+- **Servicios con inyección de dependencias.** `ReservaTurnoService` (reserva de turnos),
+  `ServicioService`, `ComboService` y `ProfesionalService` (consultas y escrituras del catálogo, los
+  combos y las profesionales) y `MercadoPagoService` (pago) se reciben por constructor en
+  `TurnoController`, `PagoController`, `ServicioController`, `ComboController` y
+  `ProfesionalController`. Los demás controladores (agendas, resumen, clientas, disponibilidad,
+  horarios disponibles, chats, autenticación, fecha simulada, perfil) consultan Eloquent
+  directamente y no tienen servicio propio.
+- **Repository (solo turnos).** `TurnoRepositoryInterface` y `EloquentTurnoRepository` (crear, buscar,
+  superposición de horarios, cambiar estado, listar por profesional y por clienta, bloquear la
+  agenda) están enlazados en `AppServiceProvider::register()`. Lo reciben por constructor
+  `ReservaTurnoService`, `TurnoController`, `AdminTurnoController`, `ProfesionalTurnoController` y
+  `ProfesionalAgendaController`. El resto de los modelos (servicios, combos, usuarias, mensajes,
+  disponibilidad) no tiene repositorio. Además, los cálculos de horarios libres siguen siendo
+  métodos estáticos del modelo `Turno`, que consultan Eloquent directamente (no pasan por el repositorio).
+- **Observer**: `App\Observers\TurnoObserver` (registrado con `#[ObservedBy]` en el modelo `Turno`) deja
+  en el log cada cambio de estado de un turno, sin importar desde qué controlador se origine. Es el
+  único observer.
+- **Frontend.**
+  - Hay **dos stores de Pinia**: `Stores/fechaEfectiva.js` (la fecha y hora efectivas del negocio, la
+    simulada o la real; lo usan las pantallas a través del composable `useFechaEfectiva`) y
+    `Stores/avisos.js` (el aviso de éxito o de error que deja el servidor al redirigir; lo muestra el
+    componente `AvisosFlash`, presente en nueve pantallas). El resto del estado llega como props de Inertia
+    y el estado local se maneja en cada componente.
+  - Los composables de `Composables/` son `formatearPrecio`, `fechasDeReserva`, `formatoFechas`,
+    `useConfirmacion`, `useFechaEfectiva` y `useFormulario` (envoltorio de `useForm` que reinicia campos;
+    lo usan Login, Registro y los dos chats). Los demás formularios usan `useForm` de Inertia directamente.
+  - Tienen pruebas con Vitest los stores, los composables, varios componentes y cinco de las 29
+    páginas (mis turnos, combos, servicios de la administradora, perfil de la profesional y la
+    elección de horario de la reserva); ver [`pruebas.md`](./pruebas.md), sección 4.4.
 
-Extender este esquema al resto de los controladores es una mejora futura (ver el
+Lo que **todavía no** existe: policies para los chequeos explícitos mencionados arriba, servicios
+para los controladores que no los tienen, repositorios para modelos distintos de `Turno`, y pruebas
+de las 24 páginas restantes (ver el
 [informe final](./informe-final.md)).
 
 ## Referencias

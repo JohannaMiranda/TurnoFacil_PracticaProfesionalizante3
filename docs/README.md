@@ -33,7 +33,7 @@ que la documentación no se hace en la Wiki de GitHub sino como Markdown en `doc
 | [`problemas-tecnicos.md`](./problemas-tecnicos.md) | Registro de incidentes técnicos relevantes durante el desarrollo, con su evidencia. |
 | [`decisiones.md`](./decisiones.md) | Registro de decisiones técnicas relevantes, con el proceso de prueba y arreglos que las respalda. |
 | [`metodologia.md`](./metodologia.md) | Comparación de modelos de proceso (cascada, Scrum, Kanban y XP) aplicada al proyecto, con evidencia del repositorio y autocrítica. |
-| [`pruebas.md`](./pruebas.md) | Plan de pruebas, casos por módulo (caja negra), cobertura de la suite (316 tests, 1640 assertions), ejecución y registro de defectos. |
+| [`pruebas.md`](./pruebas.md) | Plan de pruebas, casos por módulo (caja negra), cobertura de la suite (383 tests, 1996 assertions), ejecución y registro de defectos. |
 
 ## Estado del proyecto
 

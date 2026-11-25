@@ -3,12 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoTurno;
+use App\Http\Requests\FiltroAgendaRequest;
 use App\Models\Turno;
 use App\Models\Usuario;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,13 +22,9 @@ class AgendaController extends Controller
      * otra categoría (`Turno::deProfesional()`, RF-C06); sin filtro, muestra
      * las de todas.
      */
-    public function index(Request $request): Response
+    public function index(FiltroAgendaRequest $request): Response
     {
-        $validated = $request->validate([
-            'desde' => ['nullable', 'date_format:Y-m-d'],
-            'hasta' => ['nullable', 'date_format:Y-m-d'],
-            'profesional_id' => ['nullable', Rule::exists('usuarios', 'id')],
-        ]);
+        $validated = $request->validated();
 
         $desde = isset($validated['desde'])
             ? Carbon::createFromFormat('Y-m-d', $validated['desde'])->startOfDay()

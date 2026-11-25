@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SimularFechaRequest;
 use App\Support\FechaSimulada;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -13,14 +14,11 @@ class FechaSimuladaController extends Controller
      * "Ir a ese día": guarda en la sesión la diferencia entre la fecha y
      * hora elegidas (zona horaria del negocio) y las reales.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(SimularFechaRequest $request): RedirectResponse
     {
         abort_unless(FechaSimulada::habilitada(), 404);
 
-        $validated = $request->validate([
-            'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:2020-01-01', 'before_or_equal:2100-12-31'],
-            'hora' => ['required', 'date_format:H:i'],
-        ]);
+        $validated = $request->validated();
 
         $elegida = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$validated['fecha']} {$validated['hora']}", FechaSimulada::ZONA)
             ->startOfMinute();

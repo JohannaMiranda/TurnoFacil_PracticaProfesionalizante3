@@ -276,7 +276,7 @@ par.
 ## 3. Cobertura de la suite
 
 > Esta sección cuenta los **tests por módulo**. El porcentaje de **líneas cubiertas** del
-> backend (92,0 %) y del frontend (6,8 %) está en las secciones 4.5 y 4.4.
+> backend (92,3 %) y del frontend (33,4 %) está en las secciones 4.5 y 4.4.
 
 | Módulo | Archivo | Casos |
 |---|---|---|
@@ -309,7 +309,7 @@ par.
 | **Total** | 27 archivos | **194 casos** |
 
 Además se mantiene, sin modificar, el `ExampleTest` por defecto de Laravel en
-`tests/Feature/` (smoke test de arranque de la aplicación), lo que daba **195 tests** al 07/11/2026. Los archivos agregados después, durante la estabilización del Sprint 6, se listan en la sección 3.1; la suite completa suma hoy **316 tests** (sección 4.2).
+`tests/Feature/` (smoke test de arranque de la aplicación), lo que daba **195 tests** al 07/11/2026. Los archivos agregados después, durante la estabilización del Sprint 6, se listan en la sección 3.1; la suite completa sumaba **316 tests** al 14/11/2026 (sección 4.2); al 25/11/2026 son **383**.
 
 Cada caso cubre, como mínimo, el camino feliz, un rechazo por rol incorrecto y un rechazo por
 falta de autenticación — de forma que la autorización por rol (punto central del diseño,
@@ -384,6 +384,8 @@ Sprint 6 (PR #194).
 
 **Actualización del 19/11/2026:** tras la devolución de la demo (PR #261 a #281) la suite local pasa a **363 tests de PHP y 72 de Vitest**, todos en verde; se agregaron 19 tests del chat individual clienta–profesional.
 
+**Actualización del 25/11/2026:** tras los cambios de arquitectura (Form Requests, Repository de turnos, servicios, Policies, composables y store de avisos) la suite pasa a **383 tests de PHP (1996 assertions) y 115 de Vitest**, todos en verde, también en la CI.
+
 ### 4.3. Integración continua
 
 Configurado en el Sprint 6 mediante GitHub Actions
@@ -395,52 +397,69 @@ memoria, igual que en local). El PR queda bloqueado para mergear si alguna de la
 
 ### 4.4. Pruebas del frontend (Vitest)
 
-Suite de **33 tests** en `backend/tests/js/`, con Vitest, `@vue/test-utils` y jsdom. Se ejecuta con
-`npm test` (o `npm run test:coverage` para medir la cobertura con V8).
+Suite de **115 tests** en 23 archivos de `backend/tests/js/`, con Vitest, `@vue/test-utils` y jsdom. Se
+ejecuta con `npm test` (o `npm run test:coverage` para medir la cobertura con V8).
 
 | Archivo | Qué verifica |
 |---|---|
-| `Stores/fechaEfectiva.test.js` | El store de Pinia: arranque sin datos, sincronización con el servidor, reloj que avanza, simulación activa y reinicio al resincronizar. |
+| `Stores/fechaEfectiva.test.js` | El store de Pinia de la fecha: arranque sin datos, sincronización con el servidor, reloj que avanza, simulación activa y reinicio al resincronizar. |
+| `Stores/avisos.test.js` | El store de avisos: toma el flash del servidor, cada sincronización reemplaza la anterior y descartar oculta solo el aviso indicado. |
 | `Composables/partesDeFecha.test.js` | Conversión a la zona horaria argentina, incluidos los límites del día (01:30 UTC es el día anterior en Argentina) y la medianoche. Cubre la clase de defecto de zona horaria hallada en el Sprint 6. |
 | `Composables/useFechaEfectiva.test.js` | El composable expone el estado del store, se actualiza con las props de la página, y el reloj avanza cada segundo y se detiene al desmontar. |
+| `Composables/formatoFechas.test.js`, `useFormulario.test.js` | Etiqueta de fecha, conversión a `aaaa-mm-dd` sin desfase de zona horaria y suma de días; envío del formulario con reinicio de campos al éxito o al terminar. |
 | `Components/Boton.test.js`, `Input.test.js`, `Tarjeta.test.js` | Componentes base: props, variantes, eventos (`update:modelValue`, número vs. texto), accesibilidad (`aria-invalid`, `aria-describedby`) y reparto de atributos. |
+| `Components/AvisosFlash.test.js` y los demás de `Components/` | Aviso de éxito y de error (con `role` y cierre), modal de confirmación, aviso sin turnos, ubicación, dirección a domicilio y botón de WhatsApp. |
+| `Pages/Turnos/Historial.test.js` | Mis turnos: lista vacía, formato del precio, pagar, reprogramar y cancelar con confirmación previa. |
+| `Pages/Combos/Index.test.js` | Combos: separación en activos y bajas, baja con confirmación, habilitar y el motivo cuando no se puede habilitar. |
+| `Pages/Admin/Servicios/Index.test.js` | Servicios: agrupación por categoría, marca de adicional, estados vacíos y baja con confirmación. |
+| `Pages/Profesional/Perfil.test.js` | Perfil de la profesional: datos de contacto, rubros, servicios y celular sin cargar. |
+| `Pages/Reserva/Horarios.test.js` | Reserva de un servicio: horarios, elección y envío, precio y duración con adicionales y recargo, domicilio, aviso sin turnos y cambio de profesional. |
 
-**Cobertura medida del frontend** (corrida local del 18/11/2026, `npm run test:coverage`):
+Las pruebas de páginas reemplazan `@inertiajs/vue3` y el layout por dobles
+(`tests/js/ayudas/inertiaFalso.js`); no hay servidor ni navegador.
+
+**Cobertura medida del frontend** (corrida de la CI y local del 25/11/2026, `npm run test:coverage`):
 
 | Parte | Líneas cubiertas |
 |---|---|
-| Store (`Stores/`) | 100 % |
-| Composable (`Composables/`) | 100 % |
-| `Boton.vue`, `Input.vue`, `Tarjeta.vue` | 100 % |
-| `Components/` completo | 24 % (faltan `BarraFechaSimulada.vue` y `ServicioForm.vue`) |
-| **Todo `resources/js`** | **6,8 %** (43 de 635 líneas) |
+| Stores (`Stores/`) | 100 % |
+| Composables (`Composables/`) | 100 % |
+| `Components/` completo | 48 % |
+| `Pages/Turnos`, `Pages/Combos`, `Pages/Reserva` (las páginas probadas) | 95 %, 69 % y 57 % |
+| `Layouts/` y `app.js` | 0 % |
+| **Todo `resources/js`** | **33,4 %** (309 de 924 líneas) |
 
-El total es bajo porque las **26 páginas (`Pages/`), el layout y `app.js` no tienen pruebas**. Se
-reporta el total completo y no solo las partes probadas para no inflar la cifra.
+Antes de esta ampliación (18/11/2026) el total era de **6,8 %** (43 de 635 líneas); el 25/11/2026,
+antes de agregar las pruebas de páginas, era de **13,9 %**. El total sigue siendo bajo porque **24 de las 29
+páginas** (`Pages/`), el layout y `app.js` no tienen pruebas. Se reporta el total completo y no solo las
+partes probadas para no inflar la cifra.
 
 ### 4.5. Cobertura de código del backend (PHP)
 
 Desde el 18/11/2026 la CI ejecuta `php artisan test --coverage` con el driver **PCOV**, que mide
 las **líneas ejecutadas** (no solo la cantidad de tests por módulo, como la sección 3). La medición
-corresponde al código de `app/` (configurado en `phpunit.xml`) con la suite completa de **316
-tests y 1640 assertions**.
+corresponde al código de `app/` (configurado en `phpunit.xml`) con la suite completa de **383
+tests y 1996 assertions** (corrida de la CI del 25/11/2026).
 
-**Cobertura total del backend: 92,0 %.**
+**Cobertura total del backend: 92,3 %.**
 
 | Parte | Cobertura |
 |---|---|
-| Enums, Policy, Observer, Form Requests, middlewares, `FechaSimulada` | 100 % |
-| `TurnoController`, `AdminTurnoController`, `AgendaController`, `ResumenController` y otros 10 controladores | 100 % |
-| `ReservaTurnoService` | 94,4 % |
-| Modelos (`Turno` 95,6 %, `Usuario` 92,3 %, `Combo` 89,5 %, `Servicio` 81,8 %) | entre 75 % y 100 % |
-| `ProfesionalController` | 75,6 % |
-| `RegisteredUserController` | 78,3 % |
-| **`ComboController`** | **49,3 %** (el punto más débil: faltan los caminos de alta, edición y baja de combos) |
+| Enums, Policies (las cuatro), Observer, Form Requests (los 18), Repository de turnos, middlewares, `FechaSimulada` | 100 % |
+| `ServicioService` | 100 % |
+| `ReservaTurnoService` | 92,6 % |
+| `MercadoPagoService`, `ProfesionalService`, `ComboService` | 88,2 %, 80,4 % y 74,5 % |
+| `TurnoController`, `AdminTurnoController`, `AgendaController`, `ResumenController` y otros 9 controladores | 100 % |
+| Modelos (`Turno` 95,7 %, `Usuario` 92,3 %, `Combo` 89,5 %, `Servicio` 81,8 %, `MensajeDirecto` 50,0 %) | entre 50 % y 100 % |
+| `ServicioController`, `RegisteredUserController`, `ProfesionalController` | 82,1 %, 70,6 % y 65,0 % |
+| **`ComboController`** | **41,3 %** (el punto más débil: faltan los caminos de listado, alta, edición y habilitar combos) |
 
-Para volver a medirla: `php artisan test --coverage` en un entorno con PCOV o Xdebug. La
-medición local no está disponible en la máquina de desarrollo (sin driver), por eso la cifra
-proviene de la ejecución de la CI. La CI **no impone un porcentaje mínimo**: informa el valor en
-cada corrida.
+**Dónde leerla:** en GitHub, pestaña *Actions* → el run de *Tests* del commit → job *Suite de PHPUnit* →
+paso *Ejecutar la suite de tests (con cobertura de código)*; la línea final dice `Total: 92.3 %` y cada
+clase muestra su porcentaje. Para volver a medirla en local: `php artisan test --coverage` en un entorno con
+PCOV o Xdebug. La medición local no está disponible en la máquina de desarrollo (sin driver), por eso la
+cifra proviene de la ejecución de la CI. La CI **no impone un porcentaje mínimo**: informa el valor en cada
+corrida.
 
 ## 5. Registro de defectos
 

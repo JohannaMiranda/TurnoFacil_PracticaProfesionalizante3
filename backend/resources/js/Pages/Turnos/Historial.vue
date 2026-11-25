@@ -1,6 +1,5 @@
 <script setup>
-import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
 import Boton from '../../Components/Boton.vue';
@@ -9,14 +8,11 @@ import { fechaLarga } from '../../Composables/fechasDeReserva';
 import ModalConfirmacion from '../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../Composables/useConfirmacion';
 import { formatearPrecio } from '../../Composables/formatearPrecio';
+import AvisosFlash from '../../Components/AvisosFlash.vue';
 
 defineProps({
     turnos: Array,
 });
-
-const page = usePage();
-const exito = computed(() => page.props.flash.exito);
-const error = computed(() => page.props.flash.error);
 
 const { estado: confirmacion, pedir, aceptar, cerrar } = useConfirmacion();
 
@@ -38,9 +34,7 @@ function cancelar(turno) {
                 <p class="text-texto-suave">Tus reservas, de la más reciente a la más antigua.</p>
             </header>
 
-            <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
-
-            <p v-if="error" class="rounded-control bg-peligro px-4 py-2 text-peligro-texto">{{ error }}</p>
+            <AvisosFlash />
 
             <div v-if="turnos.length === 0" class="flex flex-col items-center gap-3 py-10 text-center">
                 <p class="text-texto-suave">Todavía no hay turnos registrados.</p>

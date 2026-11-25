@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Rol;
+use App\Http\Requests\GuardarMensajeRequest;
 use App\Models\MensajeDirecto;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Builder;
@@ -119,15 +120,13 @@ class ConversacionController extends Controller
      * Envía un mensaje. Una clienta no puede escribirle a una profesional dada
      * de baja; una profesional solo responde a clientas que ya le escribieron.
      */
-    public function store(Request $request, Usuario $usuario): RedirectResponse
+    public function store(GuardarMensajeRequest $request, Usuario $usuario): RedirectResponse
     {
         [$clientaId, $profesionalId] = $this->participantes($request->user(), $usuario);
 
         abort_unless($request->user()->rol === Rol::Profesional || $usuario->activo, 403);
 
-        $validated = $request->validate([
-            'texto' => ['required', 'string', 'max:2000'],
-        ]);
+        $validated = $request->validated();
 
         MensajeDirecto::create([
             'clienta_id' => $clientaId,

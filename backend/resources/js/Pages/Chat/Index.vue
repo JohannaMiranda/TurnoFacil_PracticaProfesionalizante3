@@ -1,22 +1,20 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../Components/Tarjeta.vue';
 import Boton from '../../Components/Boton.vue';
 import EncabezadoPagina from '../../Components/EncabezadoPagina.vue';
+import { useFormulario } from '../../Composables/useFormulario';
 
 defineProps({
     mensajes: Array,
 });
 
-const form = useForm({
+const { form, enviar: enviarFormulario } = useFormulario({
     texto: '',
-});
+}, { reiniciarAlExito: ['texto'] });
 
 function enviar() {
-    form.post('/chat', {
-        onSuccess: () => form.reset('texto'),
-    });
+    enviarFormulario('post', '/chat');
 }
 </script>
 

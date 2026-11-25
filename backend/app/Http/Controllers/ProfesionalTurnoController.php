@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoTurno;
+use App\Http\Requests\CancelarTurnoRequest;
+use App\Http\Requests\FechaReprogramacionRequest;
+use App\Http\Requests\ReprogramarTurnoPersonalRequest;
 use App\Models\Turno;
+use App\Repositories\TurnoRepositoryInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -14,6 +18,8 @@ use Inertia\Response;
 
 class ProfesionalTurnoController extends Controller
 {
+    public function __construct(private TurnoRepositoryInterface $turnos) {}
+
     /**
      * Confirma un turno propio pendiente (RF-P02). Mismo criterio que
      * AdminTurnoController@confirmar, pero solo sobre turnos propios.
@@ -31,7 +37,7 @@ class ProfesionalTurnoController extends Controller
                 ]);
             }
 
-            $turno->update(['estado' => EstadoTurno::Confirmado]);
+            $this->turnos->cambiarEstado($turno, EstadoTurno::Confirmado);
         });
 
         return back()->with('exito', 'Turno confirmado.');
@@ -53,7 +59,7 @@ class ProfesionalTurnoController extends Controller
                 ]);
             }
 
-            $turno->update(['estado' => EstadoTurno::Atendido]);
+            $this->turnos->cambiarEstado($turno, EstadoTurno::Atendido);
         });
 
         return back()->with('exito', 'Turno marcado como atendido.');
@@ -63,13 +69,11 @@ class ProfesionalTurnoController extends Controller
      * Cancela un turno propio activo, con motivo opcional (RF-P02). Igual
      * que la administradora (RF-13), no exige anticipación mínima.
      */
-    public function cancelar(Request $request, Turno $turno): RedirectResponse
+    public function cancelar(CancelarTurnoRequest $request, Turno $turno): RedirectResponse
     {
         abort_unless($turno->perteneceA($request->user()), 403);
 
-        $validated = $request->validate([
-            'motivo_cancelacion' => ['nullable', 'string', 'max:255'],
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($turno, $validated) {
             $turno->bloquearFila();
@@ -92,13 +96,11 @@ class ProfesionalTurnoController extends Controller
     /**
      * Formulario para elegir el nuevo horario al reprogramar un turno propio (RF-P02).
      */
-    public function formularioReprogramar(Request $request, Turno $turno): Response
+    public function formularioReprogramar(FechaReprogramacionRequest $request, Turno $turno): Response
     {
         abort_unless($turno->perteneceA($request->user()), 403);
 
-        $validated = $request->validate([
-            'fecha' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
-        ]);
+        $validated = $request->validated();
 
         $servicio = $turno->servicio;
         $fecha = Turno::fechaFormularioReprogramar($turno, $validated['fecha'] ?? null);
@@ -120,14 +122,11 @@ class ProfesionalTurnoController extends Controller
     /**
      * Reprograma un turno propio activo a un nuevo horario libre (RF-P02).
      */
-    public function reprogramar(Request $request, Turno $turno): RedirectResponse
+    public function reprogramar(ReprogramarTurnoPersonalRequest $request, Turno $turno): RedirectResponse
     {
         abort_unless($turno->perteneceA($request->user()), 403);
 
-        $validated = $request->validate([
-            'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'hora_inicio' => ['required', 'date_format:H:i'],
-        ]);
+        $validated = $request->validated();
 
         $nuevaFecha = Carbon::createFromFormat('Y-m-d', $validated['fecha'])->startOfDay();
 

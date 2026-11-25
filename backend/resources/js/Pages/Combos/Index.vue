@@ -7,13 +7,13 @@ import EncabezadoPagina from '../../Components/EncabezadoPagina.vue';
 import ModalConfirmacion from '../../Components/ModalConfirmacion.vue';
 import { useConfirmacion } from '../../Composables/useConfirmacion';
 import { formatearPrecio } from '../../Composables/formatearPrecio';
+import AvisosFlash from '../../Components/AvisosFlash.vue';
 
 const props = defineProps({
     combos: Array,
 });
 
 const page = usePage();
-const exito = computed(() => page.props.flash.exito);
 const errorHabilitar = computed(() => page.props.errors?.habilitar);
 
 const activos = computed(() => props.combos.filter((combo) => combo.activo));
@@ -43,7 +43,7 @@ function habilitar(combo) {
                 <Link href="/combos/nuevo" class="rounded-control bg-primario px-4 py-2 text-sm font-medium text-primario-texto">Nuevo combo</Link>
             </EncabezadoPagina>
 
-            <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+            <AvisosFlash />
             <p v-if="errorHabilitar" role="alert" class="rounded-control bg-peligro px-4 py-2 text-peligro-texto">
                 {{ errorHabilitar }}
             </p>

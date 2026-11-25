@@ -1,9 +1,10 @@
 <script setup>
-import { Link, useForm, usePoll } from '@inertiajs/vue3';
+import { usePoll } from '@inertiajs/vue3';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Boton from '../../Components/Boton.vue';
 import EncabezadoPagina from '../../Components/EncabezadoPagina.vue';
+import { useFormulario } from '../../Composables/useFormulario';
 
 const props = defineProps({
     interlocutora: Object,
@@ -11,9 +12,9 @@ const props = defineProps({
     puedeEscribir: Boolean,
 });
 
-const form = useForm({
+const { form, enviar: enviarFormulario } = useFormulario({
     texto: '',
-});
+}, { reiniciarAlExito: ['texto'] });
 
 // Se actualiza solo cada 5 segundos mientras la pestaña está visible.
 usePoll(5000, { only: ['mensajes'] });
@@ -36,10 +37,7 @@ function enviar() {
         return;
     }
 
-    form.post(`/mensajes/${props.interlocutora.id}`, {
-        preserveScroll: true,
-        onSuccess: () => form.reset('texto'),
-    });
+    enviarFormulario('post', `/mensajes/${props.interlocutora.id}`, { preserveScroll: true });
 }
 </script>
 

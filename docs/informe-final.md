@@ -61,7 +61,7 @@ transmisiones está en [`bitacora-transmisiones.md`](./bitacora-transmisiones.md
 | Capa | Elección |
 |---|---|
 | Backend | PHP 8.3+ y Laravel 13 |
-| Frontend | Vue 3 integrado con Inertia.js (monolito), con un store de Pinia para el estado de la fecha |
+| Frontend | Vue 3 integrado con Inertia.js (monolito), con dos stores de Pinia (fecha efectiva y avisos) |
 | Base de datos | SQLite en desarrollo y pruebas; MySQL en producción |
 | Pruebas y CI | PHPUnit (backend), Vitest (frontend) y GitHub Actions con cobertura de código |
 | Despliegue | Docker (`Dockerfile` y `docker-compose.yml`) con nginx y PHP 8.4 |
@@ -72,15 +72,7 @@ cuatrimestre. El detalle y su justificación están en
 [`04_arquitectura.md`](./04_arquitectura.md), [`stack.md`](./stack.md),
 [`03_modelo_de_datos.md`](./03_modelo_de_datos.md) y [`diseno-api.md`](./diseno-api.md).
 
-**Patrones de diseño aplicados.** En el flujo de reserva de turnos se separaron
-responsabilidades con clases dedicadas: un **servicio** (`ReservaTurnoService`) que
-concentra el caso de uso y se recibe por **inyección de dependencias**; **Form Requests**
-para validar la entrada; una **Policy** (`TurnoPolicy`) para la autorización por
-instancia; y un **Observer** (`TurnoObserver`) que registra cada cambio de estado de un
-turno. En el frontend, un **store de Pinia** modela la fecha efectiva del negocio como un
-objeto con estado y comportamiento. El resto de los controladores conserva la validación
-inline y el acceso a datos mediante Eloquent, sin capa de repositorios: la documentación
-de arquitectura describe lo implementado, no el diseño inicial.
+**Patrones de diseño aplicados.** Se separaron responsabilidades con clases dedicadas: **Form Requests** para validar la entrada en todos los controladores; **servicios** (`ReservaTurnoService`, `ServicioService`, `ComboService`, `ProfesionalService`, `MercadoPagoService`) que concentran los casos de uso y se reciben por **inyección de dependencias** en el constructor de los controladores de turnos, pagos, servicios, combos y profesionales; **Policies** (`TurnoPolicy`, `ServicioPolicy`, `ComboPolicy`, `ProfesionalPolicy`) para la autorización por instancia; un **Repository** de turnos (`TurnoRepositoryInterface` y `EloquentTurnoRepository`, enlazados en el contenedor); y un **Observer** (`TurnoObserver`) que registra cada cambio de estado de un turno. En el frontend hay dos **stores de Pinia** (fecha efectiva y avisos) y composables reutilizables. Los controladores de agendas, resumen, clientas, disponibilidad, horarios, chats y autenticación siguen consultando Eloquent directamente, y solo los turnos tienen repositorio: la documentación de arquitectura describe lo implementado, no el diseño inicial.
 
 Decisiones técnicas relevantes (completas en [`decisiones.md`](./decisiones.md)):
 MySQL como motor de producción, borrado lógico del catálogo para conservar el
@@ -88,13 +80,13 @@ historial, control de concurrencia en la reserva y zona horaria argentina.
 
 ## 6. Pruebas y calidad
 
-La suite automatizada tiene **316 tests y 1640 assertions**, ejecutados en cada push
+La suite automatizada tiene **383 tests y 1996 assertions**, ejecutados en cada push
 mediante GitHub Actions. Cubre las reglas críticas: no superposición de turnos,
 transiciones de estado válidas, anticipación mínima y autorización por rol. Se hizo
 además un plan de casos por módulo con técnica de caja negra. La cobertura de código del backend, medida en la CI
-con PCOV, es del 92,0 %. El frontend tiene 33 pruebas
-con Vitest (store, composable y componentes base, con 100 % de cobertura en esas partes
-y 6,8 % sobre todo el código del frontend, porque las páginas no tienen pruebas). El
+con PCOV, es del 92,3 %. El frontend tiene 115 pruebas
+con Vitest (stores, composables, componentes y cinco páginas, con 100 % de cobertura en stores y composables
+y 33,4 % sobre todo el código del frontend, porque 24 de las 29 páginas no tienen pruebas). El
 detalle y los cuatro defectos hallados y corregidos durante el desarrollo están en
 [`pruebas.md`](./pruebas.md).
 
@@ -158,13 +150,13 @@ sección 8). Cada cambio pasó por una rama, un pull request y la integración c
 - Aplicación móvil o PWA.
 - Redespliegue automático desde CI al servidor.
 - Reportes con exportación (PDF o CSV).
-- Extender el esquema de Form Requests, Policies y servicios con inyección de dependencias al resto de los controladores, e incorporar un patrón Repository. El Observer de estado de turno hoy solo registra en el log; podría enviar una notificación a la clienta (correo o WhatsApp).
+- Extender los servicios con inyección de dependencias y las Policies a los controladores que todavía consultan Eloquent directamente (agendas, resumen, chats, disponibilidad), y llevar el patrón Repository a los demás modelos (hoy solo los turnos lo tienen). El Observer de estado de turno hoy solo registra en el log; podría enviar una notificación a la clienta (correo o WhatsApp).
 - Más stores de Pinia (por ejemplo, el borrador de una reserva) y más lógica reutilizable en composables; pruebas del frontend para las páginas y medición de la cobertura del backend en porcentaje.
 
 ## 11. Conclusiones
 
 Se cumplieron los objetivos del anteproyecto y se los superó con la ampliación
-multi-profesional, con una aplicación desplegada, una suite de 316 pruebas automatizadas
+multi-profesional, con una aplicación desplegada, una suite de 383 pruebas automatizadas
 y documentación completa con manual de usuario. La conclusión principal es la
 **facilidad y rapidez** con la que pude construir el proyecto gracias a la ayuda de
 Claude: un trabajo de este alcance, con una arquitectura que nunca había usado, habría

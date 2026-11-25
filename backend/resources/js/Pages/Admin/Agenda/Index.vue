@@ -1,5 +1,5 @@
 <script setup>
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout.vue';
 import Tarjeta from '../../../Components/Tarjeta.vue';
@@ -8,6 +8,8 @@ import InsigniaEstado from '../../../Components/InsigniaEstado.vue';
 import ModalConfirmacion from '../../../Components/ModalConfirmacion.vue';
 import NavegadorSemana from '../../../Components/NavegadorSemana.vue';
 import { useConfirmacion } from '../../../Composables/useConfirmacion';
+import { formatearFecha, moverDias } from '../../../Composables/formatoFechas';
+import AvisosFlash from '../../../Components/AvisosFlash.vue';
 
 const props = defineProps({
     desde: String,
@@ -17,21 +19,7 @@ const props = defineProps({
     turnosPorFecha: Object,
 });
 
-const page = usePage();
-const exito = computed(() => page.props.flash.exito);
-
 const fechas = computed(() => Object.keys(props.turnosPorFecha).sort());
-
-function formatearFecha(fecha) {
-    const [anio, mes, dia] = fecha.split('-').map(Number);
-    const etiqueta = new Intl.DateTimeFormat('es-AR', {
-        weekday: 'long',
-        day: '2-digit',
-        month: '2-digit',
-    }).format(new Date(anio, mes - 1, dia));
-
-    return etiqueta.charAt(0).toUpperCase() + etiqueta.slice(1);
-}
 
 function irASemana(desde) {
     router.get('/admin/agenda', { desde, profesional_id: props.profesionalId || undefined });
@@ -41,27 +29,12 @@ function cambiarProfesional(event) {
     router.get('/admin/agenda', { desde: props.desde, hasta: props.hasta, profesional_id: event.target.value || undefined });
 }
 
-// No usa toISOString(): convierte a UTC y corre la fecha un día en zonas
-// horarias adelantadas respecto de UTC. Se formatea en base a los
-// componentes locales de la fecha, como se calculó con setDate().
-function formatearComoISO(fecha) {
-    const anio = fecha.getFullYear();
-    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
-    const dia = String(fecha.getDate()).padStart(2, '0');
-
-    return `${anio}-${mes}-${dia}`;
-}
-
 function semanaAnterior() {
-    const fecha = new Date(`${props.desde}T00:00:00`);
-    fecha.setDate(fecha.getDate() - 7);
-    irASemana(formatearComoISO(fecha));
+    irASemana(moverDias(props.desde, -7));
 }
 
 function semanaSiguiente() {
-    const fecha = new Date(`${props.desde}T00:00:00`);
-    fecha.setDate(fecha.getDate() + 7);
-    irASemana(formatearComoISO(fecha));
+    irASemana(moverDias(props.desde, 7));
 }
 
 const { estado: confirmacion, pedir, aceptar, cerrar } = useConfirmacion();
@@ -107,7 +80,7 @@ function cancelar(turno) {
                 <p class="text-texto-suave">Los turnos de la semana, día por día.</p>
             </header>
 
-            <p v-if="exito" class="rounded-control bg-exito-fondo px-4 py-2 text-exito-texto">{{ exito }}</p>
+            <AvisosFlash />
 
             <Tarjeta class="flex flex-col gap-4">
                 <div class="flex flex-col">
