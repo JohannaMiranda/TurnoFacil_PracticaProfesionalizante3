@@ -7,6 +7,7 @@ use App\Http\Requests\CancelarTurnoRequest;
 use App\Http\Requests\FechaReprogramacionRequest;
 use App\Http\Requests\ReprogramarTurnoPersonalRequest;
 use App\Models\Turno;
+use App\Repositories\TurnoRepositoryInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,6 +18,8 @@ use Inertia\Response;
 
 class ProfesionalTurnoController extends Controller
 {
+    public function __construct(private TurnoRepositoryInterface $turnos) {}
+
     /**
      * Confirma un turno propio pendiente (RF-P02). Mismo criterio que
      * AdminTurnoController@confirmar, pero solo sobre turnos propios.
@@ -34,7 +37,7 @@ class ProfesionalTurnoController extends Controller
                 ]);
             }
 
-            $turno->update(['estado' => EstadoTurno::Confirmado]);
+            $this->turnos->cambiarEstado($turno, EstadoTurno::Confirmado);
         });
 
         return back()->with('exito', 'Turno confirmado.');
@@ -56,7 +59,7 @@ class ProfesionalTurnoController extends Controller
                 ]);
             }
 
-            $turno->update(['estado' => EstadoTurno::Atendido]);
+            $this->turnos->cambiarEstado($turno, EstadoTurno::Atendido);
         });
 
         return back()->with('exito', 'Turno marcado como atendido.');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\EstadoTurno;
 use App\Http\Requests\RangoFechasRequest;
 use App\Models\Turno;
+use App\Repositories\TurnoRepositoryInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -12,6 +13,8 @@ use Inertia\Response;
 
 class ProfesionalAgendaController extends Controller
 {
+    public function __construct(private TurnoRepositoryInterface $turnos) {}
+
     /**
      * Agenda propia de la profesional autenticada, agrupada por fecha, con
      * los turnos de una semana (por defecto la actual) — incluye los de un
@@ -31,11 +34,7 @@ class ProfesionalAgendaController extends Controller
 
         $profesional = $request->user();
 
-        $turnosPorFecha = Turno::deProfesional($profesional)
-            ->whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()])
-            ->with(['clienta:id,nombre,apellido', 'servicio:id,nombre', 'combo:id,nombre', 'adicionales.servicio:id,nombre'])
-            ->orderBy('hora_inicio')
-            ->get()
+        $turnosPorFecha = $this->turnos->listarPorProfesional($profesional, $desde, $hasta)
             ->groupBy(fn (Turno $turno) => $turno->fecha->toDateString())
             ->map(fn (Collection $turnos) => $turnos->map($this->presentar(...))->values())
             ->sortKeys();

@@ -7,6 +7,7 @@ use App\Http\Requests\FechaReprogramacionRequest;
 use App\Http\Requests\ReprogramarTurnoRequest;
 use App\Http\Requests\ReservarTurnoRequest;
 use App\Models\Turno;
+use App\Repositories\TurnoRepositoryInterface;
 use App\Services\MercadoPagoService;
 use App\Services\ReservaTurnoService;
 use Illuminate\Http\RedirectResponse;
@@ -20,18 +21,18 @@ use Inertia\Response;
 
 class TurnoController extends Controller
 {
-    public function __construct(private ReservaTurnoService $reservas, private MercadoPagoService $mercadoPago) {}
+    public function __construct(
+        private ReservaTurnoService $reservas,
+        private MercadoPagoService $mercadoPago,
+        private TurnoRepositoryInterface $turnos,
+    ) {}
 
     /**
      * Historial propio de turnos de la clienta, del más reciente al más antiguo (RF-16).
      */
     public function misTurnos(Request $request): Response
     {
-        $turnos = Turno::where('clienta_id', $request->user()->id)
-            ->with(['servicio:id,nombre', 'combo:id,nombre'])
-            ->orderByDesc('fecha')
-            ->orderByDesc('hora_inicio')
-            ->get()
+        $turnos = $this->turnos->listarPorClienta($request->user())
             ->map(fn (Turno $turno) => [
                 'id' => $turno->id,
                 'servicio' => $turno->nombreParaMostrar(),
