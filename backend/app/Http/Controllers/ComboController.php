@@ -7,6 +7,7 @@ use App\Models\Combo;
 use App\Models\Servicio;
 use App\Services\ComboService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,6 +20,8 @@ class ComboController extends Controller
      */
     public function index(): Response
     {
+        Gate::authorize('gestionar', Combo::class);
+
         return Inertia::render('Combos/Index', [
             'combos' => $this->combos->listar()->map(fn (Combo $combo) => $this->presentar($combo)),
         ]);
@@ -29,6 +32,8 @@ class ComboController extends Controller
      */
     public function create(): Response
     {
+        Gate::authorize('gestionar', Combo::class);
+
         return Inertia::render('Combos/Crear', [
             'servicios' => $this->combos->serviciosParaFormulario(),
         ]);
@@ -40,6 +45,8 @@ class ComboController extends Controller
      */
     public function store(GuardarComboRequest $request): RedirectResponse
     {
+        Gate::authorize('gestionar', Combo::class);
+
         $this->combos->crear($request->validated(), $request->user());
 
         return redirect()->route('combos.index')->with('exito', 'El combo se guardó correctamente.');
@@ -50,6 +57,8 @@ class ComboController extends Controller
      */
     public function edit(Combo $combo): Response
     {
+        Gate::authorize('gestionar', $combo);
+
         abort_unless($combo->activo, 404);
 
         $combo->load('servicios');
@@ -66,6 +75,8 @@ class ComboController extends Controller
      */
     public function update(GuardarComboRequest $request, Combo $combo): RedirectResponse
     {
+        Gate::authorize('gestionar', $combo);
+
         abort_unless($combo->activo, 404);
 
         $this->combos->actualizar($combo, $request->validated());
@@ -78,6 +89,8 @@ class ComboController extends Controller
      */
     public function destroy(Combo $combo): RedirectResponse
     {
+        Gate::authorize('gestionar', $combo);
+
         $this->combos->darDeBaja($combo);
 
         return redirect()->route('combos.index')->with('exito', 'El combo se dio de baja correctamente.');
@@ -89,6 +102,8 @@ class ComboController extends Controller
      */
     public function habilitar(Combo $combo): RedirectResponse
     {
+        Gate::authorize('gestionar', $combo);
+
         $serviciosDeBaja = $this->combos->serviciosDeBaja($combo);
 
         if ($serviciosDeBaja->isNotEmpty()) {

@@ -7,6 +7,7 @@ use App\Http\Requests\GuardarProfesionalRequest;
 use App\Models\Usuario;
 use App\Services\ProfesionalService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,6 +20,8 @@ class ProfesionalController extends Controller
      */
     public function index(): Response
     {
+        Gate::authorize('gestionar', Usuario::class);
+
         return Inertia::render('Admin/Profesionales/Index', [
             'profesionales' => $this->profesionales->listar()
                 ->map(fn (Usuario $profesional) => $this->presentar($profesional)),
@@ -30,6 +33,8 @@ class ProfesionalController extends Controller
      */
     public function create(): Response
     {
+        Gate::authorize('gestionar', Usuario::class);
+
         return Inertia::render('Admin/Profesionales/Crear', [
             'servicios' => $this->profesionales->serviciosParaFormulario(),
         ]);
@@ -41,6 +46,8 @@ class ProfesionalController extends Controller
      */
     public function store(GuardarProfesionalRequest $request): RedirectResponse
     {
+        Gate::authorize('gestionar', Usuario::class);
+
         $this->profesionales->crear($request->validated());
 
         return redirect()->route('admin.profesionales.index');
@@ -51,6 +58,8 @@ class ProfesionalController extends Controller
      */
     public function edit(Usuario $profesional): Response
     {
+        Gate::authorize('gestionar', $profesional);
+
         abort_unless($profesional->rol === Rol::Profesional, 404);
 
         $profesional->load(['especialidades', 'serviciosOfrecidos']);
@@ -70,6 +79,8 @@ class ProfesionalController extends Controller
      */
     public function update(GuardarProfesionalRequest $request, Usuario $profesional): RedirectResponse
     {
+        Gate::authorize('gestionar', $profesional);
+
         abort_unless($profesional->rol === Rol::Profesional, 404);
 
         $this->profesionales->actualizar($profesional, $request->validated());
@@ -82,6 +93,8 @@ class ProfesionalController extends Controller
      */
     public function destroy(Usuario $profesional): RedirectResponse
     {
+        Gate::authorize('gestionar', $profesional);
+
         abort_unless($profesional->rol === Rol::Profesional, 404);
 
         $this->profesionales->darDeBaja($profesional);

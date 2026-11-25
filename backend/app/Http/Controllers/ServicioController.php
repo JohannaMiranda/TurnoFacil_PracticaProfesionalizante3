@@ -8,6 +8,7 @@ use App\Models\Servicio;
 use App\Services\ComboService;
 use App\Services\ServicioService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,6 +45,8 @@ class ServicioController extends Controller
      */
     public function gestion(): Response
     {
+        Gate::authorize('gestionar', Servicio::class);
+
         return Inertia::render('Admin/Servicios/Index', [
             'servicios' => $this->servicios->paraGestion(),
         ]);
@@ -54,6 +57,8 @@ class ServicioController extends Controller
      */
     public function create(): Response
     {
+        Gate::authorize('gestionar', Servicio::class);
+
         return Inertia::render('Servicios/Crear');
     }
 
@@ -62,6 +67,8 @@ class ServicioController extends Controller
      */
     public function store(GuardarServicioRequest $request): RedirectResponse
     {
+        Gate::authorize('gestionar', Servicio::class);
+
         $this->servicios->crear($request->validated());
 
         return redirect()->route('admin.servicios.index')->with('exito', 'El servicio se guardó correctamente.');
@@ -72,6 +79,8 @@ class ServicioController extends Controller
      */
     public function edit(Servicio $servicio): Response
     {
+        Gate::authorize('gestionar', $servicio);
+
         abort_unless($servicio->activo, 404);
 
         return Inertia::render('Servicios/Editar', [
@@ -84,6 +93,8 @@ class ServicioController extends Controller
      */
     public function update(GuardarServicioRequest $request, Servicio $servicio): RedirectResponse
     {
+        Gate::authorize('gestionar', $servicio);
+
         abort_unless($servicio->activo, 404);
 
         $this->servicios->actualizar($servicio, $request->validated());
@@ -96,6 +107,8 @@ class ServicioController extends Controller
      */
     public function destroy(Servicio $servicio): RedirectResponse
     {
+        Gate::authorize('gestionar', $servicio);
+
         $this->servicios->darDeBaja($servicio);
 
         return redirect()->route('admin.servicios.index')->with('exito', 'El servicio se dio de baja correctamente.');
