@@ -175,12 +175,7 @@ Todas las rutas de esta sección están en `backend/routes/web.php` (no existe
 `routes/api.php`). La autenticación es por sesión de servidor (guard `web`); la
 autorización por rol se verifica con el middleware `administradora`
 (`App\Http\Middleware\EnsureUserIsAdministradora`, alias registrado en
-`bootstrap/app.php`), no con `role:administradora` como preveía la sección 3. No
-hay Form Requests: la validación es inline (`$request->validate([...])`) dentro de
-cada controlador. No hay Policies: la autorización a nivel de instancia de los
-recursos de Turnos (sección 7.4) se verifica inline con `abort_unless($turno
-->clienta_id === $request->user()->id, 403)` dentro de cada método del
-controlador, no con una `TurnoPolicy` como preveía la sección 3.
+`bootstrap/app.php`), no con `role:administradora` como preveía la sección 3. Toda la validación se hace con Form Requests (`app/Http/Requests/`), sin validación inline en los controladores. La autorización a nivel de instancia usa Policies (`TurnoPolicy` para los recursos de Turnos de la sección 7.4, y `ServicioPolicy`, `ComboPolicy` y `ProfesionalPolicy` para la gestión) con `Gate::authorize`; en las acciones propias de la profesional sobre sus turnos se verifica con `abort_unless($turno->perteneceA(...), 403)`.
 
 ### 7.1. Cuentas y autenticación
 

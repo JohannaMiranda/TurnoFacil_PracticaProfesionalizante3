@@ -334,10 +334,11 @@ registro implementado en US-01.
   negocio de RF-02 de no revelar si el error es el email o la contraseña.
   El mensaje reutiliza `auth.failed` (`lang/es/auth.php`), ya publicado
   durante US-01.
-- No se agregó límite de intentos (`RateLimiter`/lockout): la propia
-  historia de usuario lo aclara explícitamente ("Máximo de intentos no
-  limitado en esta versión"), así que sumar throttling sería una regla no
-  pedida.
+- En esta versión (US-01) no se agregó límite de intentos: la propia
+  historia de usuario lo aclaraba ("Máximo de intentos no limitado en esta
+  versión"). **Esa decisión quedó superada:** el login hoy limita los intentos
+  fallidos con `RateLimiter` (5 por minuto, por combinación de email e IP; ver
+  `AuthenticatedSessionController` y el PR #253).
 - El logout (cierre de sesión) no se incluyó acá: es una historia aparte
   (US-03, issue #55) con su propio criterio de aceptación.
 
