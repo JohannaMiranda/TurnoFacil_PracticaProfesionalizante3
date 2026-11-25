@@ -61,7 +61,7 @@ transmisiones está en [`bitacora-transmisiones.md`](./bitacora-transmisiones.md
 | Capa | Elección |
 |---|---|
 | Backend | PHP 8.3+ y Laravel 13 |
-| Frontend | Vue 3 integrado con Inertia.js (monolito), con un store de Pinia para el estado de la fecha |
+| Frontend | Vue 3 integrado con Inertia.js (monolito), con dos stores de Pinia (fecha efectiva y avisos) |
 | Base de datos | SQLite en desarrollo y pruebas; MySQL en producción |
 | Pruebas y CI | PHPUnit (backend), Vitest (frontend) y GitHub Actions con cobertura de código |
 | Despliegue | Docker (`Dockerfile` y `docker-compose.yml`) con nginx y PHP 8.4 |
