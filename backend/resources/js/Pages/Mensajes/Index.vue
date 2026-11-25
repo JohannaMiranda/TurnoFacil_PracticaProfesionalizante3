@@ -2,6 +2,8 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
+import EncabezadoPagina from '../../Components/EncabezadoPagina.vue';
+import Tarjeta from '../../Components/Tarjeta.vue';
 
 defineProps({
     conversaciones: Array,
@@ -17,21 +19,18 @@ function inicial(conversacion) {
 
 <template>
     <AuthenticatedLayout>
-        <div class="flex flex-col items-center gap-6 p-6">
-            <header class="flex flex-col items-center gap-1 text-center">
-                <h1 class="text-3xl font-semibold">Mensajes</h1>
-                <p class="max-w-md text-texto-suave">
-                    <template v-if="esClienta">Elegí con qué profesional querés hablar.</template>
-                    <template v-else>Elegí a qué clienta querés responder.</template>
-                </p>
-            </header>
+        <div class="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6">
+            <EncabezadoPagina
+                titulo="Mensajes"
+                :subtitulo="esClienta ? 'Elegí con qué profesional querés hablar.' : 'Elegí a qué clienta querés responder.'"
+            />
 
-            <p v-if="conversaciones.length === 0" class="max-w-md text-center text-texto-suave">
+            <Tarjeta v-if="conversaciones.length === 0" class="py-8 text-center text-texto-suave">
                 <template v-if="esClienta">Todavía no hay profesionales disponibles para chatear.</template>
                 <template v-else>Todavía no te escribió ninguna clienta.</template>
-            </p>
+            </Tarjeta>
 
-            <ul v-else class="flex w-full max-w-2xl flex-col gap-3">
+            <ul v-else class="flex w-full flex-col gap-3">
                 <li v-for="conversacion in conversaciones" :key="conversacion.id">
                     <Link
                         :href="`/mensajes/${conversacion.id}`"
