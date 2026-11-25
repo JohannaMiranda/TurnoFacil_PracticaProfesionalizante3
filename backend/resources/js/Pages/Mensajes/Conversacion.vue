@@ -3,6 +3,7 @@ import { Link, useForm, usePoll } from '@inertiajs/vue3';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout.vue';
 import Boton from '../../Components/Boton.vue';
+import EncabezadoPagina from '../../Components/EncabezadoPagina.vue';
 
 const props = defineProps({
     interlocutora: Object,
@@ -45,14 +46,15 @@ function enviar() {
 <template>
     <AuthenticatedLayout>
         <div class="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 sm:p-6">
-            <header class="flex items-center gap-3">
-                <Link href="/mensajes" class="rounded-control px-2 py-1 text-sm underline">&larr; Mensajes</Link>
-                <h1 class="text-xl font-semibold">{{ interlocutora.nombre }} {{ interlocutora.apellido }}</h1>
-            </header>
+            <EncabezadoPagina
+                :titulo="`${interlocutora.nombre} ${interlocutora.apellido}`"
+                volver-href="/mensajes"
+                volver-texto="Mensajes"
+            />
 
             <div
                 ref="lista"
-                class="flex h-[55vh] flex-col gap-2 overflow-y-auto rounded-tarjeta border border-borde bg-superficie p-4"
+                class="flex h-[55vh] flex-col gap-2 overflow-y-auto rounded-tarjeta border border-borde bg-superficie p-4 shadow-tarjeta"
                 aria-live="polite"
             >
                 <p v-if="mensajes.length === 0" class="m-auto text-texto-suave">
@@ -79,7 +81,7 @@ function enviar() {
                     id="texto"
                     v-model="form.texto"
                     rows="3"
-                    class="w-full rounded-control border border-borde bg-superficie px-3 py-2"
+                    class="w-full rounded-control border border-borde bg-superficie px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primario"
                     placeholder="Escribir un mensaje... (Ctrl + Enter para enviar)"
                     @keydown.ctrl.enter.prevent="enviar"
                 ></textarea>
