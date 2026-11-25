@@ -4,12 +4,9 @@ import { h, reactive } from 'vue';
 
 /**
  * Doble de @inertiajs/vue3 y del layout para probar las páginas sin servidor.
- * Cada archivo de prueba lo conecta con vi.mock (que se hoistea y no puede
- * vivir acá):
- *
- *   vi.mock('@inertiajs/vue3', async () => (await import('../../ayudas/inertiaFalso.js')).inertiaFalso);
- *   vi.mock('../../../../resources/js/Layouts/AuthenticatedLayout.vue',
- *       async () => ({ default: (await import('../../ayudas/inertiaFalso.js')).layoutFalso }));
+ * El mock de '@inertiajs/vue3' se registra una sola vez para toda la suite en
+ * tests/js/ayudas/setup.js (vi.mock se hoistea y no puede vivir acá). Para
+ * montar una página con este doble, lo más simple es montarPagina().
  */
 export const page = reactive({
     url: '/',
@@ -20,20 +17,38 @@ export const router = {
     get: vi.fn(),
     post: vi.fn(),
     put: vi.fn(),
+    patch: vi.fn(),
     delete: vi.fn(),
+    visit: vi.fn(),
 };
 
 // Formularios creados con useForm en la prueba en curso, en orden de creación.
 export const formularios = [];
 
 function useForm(datos) {
+    const valoresIniciales = { ...datos };
     const form = reactive({
         ...datos,
         errors: {},
         processing: false,
+        hasErrors: false,
         post: vi.fn(),
         put: vi.fn(),
-        reset: vi.fn(),
+        patch: vi.fn(),
+        delete: vi.fn(),
+        get: vi.fn(),
+        reset: vi.fn((...campos) => {
+            (campos.length > 0 ? campos : Object.keys(valoresIniciales)).forEach((campo) => {
+                form[campo] = valoresIniciales[campo];
+            });
+        }),
+        clearErrors: vi.fn(() => {
+            form.errors = {};
+        }),
+        setError: vi.fn((campo, mensaje) => {
+            form.errors = { ...form.errors, [campo]: mensaje };
+        }),
+        transform: vi.fn(() => form),
     });
 
     formularios.push(form);
@@ -42,9 +57,9 @@ function useForm(datos) {
 }
 
 const Link = {
-    props: { href: { type: String, default: '' } },
-    setup(props, { slots }) {
-        return () => h('a', { href: props.href }, slots.default?.());
+    props: { href: { type: String, default: '' }, method: { type: String, default: 'get' } },
+    setup(props, { slots, attrs }) {
+        return () => h('a', { ...attrs, href: props.href, 'data-method': props.method }, slots.default?.());
     },
 };
 

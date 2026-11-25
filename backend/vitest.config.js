@@ -8,6 +8,7 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         include: ['tests/js/**/*.test.js'],
+        setupFiles: ['tests/js/ayudas/setup.js'],
         coverage: {
             provider: 'v8',
             reporter: [['text', { skipFull: false }], 'text-summary'],
