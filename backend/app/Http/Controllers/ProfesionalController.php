@@ -4,20 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Enums\Rol;
 use App\Http\Requests\GuardarProfesionalRequest;
-use App\Models\Servicio;
 use App\Models\Usuario;
+use App\Services\ProfesionalService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ProfesionalController extends Controller
 {
-    /**
-     * Celular: dígitos, espacios y los símbolos habituales (+, -, paréntesis).
-     */
-    private const PATRON_TELEFONO = '/^[0-9+()\s-]{6,30}$/';
+    public function __construct(private ProfesionalService $profesionales) {}
 
     /**
      * Lista todas las profesionales (activas e inactivas) con sus especialidades (RF-M01).
@@ -25,10 +20,7 @@ class ProfesionalController extends Controller
     public function index(): Response
     {
         return Inertia::render('Admin/Profesionales/Index', [
-            'profesionales' => Usuario::profesionales()
-                ->with('especialidades')
-                ->orderBy('nombre')
-                ->get()
+            'profesionales' => $this->profesionales->listar()
                 ->map(fn (Usuario $profesional) => $this->presentar($profesional)),
         ]);
     }
@@ -39,32 +31,17 @@ class ProfesionalController extends Controller
     public function create(): Response
     {
         return Inertia::render('Admin/Profesionales/Crear', [
-            'servicios' => $this->serviciosParaFormulario(),
+            'servicios' => $this->profesionales->serviciosParaFormulario(),
         ]);
     }
 
     /**
      * Da de alta una nueva profesional: crea su usuario de acceso (RF-M02),
-     * sus especialidades y los servicios que ofrece (RF-M05). No puede
-     * existir una profesional sin usuario: es la misma fila (ver
-     * docs/decisiones.md, "Ampliación multi-profesional — modelo de datos").
+     * sus especialidades y los servicios que ofrece (RF-M05).
      */
     public function store(GuardarProfesionalRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
-
-        DB::transaction(function () use ($validated) {
-            $profesional = Usuario::create([
-                'nombre' => $validated['nombre'],
-                'apellido' => $validated['apellido'],
-                'email' => $validated['email'],
-                'telefono' => $validated['telefono'],
-                'password' => $validated['password'],
-                'rol' => Rol::Profesional,
-            ]);
-
-            $this->sincronizarEspecialidadesYServicios($profesional, $validated);
-        });
+        $this->profesionales->crear($request->validated());
 
         return redirect()->route('admin.profesionales.index');
     }
@@ -83,7 +60,7 @@ class ProfesionalController extends Controller
                 ...$this->presentar($profesional),
                 'servicios_ofrecidos' => $profesional->serviciosOfrecidos->pluck('id'),
             ],
-            'servicios' => $this->serviciosParaFormulario(),
+            'servicios' => $this->profesionales->serviciosParaFormulario(),
         ]);
     }
 
@@ -95,51 +72,21 @@ class ProfesionalController extends Controller
     {
         abort_unless($profesional->rol === Rol::Profesional, 404);
 
-        $validated = $request->validated();
-
-        DB::transaction(function () use ($validated, $profesional) {
-            $profesional->update([
-                'nombre' => $validated['nombre'],
-                'apellido' => $validated['apellido'],
-                'email' => $validated['email'],
-                'telefono' => $validated['telefono'] ?? null,
-            ]);
-
-            $this->sincronizarEspecialidadesYServicios($profesional, $validated);
-        });
+        $this->profesionales->actualizar($profesional, $request->validated());
 
         return redirect()->route('admin.profesionales.edit', $profesional);
     }
 
     /**
-     * Da de baja lógica una profesional: deja de aparecer en la reserva, pero
-     * conserva su historial de turnos (RF-M04).
+     * Da de baja lógica una profesional (RF-M04).
      */
     public function destroy(Usuario $profesional): RedirectResponse
     {
         abort_unless($profesional->rol === Rol::Profesional, 404);
 
-        $profesional->update(['activo' => false]);
+        $this->profesionales->darDeBaja($profesional);
 
         return redirect()->route('admin.profesionales.index');
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     */
-    private function sincronizarEspecialidadesYServicios(Usuario $profesional, array $validated): void
-    {
-        $profesional->especialidades()->delete();
-        $profesional->especialidades()->createMany(
-            collect($validated['especialidades'])->map(fn ($categoria) => ['categoria' => $categoria])->all()
-        );
-
-        $profesional->serviciosOfrecidos()->sync(
-            Servicio::whereIn('id', $validated['servicios'] ?? [])
-                ->whereIn('categoria', $validated['especialidades'])
-                ->pluck('id')
-                ->all()
-        );
     }
 
     /**
@@ -156,21 +103,5 @@ class ProfesionalController extends Controller
             'activo' => $profesional->activo,
             'especialidades' => $profesional->especialidades->pluck('categoria')->map(fn ($categoria) => $categoria->value),
         ];
-    }
-
-    /**
-     * @return Collection<int, array<string, mixed>>
-     */
-    private function serviciosParaFormulario(): Collection
-    {
-        return Servicio::where('activo', true)
-            ->orderBy('categoria')
-            ->orderBy('nombre')
-            ->get(['id', 'nombre', 'categoria'])
-            ->map(fn (Servicio $servicio) => [
-                'id' => $servicio->id,
-                'nombre' => $servicio->nombre,
-                'categoria' => $servicio->categoria->value,
-            ]);
     }
 }
