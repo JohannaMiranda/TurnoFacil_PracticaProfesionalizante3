@@ -149,13 +149,13 @@ Parte B de esta Práctica Profesionalizante.
 |---|---|---|
 | PHP | 8.3 | Ejecutar la aplicación Laravel y sus tests. |
 | Composer | 2.x | Instalar dependencias de backend (`composer install`). |
-| Node.js | 20.x | Compilar assets de frontend con Vite (`npm install && npm run dev`/`build`). |
-| npm | Incluido con Node 20 | Gestor de paquetes de frontend. |
+| Node.js | 24.x (LTS) | Compilar assets de frontend con Vite (`npm install && npm run dev`/`build`). |
+| npm | Incluido con Node 24 | Gestor de paquetes de frontend. |
 | Git | Cualquier versión reciente | Control de versiones. |
 | SQLite | Incluido en PHP (extensión `pdo_sqlite`) | Base de datos local de desarrollo, sin instalación de servidor aparte. |
 | MySQL | 8.0 (solo si se prueba localmente contra el motor de producción) | Opcional en desarrollo; obligatorio en el contenedor `db` de producción (ver sección 2). |
 
-Estos requisitos son consistentes con la etapa `frontend-build` (`node:20-alpine`)
+Estos requisitos son consistentes con la etapa `frontend-build` (`node:24-alpine`)
 y la etapa `app` (`php:8.3-fpm`, con `pdo_mysql`) del `Dockerfile` documentado en
 `08_despliegue_docker_servidor_docente.md`: el entorno de desarrollo y el de
 producción usan las mismas versiones base de PHP y Node, para minimizar

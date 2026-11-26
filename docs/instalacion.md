@@ -27,7 +27,7 @@ Ver el detalle completo (versiones y justificación) en `stack.md`, sección 5:
 - PHP 8.3 o superior, con la extensión `pdo_sqlite` habilitada (viene incluida
   en la mayoría de las distribuciones de PHP).
 - Composer 2.x.
-- Node.js 20.x y npm (se instala junto con Node).
+- Node.js 24.x (LTS) y npm (se instala junto con Node).
 - Git.
 
 No se necesita instalar un servidor de base de datos aparte para desarrollo

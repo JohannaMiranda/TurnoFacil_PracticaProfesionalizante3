@@ -71,7 +71,7 @@ para no llevar a producción las herramientas de compilación de assets del fron
 
 ```dockerfile
 # Etapa 1: compilar assets de frontend (Vue + Tailwind) con Node
-FROM node:20-alpine AS frontend-build
+FROM node:24-alpine AS frontend-build
 WORKDIR /app
 COPY backend/package*.json ./
 RUN npm ci
