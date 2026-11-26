@@ -54,4 +54,12 @@ describe('useConfirmacion', () => {
         expect(estado.pedirMotivo).toBe(false);
         expect(estado.peligro).toBe(false);
     });
+    it('aceptar() sin acción solo cierra el diálogo', () => {
+        const { estado, pedir, aceptar } = useConfirmacion();
+
+        pedir({ titulo: 'x' });
+        aceptar();
+
+        expect(estado.abierto).toBe(false);
+    });
 });

@@ -80,4 +80,22 @@ describe('AuthenticatedLayout', () => {
         await montada.find('button[aria-label=Menú]').trigger('click');
         expect(montada.find('#menu-movil').exists()).toBe(false);
     });
+    it('no muestra enlaces si el rol no tiene menú', () => {
+        const { montada } = montar('clienta', { auth: { user: { nombre: 'Eva', apellido: 'Sosa', rol: 'invitada' } } });
+
+        expect(enlacesDelMenu(montada)).toEqual([]);
+    });
+
+    it('en el menú móvil resalta la sección actual y muestra los no leídos', async () => {
+        const { montada } = montar('profesional', { mensajes: { noLeidos: 2 }, chat: { noLeidos: 0 } });
+        const { page } = await import('../ayudas/inertiaFalso.js');
+
+        page.url = '/mensajes/5';
+        await montada.find('button[aria-label=Menú]').trigger('click');
+
+        const menu = montada.find('#menu-movil');
+        expect(menu.find('a[href="/mensajes"]').attributes('aria-current')).toBe('page');
+        expect(menu.find('a[href="/mensajes"]').text()).toContain('2');
+        expect(menu.find('a[href="/mi-agenda"]').attributes('aria-current')).toBeUndefined();
+    });
 });
