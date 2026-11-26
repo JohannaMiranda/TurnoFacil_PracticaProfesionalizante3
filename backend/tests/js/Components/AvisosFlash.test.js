@@ -53,4 +53,13 @@ describe('AvisosFlash', () => {
 
         expect(avisos.find('[role="status"]').exists()).toBe(false);
     });
+
+    it('permite cerrar un aviso de error', async () => {
+        page.props.flash = { error: 'No se pudo.' };
+        const avisos = montar();
+
+        await avisos.find('[role="alert"] button[aria-label="Cerrar aviso"]').trigger('click');
+
+        expect(avisos.find('[role="alert"]').exists()).toBe(false);
+    });
 });
