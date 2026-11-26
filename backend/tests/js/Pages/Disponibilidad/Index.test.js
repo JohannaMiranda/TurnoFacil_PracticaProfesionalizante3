@@ -105,4 +105,23 @@ describe('Disponibilidad (administradora)', () => {
 
         expect(formularios[0].categoria).toBe('pestanas_cejas');
     });
+
+    it('al guardar la edición sale del modo edición y los demás campos se pueden cambiar', async () => {
+        const pagina = montar();
+
+        await botonCon(pagina, 'Editar').trigger('click');
+        await pagina.find('#dia_semana').setValue('jueves');
+        await pagina.find('#categoria').setValue('unas');
+        await pagina.findAll('input[type=checkbox]')[1].setValue(true);
+        await pagina.find('form').trigger('submit');
+
+        expect(formularios[0].dia_semana).toBe('jueves');
+        expect(formularios[0].solo_combos).toBe(true);
+
+        formularios[0].put.mock.calls[0][1].onSuccess();
+        await pagina.vm.$nextTick();
+
+        expect(pagina.text()).toContain('Agregar franja');
+        expect(pagina.text()).not.toContain('Estás editando');
+    });
 });
