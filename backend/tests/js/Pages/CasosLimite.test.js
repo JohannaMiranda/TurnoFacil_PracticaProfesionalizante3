@@ -61,6 +61,7 @@ describe('Páginas: casos límite', () => {
         const profesionales = [
             { id: 1, nombre: 'Doris', apellido: 'Gómez', especialidades: ['unas'] },
             { id: 2, nombre: 'Laura', apellido: 'Paz', especialidades: [] },
+            { id: 3, nombre: 'Sofía', apellido: 'Ríos', especialidades: ['pestanas_cejas', 'unas'] },
         ];
 
         function montar(franjas = []) {
@@ -75,6 +76,14 @@ describe('Páginas: casos límite', () => {
             await pagina.find('#profesional_id').setValue(2);
 
             expect(formularios[0].categoria).toBe('');
+        });
+
+        it('conserva la categoría si la nueva profesional también la tiene', async () => {
+            const pagina = montar();
+
+            await pagina.find('#profesional_id').setValue(3);
+
+            expect(formularios[0].categoria).toBe('unas');
         });
 
         it('marca el combo mixto y muestra los errores de profesional y categoría', async () => {
