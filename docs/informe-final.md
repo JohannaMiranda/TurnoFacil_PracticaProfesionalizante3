@@ -45,8 +45,12 @@ por rol. También se agregaron temas visuales por estación y un modo de fecha s
 para la presentación (ver [`requerimientos.md`](./requerimientos.md) y
 [`decisiones.md`](./decisiones.md)).
 
+**Pago en línea** (después de la demo): pago opcional de un turno con **Mercado Pago**
+(Checkout Pro) desde «Mis turnos». Un webhook recibe el aviso, verifica el pago contra la API
+de Mercado Pago y lo registra en el turno. Está desplegado con una cuenta de prueba (sandbox).
+
 **No implementado:** recuperación de contraseña por sí misma (RF-18), notificaciones por
-correo/SMS/WhatsApp, pasarela de pago.
+correo/SMS/WhatsApp.
 
 ## 4. Metodología
 
@@ -138,7 +142,7 @@ sección 8). Cada cambio pasó por una rama, un pull request y la integración c
 
 - Recuperación de contraseña por correo (RF-18).
 - Notificaciones por correo, SMS o WhatsApp para recordar turnos.
-- Pasarela de pago o seña en línea.
+- Mercado Pago con credenciales de producción (hoy funciona en modo de prueba) y cobro de una seña al reservar.
 - Aplicación móvil o PWA.
 - Redespliegue automático desde CI al servidor.
 - Reportes con exportación (PDF o CSV).
