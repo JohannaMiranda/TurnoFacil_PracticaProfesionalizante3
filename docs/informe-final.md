@@ -45,8 +45,12 @@ por rol. También se agregaron temas visuales por estación y un modo de fecha s
 para la presentación (ver [`requerimientos.md`](./requerimientos.md) y
 [`decisiones.md`](./decisiones.md)).
 
+**Pago en línea** (después de la demo): pago opcional de un turno con **Mercado Pago**
+(Checkout Pro) desde «Mis turnos». Un webhook recibe el aviso, verifica el pago contra la API
+de Mercado Pago y lo registra en el turno. Está desplegado con una cuenta de prueba (sandbox).
+
 **No implementado:** recuperación de contraseña por sí misma (RF-18), notificaciones por
-correo/SMS/WhatsApp, pasarela de pago.
+correo/SMS/WhatsApp.
 
 ## 4. Metodología
 
@@ -80,15 +84,7 @@ historial, control de concurrencia en la reserva y zona horaria argentina.
 
 ## 6. Pruebas y calidad
 
-La suite automatizada tiene **383 tests y 1996 assertions**, ejecutados en cada push
-mediante GitHub Actions. Cubre las reglas críticas: no superposición de turnos,
-transiciones de estado válidas, anticipación mínima y autorización por rol. Se hizo
-además un plan de casos por módulo con técnica de caja negra. La cobertura de código del backend, medida en la CI
-con PCOV, es del 92,3 %. El frontend tiene 115 pruebas
-con Vitest (stores, composables, componentes y cinco páginas, con 100 % de cobertura en stores y composables
-y 33,4 % sobre todo el código del frontend, porque 24 de las 29 páginas no tienen pruebas). El
-detalle y los cuatro defectos hallados y corregidos durante el desarrollo están en
-[`pruebas.md`](./pruebas.md).
+La suite automatizada tiene **383 tests y 1996 assertions**, ejecutados en cada push mediante GitHub Actions. Cubre las reglas críticas: no superposición de turnos, transiciones de estado válidas, anticipación mínima y autorización por rol. Se hizo además un plan de casos por módulo con técnica de caja negra. La cobertura de código del backend, medida en la CI con PCOV, es del 92,3 %. El frontend tiene 261 pruebas con Vitest en 53 archivos (stores, composables, componentes, layout, `app.js` y las 29 páginas), con **100 % de cobertura** de sentencias, ramas, funciones y líneas sobre todo el código del frontend. El detalle y los cuatro defectos hallados y corregidos durante el desarrollo están en [`pruebas.md`](./pruebas.md).
 
 ## 7. Despliegue
 
@@ -146,24 +142,16 @@ sección 8). Cada cambio pasó por una rama, un pull request y la integración c
 
 - Recuperación de contraseña por correo (RF-18).
 - Notificaciones por correo, SMS o WhatsApp para recordar turnos.
-- Pasarela de pago o seña en línea.
+- Mercado Pago con credenciales de producción (hoy funciona en modo de prueba) y cobro de una seña al reservar.
 - Aplicación móvil o PWA.
 - Redespliegue automático desde CI al servidor.
 - Reportes con exportación (PDF o CSV).
 - Extender los servicios con inyección de dependencias y las Policies a los controladores que todavía consultan Eloquent directamente (agendas, resumen, chats, disponibilidad), y llevar el patrón Repository a los demás modelos (hoy solo los turnos lo tienen). El Observer de estado de turno hoy solo registra en el log; podría enviar una notificación a la clienta (correo o WhatsApp).
-- Más stores de Pinia (por ejemplo, el borrador de una reserva) y más lógica reutilizable en composables; pruebas del frontend para las páginas y medición de la cobertura del backend en porcentaje.
+- Más stores de Pinia (por ejemplo, el borrador de una reserva) y más lógica reutilizable en composables; pruebas de punta a punta en un navegador real (las del frontend usan jsdom y dobles de Inertia).
 
 ## 11. Conclusiones
 
-Se cumplieron los objetivos del anteproyecto y se los superó con la ampliación
-multi-profesional, con una aplicación desplegada, una suite de 383 pruebas automatizadas
-y documentación completa con manual de usuario. La conclusión principal es la
-**facilidad y rapidez** con la que pude construir el proyecto gracias a la ayuda de
-Claude: un trabajo de este alcance, con una arquitectura que nunca había usado, habría
-sido mucho más lento y difícil sin una herramienta así, que antes no teníamos
-disponible. Esa velocidad exige criterio, porque lo construido hay que comprenderlo,
-probarlo y poder explicarlo. Con ese cuidado, la IA fue un acelerador del aprendizaje
-y no un atajo.
+Se cumplieron los objetivos del anteproyecto y se los superó con la ampliación multi-profesional, con una aplicación desplegada, una suite de 383 pruebas automatizadas del backend y 261 del frontend, con 100 % de cobertura, y documentación completa con manual de usuario. La conclusión principal es la **facilidad y rapidez** con la que pude construir el proyecto gracias a la ayuda de Claude: un trabajo de este alcance, con una arquitectura que nunca había usado, habría sido mucho más lento y difícil sin una herramienta así, que antes no teníamos disponible. Esa velocidad exige criterio, porque lo construido hay que comprenderlo, probarlo y poder explicarlo. Con ese cuidado, la IA fue un acelerador del aprendizaje y no un atajo.
 
 ## 12. Referencias
 

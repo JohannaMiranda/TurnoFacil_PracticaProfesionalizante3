@@ -276,7 +276,7 @@ par.
 ## 3. Cobertura de la suite
 
 > Esta sección cuenta los **tests por módulo**. El porcentaje de **líneas cubiertas** del
-> backend (92,3 %) y del frontend (33,4 %) está en las secciones 4.5 y 4.4.
+> backend (92,3 %) y del frontend (100 %) está en las secciones 4.5 y 4.4.
 
 | Módulo | Archivo | Casos |
 |---|---|---|
@@ -367,8 +367,8 @@ de tests de frontend. Los fixes de cálculo de "hoy" en `Admin/Turnos/Reprograma
 `Turnos/Reprogramar.vue`, `Reserva/Horarios.vue` y `Servicios/Catalogo.vue` (commit `0f5a760`)
 se verificaron con `npm run build` (compila sin errores) pero no tienen un test que ejercite el
 valor de `:min` del selector de fecha ni el link de horarios en el navegador. Esa suite se
-incorporó después con Vitest (sección 4.4), pero **las páginas siguen sin pruebas**, por lo que
-este pendiente sigue abierto.
+incorporó después con Vitest (sección 4.4) y desde el 26/11/2026 cubre todas las páginas, incluidas
+esas cuatro, por lo que este pendiente quedó cerrado.
 
 Corrida del 14/11/2026, en local, con `php artisan test`, sobre `master` con el Sprint 6 completo
 (ampliación multi-profesional, temas por estación, fecha simulada, zona horaria y estilos v2):
@@ -386,6 +386,8 @@ Sprint 6 (PR #194).
 
 **Actualización del 25/11/2026:** tras los cambios de arquitectura (Form Requests, Repository de turnos, servicios, Policies, composables y store de avisos) la suite pasa a **383 tests de PHP (1996 assertions) y 115 de Vitest**, todos en verde, también en la CI.
 
+**Actualización del 26/11/2026:** con los PR #319 y #320 se agregaron pruebas para todas las páginas, el layout y `app.js`. La suite de Vitest pasa a **261 tests en 53 archivos**, todos en verde, con **100 % de cobertura** del frontend (sección 4.4).
+
 ### 4.3. Integración continua
 
 Configurado en el Sprint 6 mediante GitHub Actions
@@ -397,7 +399,7 @@ memoria, igual que en local). El PR queda bloqueado para mergear si alguna de la
 
 ### 4.4. Pruebas del frontend (Vitest)
 
-Suite de **115 tests** en 23 archivos de `backend/tests/js/`, con Vitest, `@vue/test-utils` y jsdom. Se
+Suite de **261 tests** en 53 archivos de `backend/tests/js/`, con Vitest, `@vue/test-utils` y jsdom. Se
 ejecuta con `npm test` (o `npm run test:coverage` para medir la cobertura con V8).
 
 | Archivo | Qué verifica |
@@ -414,25 +416,26 @@ ejecuta con `npm test` (o `npm run test:coverage` para medir la cobertura con V8
 | `Pages/Admin/Servicios/Index.test.js` | Servicios: agrupación por categoría, marca de adicional, estados vacíos y baja con confirmación. |
 | `Pages/Profesional/Perfil.test.js` | Perfil de la profesional: datos de contacto, rubros, servicios y celular sin cargar. |
 | `Pages/Reserva/Horarios.test.js` | Reserva de un servicio: horarios, elección y envío, precio y duración con adicionales y recargo, domicilio, aviso sin turnos y cambio de profesional. |
+| Los demás de `Pages/` | Las 29 páginas: las de la administradora (profesionales, servicios, combos, agenda, disponibilidad, clientas, resumen, reprogramación), las de la profesional (agenda, perfil, reprogramación), las de la clienta (catálogo, reserva de servicios y combos, historial, reprogramación), acceso y registro, mensajes, chat interno y bienvenida. |
+| `Layouts/AuthenticatedLayout.test.js`, `app.test.js` | Menú por rol (incluido el móvil), sección actual, contadores de no leídos, cierre de sesión y arranque de la aplicación. |
+| `Components/CasosLimite.test.js`, `Pages/CasosLimite.test.js` | Casos límite: datos del negocio sin configurar, estados y días desconocidos, errores poco comunes del servidor, reservas sin profesional elegida y limpieza al desmontar. |
 
 Las pruebas de páginas reemplazan `@inertiajs/vue3` y el layout por dobles
 (`tests/js/ayudas/inertiaFalso.js`); no hay servidor ni navegador.
 
-**Cobertura medida del frontend** (corrida de la CI y local del 25/11/2026, `npm run test:coverage`):
+**Cobertura medida del frontend** (corrida local del 26/11/2026 sobre `master`, `npx vitest run --coverage`):
 
-| Parte | Líneas cubiertas |
+| Métrica | Cobertura |
 |---|---|
-| Stores (`Stores/`) | 100 % |
-| Composables (`Composables/`) | 100 % |
-| `Components/` completo | 48 % |
-| `Pages/Turnos`, `Pages/Combos`, `Pages/Reserva` (las páginas probadas) | 95 %, 69 % y 57 % |
-| `Layouts/` y `app.js` | 0 % |
-| **Todo `resources/js`** | **33,4 %** (309 de 924 líneas) |
+| Sentencias | **100 %** (1011 de 1011) |
+| Ramas | **100 %** (681 de 681) |
+| Funciones | **100 %** (470 de 470) |
+| Líneas | **100 %** (924 de 924) |
 
-Antes de esta ampliación (18/11/2026) el total era de **6,8 %** (43 de 635 líneas); el 25/11/2026,
-antes de agregar las pruebas de páginas, era de **13,9 %**. El total sigue siendo bajo porque **24 de las 29
-páginas** (`Pages/`), el layout y `app.js` no tienen pruebas. Se reporta el total completo y no solo las
-partes probadas para no inflar la cifra.
+La cobertura abarca todo `resources/js`: stores, composables, componentes, layout, `app.js` y las 29 páginas.
+Evolución del total de líneas: **6,8 %** el 18/11/2026, **13,9 %** y **33,4 %** el 25/11/2026 (antes y después de
+las primeras pruebas de páginas) y **100 %** el 26/11/2026. En una PC con poca memoria conviene correr la suite
+con `--maxWorkers=2`.
 
 ### 4.5. Cobertura de código del backend (PHP)
 
